@@ -1,1 +1,9 @@
-{}
+{
+  "printWidth": 100,
+  "overrides": [
+    {
+      "files": "*.css",
+      "options": { "useTabs": true, "singleQuote": true }
+    }
+  ]
+}

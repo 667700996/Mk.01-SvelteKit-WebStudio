@@ -20,11 +20,15 @@
 
 	let { children } = $props();
 
+	// An error page has no content of its own: keep it out of the index, and
+	// don't claim a canonical address or structured data for it.
 	const seo = $derived(
-		(page.data as { seo?: SeoResult }).seo ?? buildSeo({ path: page.url.pathname })
+		page.error
+			? buildSeo({ title: String(page.status), path: page.url.pathname, noindex: true })
+			: ((page.data as { seo?: SeoResult }).seo ?? buildSeo({ path: page.url.pathname }))
 	);
 	const jsonLd = $derived(
-		seo.jsonLd
+		seo.jsonLd && !page.error
 			? `<script type="application/ld+json">${JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c')}</${'script'}>`
 			: ''
 	);
@@ -53,7 +57,7 @@
 	<link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<title>{seo.title}</title>
 	<meta name="description" content={seo.description} />
-	<link rel="canonical" href={seo.canonical} />
+	{#if !page.error}<link rel="canonical" href={seo.canonical} />{/if}
 	<meta name="robots" content={seo.robots} />
 	<meta name="author" content={siteConfig.name} />
 	{#each seo.meta as meta}

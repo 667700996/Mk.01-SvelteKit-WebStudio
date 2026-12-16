@@ -3,8 +3,7 @@ import { getAllPosts } from "$lib/server/content";
 
 export const prerender = true;
 
-const escape = (value: string) =>
-  value.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`);
+const escape = (value: string) => value.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
 export function GET() {
   const items = getAllPosts()

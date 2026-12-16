@@ -3,6 +3,7 @@
 	import { siteConfig } from '$lib/config/site';
 	import { paletteNav } from '$config/navigation.config';
 	import { ui, type ThemePreference } from '$lib/state/ui.svelte';
+	import { copyText } from '$lib/utils/clipboard';
 	import { highlight, search, type SearchEntry } from '$lib/utils/search';
 	import Kbd from '$lib/components/ui/Kbd.svelte';
 
@@ -33,8 +34,8 @@
 			description: siteConfig.contactEmail,
 			keywords: ['contact', 'mail'],
 			run: async () => {
-				await navigator.clipboard.writeText(siteConfig.contactEmail);
-				flash('Email address copied');
+				const copied = await copyText(siteConfig.contactEmail);
+				flash(copied ? 'Email address copied' : 'Copying is blocked by this browser');
 			}
 		},
 		themeAction('light', 'Use light appearance'),
@@ -136,14 +137,19 @@
 		}
 	}
 
+	// Radios, switches and sliders take focus but not letters, so shortcuts stay live on them.
+	const NON_TEXT_INPUTS = /^(radio|checkbox|range|button|submit|reset)$/;
+
 	function isTyping(target: EventTarget | null) {
+		if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.test(target.type);
 		return (
 			target instanceof HTMLElement &&
-			(target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+			(target.isContentEditable || /^(TEXTAREA|SELECT)$/.test(target.tagName))
 		);
 	}
 
 	function onGlobalKey(event: KeyboardEvent) {
+		if (event.repeat) return; // Holding a key must not flicker a toggle.
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
 			ui.paletteOpen = !ui.paletteOpen;

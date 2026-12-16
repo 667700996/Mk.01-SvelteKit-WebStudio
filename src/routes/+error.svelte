@@ -4,11 +4,6 @@
 	const notFound = $derived(page.status === 404);
 </script>
 
-<svelte:head>
-	<title>{page.status} · MK.01</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
-
 <section class="wrap error">
 	<p class="label">Error {page.status} — {notFound ? 'Signal lost' : 'System fault'}</p>
 	<h1 class="h1">

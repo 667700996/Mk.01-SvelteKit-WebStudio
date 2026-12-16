@@ -14,8 +14,7 @@ export const sampleProjects: WorkProject[] = [
     slug: "neon-metropolis",
     title: "Kinesis",
     coverImage: "/images/work/neon-metropolis-cover.jpg",
-    summary:
-      "A living identity that behaves less like a logo and more like a force of nature.",
+    summary: "A living identity that behaves less like a logo and more like a force of nature.",
     year: "2026",
     tags: ["WebGL", "Spatial Identity", "Motion"],
     industry: "Culture & Technology",
@@ -24,8 +23,7 @@ export const sampleProjects: WorkProject[] = [
     slug: "atlas-labs",
     title: "Aether",
     coverImage: "/images/work/atlas-labs-cover.jpg",
-    summary:
-      "Invisible infrastructure translated into a precise, cinematic product experience.",
+    summary: "Invisible infrastructure translated into a precise, cinematic product experience.",
     year: "2025",
     tags: ["Product Narrative", "Systems", "Accessibility"],
     industry: "Infrastructure",

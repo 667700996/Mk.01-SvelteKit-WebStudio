@@ -5,8 +5,7 @@ import { error } from "@sveltejs/kit";
 import { getAllPosts, getPostBySlug, getRelatedPosts } from "$lib/server/content";
 import { buildSeo } from "$lib/utils/seo";
 
-export const entries: EntryGenerator = () =>
-  getAllPosts().map((post) => ({ slug: post.slug }));
+export const entries: EntryGenerator = () => getAllPosts().map((post) => ({ slug: post.slug }));
 
 export const load: PageServerLoad = ({ params }) => {
   const post = getPostBySlug(params.slug);

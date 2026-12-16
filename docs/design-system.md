@@ -17,15 +17,15 @@ hard-code a colour, duration or size.
 
 ## Type
 
-| Token            | Use                       | Size (320 → 1600px)    | Tracking |
-| ---------------- | ------------------------- | ---------------------- | -------- |
-| `--text-display` | Page-defining statements  | 52 → 168px             | −0.052em |
-| `--text-h1`      | Page titles               | 44 → 104px             | −0.045em |
-| `--text-h2`      | Section titles            | 34 → 68px              | −0.036em |
-| `--text-h3`      | Sub-sections              | 24 → 36px              | −0.024em |
-| `--text-lead`    | Introductions             | 19 → 24px              | −0.016em |
-| `--text-body`    | Copy                      | 17px / 1.55            | −0.011em |
-| `--text-label`   | Mono metadata             | 12px, uppercase        | +0.04em  |
+| Token            | Use                      | Size (320 → 1600px) | Tracking |
+| ---------------- | ------------------------ | ------------------- | -------- |
+| `--text-display` | Page-defining statements | 52 → 168px          | −0.052em |
+| `--text-h1`      | Page titles              | 44 → 104px          | −0.045em |
+| `--text-h2`      | Section titles           | 34 → 68px           | −0.036em |
+| `--text-h3`      | Sub-sections             | 24 → 36px           | −0.024em |
+| `--text-lead`    | Introductions            | 19 → 24px           | −0.016em |
+| `--text-body`    | Copy                     | 17px / 1.55         | −0.011em |
+| `--text-label`   | Mono metadata            | 12px, uppercase     | +0.04em  |
 
 Inter is self-hosted with the optical-size axis, so display sizes get the
 tighter Display cut automatically. Utilities: `.display .h1 .h2 .h3 .h4 .lead
@@ -33,13 +33,13 @@ tighter Display cut automatically. Utilities: `.display .h1 .h2 .h3 .h4 .lead
 
 ## Colour
 
-| Token          | Light     | Dark      | Contrast on bg |
-| -------------- | --------- | --------- | -------------- |
-| `--fg`         | `#0b0b0c` | `#f3f3f4` | 19.7 / 17.7    |
-| `--fg-2`       | `#4b4c52` | `#a6a7ad` | 8.6 / 8.2      |
-| `--fg-3`       | `#6e6f76` | `#86878e` | 5.0 / 5.5      |
-| `--accent`     | `#2450e6` | `#7b96ff` | 6.2 / 7.2      |
-| `--line`       | `#e4e4e7` | `#232326` | decorative     |
+| Token            | Light     | Dark      | Contrast on bg      |
+| ---------------- | --------- | --------- | ------------------- |
+| `--fg`           | `#0b0b0c` | `#f3f3f4` | 19.7 / 17.7         |
+| `--fg-2`         | `#4b4c52` | `#a6a7ad` | 8.6 / 8.2           |
+| `--fg-3`         | `#6e6f76` | `#86878e` | 5.0 / 5.5           |
+| `--accent`       | `#2450e6` | `#7b96ff` | 6.2 / 7.2           |
+| `--line`         | `#e4e4e7` | `#232326` | decorative          |
 | `--line-control` | `#8b8c93` | `#6a6b72` | ≥ 3:1 (WCAG 1.4.11) |
 
 Every text token passes WCAG AA on both `--bg` and `--bg-raised`. The theme
@@ -68,13 +68,13 @@ choice is applied before first paint by an inline script in `app.html`.
 
 ## Components
 
-| Component        | Purpose                                                    |
-| ---------------- | ---------------------------------------------------------- |
-| `PageHeader`     | Label, title, lead and actions for every secondary page    |
-| `SectionHead`    | Indexed section label + title + intro on the 12-col grid   |
-| `Plate`          | Resolution-independent drawing for each case study         |
-| `LivePlate`      | The case-study hero as a working system (steer, tune, tap tempo) |
-| `PerfHud`        | Live Web Vitals of the current visit (P, or ⌘K)             |
-| `LabGlyph`       | Deterministic per-experiment drawing                       |
-| `CommandPalette` | Native `<dialog>` combobox, fuzzy search over a static index |
-| `Kbd`, `LocalTime`, `ThemeSwitch`, `CtaBand` | Small, single-purpose primitives |
+| Component                                    | Purpose                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `PageHeader`                                 | Label, title, lead and actions for every secondary page          |
+| `SectionHead`                                | Indexed section label + title + intro on the 12-col grid         |
+| `Plate`                                      | Resolution-independent drawing for each case study               |
+| `LivePlate`                                  | The case-study hero as a working system (steer, tune, tap tempo) |
+| `PerfHud`                                    | Live Web Vitals of the current visit (P, or ⌘K)                  |
+| `LabGlyph`                                   | Deterministic per-experiment drawing                             |
+| `CommandPalette`                             | Native `<dialog>` combobox, fuzzy search over a static index     |
+| `Kbd`, `LocalTime`, `ThemeSwitch`, `CtaBand` | Small, single-purpose primitives                                 |

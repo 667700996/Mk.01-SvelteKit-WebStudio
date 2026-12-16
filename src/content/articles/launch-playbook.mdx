@@ -2,7 +2,6 @@
 title: "Building a Cinematic Launch Playbook"
 excerpt: "The Mk.01 framework for orchestrating motion, content, and engineering during high-stakes launches."
 date: 2024-01-22
-readingTime: "6 min"
 tags:
   - Launch
   - Strategy
@@ -22,11 +21,7 @@ Launching is choreography. Every step—from early prototypes to final QA—must
 
 ```ts
 const heroReveal = timeline([
-  [
-    ".hero-headline",
-    { opacity: [0, 1], y: [30, 0] },
-    { duration: 0.6, ease: "easeOutCubic" },
-  ],
+  [".hero-headline", { opacity: [0, 1], y: [30, 0] }, { duration: 0.6, ease: "easeOutCubic" }],
   [
     ".hero-media",
     { scale: [0.92, 1], filter: ["blur(12px)", "blur(0px)"] },

@@ -8,9 +8,9 @@
 
 :root {
 	/* Type families ------------------------------------------------------- */
-	--font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
-		'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', system-ui,
-		sans-serif;
+	--font-sans:
+		'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+		'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
 	/* Fluid type scale (320px → 1600px). Tracking tightens as size grows. -- */
@@ -85,7 +85,8 @@
 	--danger: #c4271d;
 	--selection: color-mix(in oklab, var(--accent) 22%, transparent);
 	--veil: color-mix(in oklab, var(--bg) 78%, transparent);
-	--shadow-pop: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.14),
+	--shadow-pop:
+		0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.14),
 		0 32px 80px -24px rgb(0 0 0 / 0.18);
 }
 

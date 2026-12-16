@@ -56,7 +56,10 @@ test("appearance preference persists across reloads", async ({ page }) => {
   await expect(html).not.toHaveAttribute("data-theme", /.+/);
 });
 
-test("mobile menu opens, lists destinations, and closes on navigation", async ({ page, isMobile }) => {
+test("mobile menu opens, lists destinations, and closes on navigation", async ({
+  page,
+  isMobile,
+}) => {
   test.skip(!isMobile, "mobile only");
   await page.goto("/");
   const toggle = page.getByRole("button", { name: "Open menu" });
@@ -89,7 +92,9 @@ test("MDX journal articles render their body", async ({ page }) => {
 
 test("journal search filters the index", async ({ page }) => {
   await page.goto("/blog?search=playbook");
-  await expect(page.getByRole("link", { name: "Building a Cinematic Launch Playbook" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Building a Cinematic Launch Playbook" }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "My First Blog Post" })).toHaveCount(0);
 });
 
@@ -127,4 +132,59 @@ test("tapping the Mono/R plate sets its tempo", async ({ page }) => {
   }
   await expect(plate).not.toContainText("72 BPM");
   await expect(plate).toContainText(/\d+ BPM/);
+});
+
+test("a manual theme also sets the browser chrome colour", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const active = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+          (meta) => matchMedia(meta.media).matches,
+        )?.content,
+    );
+
+  await page.getByRole("radio", { name: "Dark" }).check();
+  expect(await active()).toBe("#0b0b0c");
+  await page.reload();
+  expect(await active()).toBe("#0b0b0c");
+  await page.getByRole("radio", { name: "Auto" }).check();
+  expect(await active()).toBe("#ffffff");
+});
+
+test("shortcuts work while a radio has focus, but not while typing", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard-driven");
+  await page.goto("/blog");
+  const overlay = page.getByText(/press G to hide/);
+
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await page.keyboard.press("g");
+  await expect(overlay).toBeVisible();
+  await page.keyboard.press("g");
+  await expect(overlay).toBeHidden();
+
+  await page.getByLabel("Search the journal").press("g");
+  await expect(overlay).toBeHidden();
+});
+
+test("Escape closes the mobile menu and returns focus", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile only");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Mobile" }).getByRole("link").first().focus();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
+});
+
+test("copying reports failure when the clipboard is blocked", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard-driven");
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+  });
+  await page.goto("/");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox").fill("copy email");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Copying is blocked by this browser")).toBeVisible();
 });

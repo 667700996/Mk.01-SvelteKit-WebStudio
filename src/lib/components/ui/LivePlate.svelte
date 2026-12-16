@@ -33,17 +33,21 @@
 	let beat = $state(0); // 0…1 envelope that peaks on each beat
 	let reduced = $state(false);
 
-	const hint = {
-		orbital: 'Move to steer the orbits',
-		signal: 'Move to tune the signal',
-		monolith: 'Tap to set the rhythm'
-	}[kind];
+	const hint = $derived(
+		{
+			orbital: 'Move to steer the orbits',
+			signal: 'Move to tune the signal',
+			monolith: 'Tap to set the rhythm'
+		}[kind]
+	);
 
-	const description = {
-		orbital: 'An orbital identity system: three rings around a solid core, steered by the pointer.',
-		signal: 'A field of waveforms whose centre and amplitude follow the pointer.',
-		monolith: 'A composition of blocks that pulses to a tempo you tap.'
-	}[kind];
+	const description = $derived(
+		{
+			orbital: 'An orbital identity system: three rings around a solid core, steered by the pointer.',
+			signal: 'A field of waveforms whose centre and amplitude follow the pointer.',
+			monolith: 'A composition of blocks that pulses to a tempo you tap.'
+		}[kind]
+	);
 
 	onMount(() => {
 		const motion = matchMedia('(prefers-reduced-motion: reduce)');

@@ -16,7 +16,7 @@ export const load: PageServerLoad = ({ params }) => {
   return {
     category,
     categories: getCategories(),
-    posts: getAllPosts().filter((post) => post.category.toLowerCase() === slug),
+    posts: getAllPosts().filter((post) => post.categorySlug === slug),
     seo: buildSeo({
       title: `${category.name} — Journal`,
       description: `Entries filed under ${category.name} in the Mk.01 studio journal.`,

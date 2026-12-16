@@ -3,12 +3,14 @@
 
 	let { zone = 'Asia/Seoul', label = 'KST' }: { zone?: string; label?: string } = $props();
 
-	const format = new Intl.DateTimeFormat('en-GB', {
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone: zone
-	});
+	const format = $derived(
+		new Intl.DateTimeFormat('en-GB', {
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+			timeZone: zone
+		})
+	);
 
 	let now = $state<Date | null>(null);
 

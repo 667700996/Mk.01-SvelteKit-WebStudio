@@ -11,7 +11,13 @@
       // Resolve the stored theme before first paint so there is never a flash.
       try {
         var t = localStorage.getItem("mk01-theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        if (t === "light" || t === "dark") {
+          document.documentElement.dataset.theme = t;
+          // Keep in step with THEME_COLOR in src/lib/state/ui.svelte.ts.
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.content = t === "dark" ? "#0b0b0c" : "#ffffff";
+          });
+        }
       } catch (e) {}
     </script>
     %sveltekit.head%

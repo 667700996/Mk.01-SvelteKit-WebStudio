@@ -19,13 +19,7 @@
     "App Store rating climbed to 4.9 with 10k+ reviews.",
     "Motion language adopted by internal design system guidelines."
   ],
-  "services": [
-    "Product design",
-    "Motion direction",
-    "Mobile",
-    "AI assistance",
-    "Design systems"
-  ],
+  "services": ["Product design", "Motion direction", "Mobile", "AI assistance", "Design systems"],
   "chapters": [
     {
       "id": "research",

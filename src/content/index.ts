@@ -1,17 +1,11 @@
 import type { WorkProject } from "$modules/work";
 
-const projectModules = import.meta.glob<{ default: ProjectContent }>(
-  "./projects/*.json",
-  {
-    eager: true,
-  },
-);
-const experimentModules = import.meta.glob<{ default: ExperimentContent }>(
-  "./experiments/*.json",
-  {
-    eager: true,
-  },
-);
+const projectModules = import.meta.glob<{ default: ProjectContent }>("./projects/*.json", {
+  eager: true,
+});
+const experimentModules = import.meta.glob<{ default: ExperimentContent }>("./experiments/*.json", {
+  eager: true,
+});
 
 export interface ProjectContent extends WorkProject {
   hero: {
@@ -36,17 +30,14 @@ export interface ProjectContent extends WorkProject {
 }
 
 export function loadProject(slug: string): ProjectContent | null {
-  const match = Object.entries(projectModules).find(([key]) =>
-    key.includes(`${slug}.json`),
-  );
+  const match = projectModules[`./projects/${slug}.json`];
 
   if (!match) {
     console.warn(`No project content found for ${slug}`);
     return null;
   }
 
-  const [, module] = match;
-  return module.default;
+  return match.default;
 }
 
 export interface ExperimentContent {
@@ -61,18 +52,11 @@ export interface ExperimentContent {
   };
 }
 
-export function loadExperiments(): ExperimentContent[] {
-  return Object.values(experimentModules).map((module) => module.default);
-}
-
 export function getExperiment(slug: string): ExperimentContent | null {
-  const entry = Object.entries(experimentModules).find(([key]) =>
-    key.includes(`${slug}.json`),
-  );
+  const entry = experimentModules[`./experiments/${slug}.json`];
   if (!entry) {
     console.warn(`No experiment content found for ${slug}`);
     return null;
   }
-  const [, module] = entry;
-  return module.default;
+  return entry.default;
 }

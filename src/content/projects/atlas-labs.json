@@ -23,13 +23,7 @@
     "60% reduction in handoff QA time.",
     "Introduced accessibility governance resulting in WCAG 2.1 AA compliance."
   ],
-  "services": [
-    "Design systems",
-    "Tooling",
-    "Accessibility",
-    "Docs",
-    "Enablement"
-  ],
+  "services": ["Design systems", "Tooling", "Accessibility", "Docs", "Enablement"],
   "chapters": [
     {
       "id": "discovery",

@@ -1,7 +1,9 @@
 import { render } from "svelte/server";
 import type { Component } from "svelte";
 
-/** Frontmatter as authored. Older entries use `excerpt` and string reading times. */
+import { slugify } from "$lib/utils/format";
+
+/** Frontmatter as authored. Older entries use `excerpt` instead of `description`. */
 interface RawFrontmatter {
   title?: string;
   date?: string | Date;
@@ -11,7 +13,6 @@ interface RawFrontmatter {
   category?: string;
   author?: string;
   draft?: boolean;
-  readingTime?: number | string;
   [key: string]: unknown;
 }
 
@@ -26,6 +27,7 @@ export interface Post {
   date: string;
   description: string;
   category: string;
+  categorySlug: string;
   tags: string[];
   author: string;
   readingTime: number;
@@ -43,7 +45,10 @@ const modules = {
 };
 
 function slugFromPath(path: string) {
-  return path.split("/").pop()!.replace(/\.mdx?$/, "");
+  return path
+    .split("/")
+    .pop()!
+    .replace(/\.mdx?$/, "");
 }
 
 function toIsoDate(value: unknown): string {
@@ -64,19 +69,21 @@ function countWords(component: Component) {
 function normalise(path: string, mod: PostModule): Post {
   const meta = mod.metadata ?? {};
   const wordCount = countWords(mod.default);
-  const declaredMinutes = Number.parseInt(String(meta.readingTime ?? ""), 10);
+  const category = meta.category ?? "Uncategorized";
 
   return {
     slug: slugFromPath(path),
     title: meta.title ?? slugFromPath(path),
     date: toIsoDate(meta.date),
     description: meta.description ?? meta.excerpt ?? "",
-    category: meta.category ?? "Uncategorized",
-    tags: Array.isArray(meta.tags) ? meta.tags.map((tag) => String(tag).trim()).filter(Boolean) : [],
+    category,
+    categorySlug: slugify(category),
+    tags: Array.isArray(meta.tags)
+      ? meta.tags.map((tag) => String(tag).trim()).filter(Boolean)
+      : [],
     author: meta.author ?? "Mk.01 Studio",
-    readingTime: Number.isFinite(declaredMinutes)
-      ? declaredMinutes
-      : Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE)),
+    // Always measured: it is shown next to the word count and has to agree with it.
+    readingTime: Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE)),
     wordCount,
     draft: meta.draft === true,
   };
@@ -113,6 +120,6 @@ export function getCategories(): { name: string; slug: string; count: number }[]
   const counts = new Map<string, number>();
   for (const post of posts) counts.set(post.category, (counts.get(post.category) ?? 0) + 1);
   return [...counts]
-    .map(([name, count]) => ({ name, slug: name.toLowerCase(), count }))
+    .map(([name, count]) => ({ name, slug: slugify(name), count }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

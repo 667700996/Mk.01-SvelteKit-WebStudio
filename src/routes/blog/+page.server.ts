@@ -16,10 +16,11 @@ export const load: PageServerLoad = ({ url }) => {
 
   const needle = search.toLowerCase();
   const filtered = getAllPosts().filter((post) => {
-    const haystack = `${post.title} ${post.description} ${post.category} ${post.tags.join(" ")}`.toLowerCase();
+    const haystack =
+      `${post.title} ${post.description} ${post.category} ${post.tags.join(" ")}`.toLowerCase();
     return (
       (!needle || haystack.includes(needle)) &&
-      (!category || post.category.toLowerCase() === category) &&
+      (!category || post.categorySlug === category) &&
       (!tag || post.tags.some((entry) => entry.toLowerCase() === tag))
     );
   });

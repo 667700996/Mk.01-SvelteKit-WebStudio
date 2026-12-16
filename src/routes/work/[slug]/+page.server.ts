@@ -6,8 +6,7 @@ import { loadProject } from "$content";
 import { sampleProjects } from "$modules/work";
 import { buildSeo } from "$lib/utils/seo";
 
-export const entries: EntryGenerator = () =>
-  sampleProjects.map(({ slug }) => ({ slug }));
+export const entries: EntryGenerator = () => sampleProjects.map(({ slug }) => ({ slug }));
 
 export const load: PageServerLoad = ({ params }) => {
   const index = sampleProjects.findIndex((item) => item.slug === params.slug);

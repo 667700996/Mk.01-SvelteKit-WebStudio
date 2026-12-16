@@ -6,8 +6,7 @@ import { getExperiment } from "$content";
 import { labExperiments } from "$modules/labs";
 import { buildSeo } from "$lib/utils/seo";
 
-export const entries: EntryGenerator = () =>
-  labExperiments.map(({ slug }) => ({ slug }));
+export const entries: EntryGenerator = () => labExperiments.map(({ slug }) => ({ slug }));
 
 export const load: PageLoad = ({ params }) => {
   const index = labExperiments.findIndex((item) => item.slug === params.slug);

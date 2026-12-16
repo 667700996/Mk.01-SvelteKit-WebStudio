@@ -46,17 +46,13 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
     locale = siteConfig.locale,
   } = options;
 
-  const pageTitle = title
-    ? `${title} · ${siteConfig.shortName}`
-    : siteConfig.name;
+  const pageTitle = title ? `${title} · ${siteConfig.shortName}` : siteConfig.name;
   const canonical = absoluteUrl(path);
-  const robots = noindex ? "noindex, nofollow" : "index, follow";
+  const robots = noindex ? "noindex, follow" : "index, follow";
   const ogImage = resolveImageUrl(image);
   const openGraphType = type === "article" ? "article" : "website";
 
-  const meta: SeoResult["meta"] = [
-    { name: "keywords", content: siteConfig.keywords.join(", ") },
-  ];
+  const meta: SeoResult["meta"] = [{ name: "keywords", content: siteConfig.keywords.join(", ") }];
 
   const openGraph: SeoResult["openGraph"] = [
     { property: "og:title", content: pageTitle },
@@ -125,7 +121,7 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
     jsonLd = {
       "@context": "https://schema.org",
       "@type": "Article",
-      headline: pageTitle,
+      headline: title ?? siteConfig.name,
       description,
       image: ogImage ?? undefined,
       datePublished: publishedTime ?? undefined,
@@ -150,13 +146,23 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
       keywords: tags.join(", "),
     };
   } else {
-    jsonLd = {
-      "@context": "https://schema.org",
+    const website = {
       "@type": "WebSite",
       name: siteConfig.name,
-      description,
-      url: canonical,
+      url: absoluteUrl("/"),
     };
+    // Only the home page is the site; every other page is part of it.
+    jsonLd =
+      path === "/"
+        ? { "@context": "https://schema.org", ...website, description }
+        : {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: pageTitle,
+            description,
+            url: canonical,
+            isPartOf: website,
+          };
   }
 
   return {

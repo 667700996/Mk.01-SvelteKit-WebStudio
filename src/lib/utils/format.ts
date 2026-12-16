@@ -28,11 +28,12 @@ export function pad(value: number, length = 2) {
   return String(value).padStart(length, "0");
 }
 
+/** URL segment; keeps letters of any script, so "디자인 시스템" → "디자인-시스템". */
 export function slugify(value: string) {
   return value
+    .normalize("NFC")
     .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
 }
 

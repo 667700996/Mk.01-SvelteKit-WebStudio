@@ -20,7 +20,7 @@
 		</a>
 		<div class="title-block">
 			<p class="label kicker">
-				<a href="/blog/category/{post.category.toLowerCase()}">{post.category}</a>
+				<a href="/blog/category/{post.categorySlug}">{post.category}</a>
 				<span aria-hidden="true">/</span>
 				<time datetime={post.date}>{formatDate(post.date)}</time>
 			</p>

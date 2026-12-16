@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { siteConfig } from '$lib/config/site';
+	import { copyText } from '$lib/utils/clipboard';
 	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import { BRIEF_MIN, projectTypes, type ContactField } from './form';
@@ -12,7 +13,7 @@
 	let pending = $state(false);
 	let editing = $state(false);
 	let status = $state('');
-	let copied = $state(false);
+	let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
 	let hydrated = $state(false);
 	let readyHeading = $state<HTMLElement>();
 	let briefLength = $state(0);
@@ -54,9 +55,8 @@
 	};
 
 	async function copyEmail() {
-		await navigator.clipboard.writeText(siteConfig.contactEmail);
-		copied = true;
-		setTimeout(() => (copied = false), 1800);
+		copyState = (await copyText(siteConfig.contactEmail)) ? 'copied' : 'failed';
+		setTimeout(() => (copyState = 'idle'), 1800);
 	}
 
 	function edit(event: MouseEvent) {
@@ -100,7 +100,7 @@
 						</a>
 						{#if hydrated}
 							<button class="button button--quiet" type="button" onclick={copyEmail}>
-								{copied ? 'Copied' : 'Copy email address'}
+								{{ idle: 'Copy email address', copied: 'Copied', failed: 'Copying is blocked' }[copyState]}
 							</button>
 						{/if}
 						<a class="button button--quiet" href="/contact" onclick={edit}>Edit message</a>

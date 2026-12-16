@@ -78,7 +78,8 @@ class Vitals {
     observe("layout-shift", (entries) => {
       for (const entry of entries as ShiftEntry[]) {
         if (entry.hadRecentInput) continue;
-        const continues = entry.startTime - windowLast < 1000 && entry.startTime - windowStart < 5000;
+        const continues =
+          entry.startTime - windowLast < 1000 && entry.startTime - windowStart < 5000;
         windowValue = continues ? windowValue + entry.value : entry.value;
         if (!continues) windowStart = entry.startTime;
         windowLast = entry.startTime;

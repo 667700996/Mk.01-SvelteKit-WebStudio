@@ -96,7 +96,7 @@
 	onpointerleave={() => (activeColumn = null)}
 >
 	<div class="hero-columns wrap grid" aria-hidden="true" bind:this={columns}>
-		{#each { length: 12 } as _, i}
+		{#each { length: 12 }, i}
 			<span style:--i={i} class:active={activeColumn === i} data-col={String(i + 1).padStart(2, '0')}
 			></span>
 		{/each}

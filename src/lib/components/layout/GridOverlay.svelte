@@ -21,7 +21,7 @@
 {#if ui.gridVisible}
 	<div class="overlay" aria-hidden="true">
 		<div class="wrap grid columns" bind:this={columns}>
-			{#each { length: 12 } as _}
+			{#each { length: 12 }}
 				<span></span>
 			{/each}
 		</div>

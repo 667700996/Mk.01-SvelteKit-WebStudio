@@ -61,7 +61,7 @@
 	});
 
 	const LAYERS = 18;
-	const phase = [...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 628 / 100;
+	const phase = $derived(([...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 628) / 100);
 
 	onMount(() => {
 		const ctx = canvas.getContext('2d', { alpha: false });

@@ -7,6 +7,7 @@
 
 	let scrolled = $state(false);
 	let menuOpen = $state(false);
+	let toggle = $state<HTMLButtonElement>();
 
 	const isCurrent = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
@@ -17,7 +18,11 @@
 		if (!menuOpen) return;
 		const { style } = document.documentElement;
 		style.overflow = 'hidden';
-		const onKey = (event: KeyboardEvent) => event.key === 'Escape' && (menuOpen = false);
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+			menuOpen = false;
+			toggle?.focus(); // The focused link is about to be hidden.
+		};
 		const desktop = matchMedia('(min-width: 48rem)');
 		const onResize = () => desktop.matches && (menuOpen = false);
 		window.addEventListener('keydown', onKey);
@@ -67,6 +72,7 @@
 			</button>
 
 			<button
+				bind:this={toggle}
 				class="menu-toggle"
 				type="button"
 				aria-expanded={menuOpen}

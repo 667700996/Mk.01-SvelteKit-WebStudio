@@ -3,7 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 async function fillValid(page: Page) {
   await page.getByLabel("Name").fill("Ada Lovelace");
   await page.getByLabel("Email").fill("ada@example.com");
-  await page.getByLabel("Brief").fill("A launch site for an analytical engine, with motion and a design system.");
+  await page
+    .getByLabel("Brief")
+    .fill("A launch site for an analytical engine, with motion and a design system.");
 }
 
 for (const javaScriptEnabled of [true, false]) {

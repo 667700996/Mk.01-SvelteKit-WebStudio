@@ -31,7 +31,8 @@ export function validate(values: ContactValues): ContactErrors {
   else if (values.name.length > 120) errors.name = "Keep the name under 120 characters.";
 
   if (!values.email) errors.email = "Add an email so we can reply.";
-  else if (!EMAIL.test(values.email)) errors.email = "That email doesn’t look complete — check for typos.";
+  else if (!EMAIL.test(values.email))
+    errors.email = "That email doesn’t look complete — check for typos.";
 
   if (!projectTypes.includes(values.projectType as (typeof projectTypes)[number]))
     errors.projectType = "Choose the closest project type.";

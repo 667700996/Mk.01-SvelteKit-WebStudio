@@ -26,7 +26,10 @@ const range = (start: number, length: number) => Array.from({ length }, (_, i) =
  * Word starts, consecutive runs, and early positions all add weight.
  * Returns null when the label doesn't plausibly match.
  */
-export function fuzzyMatch(query: string, text: string): { score: number; indices: number[] } | null {
+export function fuzzyMatch(
+  query: string,
+  text: string,
+): { score: number; indices: number[] } | null {
   const q = query.toLowerCase().trim();
   const t = text.toLowerCase();
   if (!q) return { score: 0, indices: [] };
@@ -79,7 +82,11 @@ export function fuzzyMatch(query: string, text: string): { score: number; indice
   return { score: score - indices[0] * 0.1 - t.length * 0.02, indices };
 }
 
-export function search<T extends SearchEntry>(entries: T[], query: string, limit = 24): SearchMatch<T>[] {
+export function search<T extends SearchEntry>(
+  entries: T[],
+  query: string,
+  limit = 24,
+): SearchMatch<T>[] {
   const trimmed = query.trim();
   if (!trimmed) {
     return entries.slice(0, limit).map((entry) => ({ entry, score: 0, indices: [] }));
@@ -95,7 +102,9 @@ export function search<T extends SearchEntry>(entries: T[], query: string, limit
     }
 
     // Fall back to plain substring hits on secondary text, without highlighting.
-    const haystack = [entry.description, entry.group, ...(entry.keywords ?? [])].join(" ").toLowerCase();
+    const haystack = [entry.description, entry.group, ...(entry.keywords ?? [])]
+      .join(" ")
+      .toLowerCase();
     const tokens = trimmed.toLowerCase().split(/\s+/);
     if (tokens.every((token) => haystack.includes(token))) {
       results.push({ entry, score: tokens.length, indices: [] });

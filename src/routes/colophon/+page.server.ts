@@ -6,7 +6,9 @@ import { buildSeo } from "$lib/utils/seo";
 
 // Facts about the build, read from source at prerender time — never typed by hand.
 export const load = () => {
-  const runtime = Object.keys((pkg as { dependencies?: Record<string, string> }).dependencies ?? {});
+  const runtime = Object.keys(
+    (pkg as { dependencies?: Record<string, string> }).dependencies ?? {},
+  );
   const routes = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"));
 
   return {

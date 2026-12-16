@@ -5,6 +5,17 @@ export type ThemePreference = "system" | "light" | "dark";
 const THEME_KEY = "mk01-theme";
 const HUD_KEY = "mk01-hud";
 
+/** `--bg` per theme, for the browser chrome. Mirrored in src/app.html. */
+const THEME_COLOR = { light: "#ffffff", dark: "#0b0b0c" } as const;
+
+/** The two theme-color tags track the OS; a manual choice overrides both. */
+function syncThemeColor(preference: ThemePreference) {
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const own = meta.media.includes("dark") ? "dark" : "light";
+    meta.content = THEME_COLOR[preference === "system" ? own : preference];
+  });
+}
+
 /**
  * Global, client-only UI state. Mutated exclusively from event handlers in
  * the browser, so sharing the module instance during SSR is safe.
@@ -41,6 +52,7 @@ class UiState {
     const root = document.documentElement;
     if (preference === "system") delete root.dataset.theme;
     else root.dataset.theme = preference;
+    syncThemeColor(preference);
     try {
       if (preference === "system") localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, preference);

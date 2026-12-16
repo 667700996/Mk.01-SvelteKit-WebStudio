@@ -46,7 +46,9 @@
 
 	<section class="instrument" aria-label="Interactive viewport">
 		<div class="stage">
-			<LabCanvas {params} seed={experiment.slug} />
+			{#key experiment.slug}
+				<LabCanvas {params} seed={experiment.slug} />
+			{/key}
 		</div>
 
 		<form class="panel" onsubmit={(event) => event.preventDefault()} aria-labelledby="params-title">

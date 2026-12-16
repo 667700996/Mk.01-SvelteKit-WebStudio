@@ -167,7 +167,7 @@
 		};
 	});
 
-	const engineering = [
+	const engineering = $derived([
 		['Framework', `SvelteKit ${data.build.kit} with Svelte ${data.build.svelte} runes. Every page is prerendered to static HTML; only journal search and the contact form render on demand.`],
 		['Dependencies', `${data.build.runtimeDependencies} runtime npm dependencies. No UI kit, no animation library, no 3D engine — canvas, SVG and CSS do the work.`],
 		['Type', 'Inter (variable, optical size) and IBM Plex Mono, self-hosted and preloaded. No third-party font request blocks the first paint.'],
@@ -176,7 +176,7 @@
 		['Search', 'A static index, prerendered at build, fetched on the first ⌘K. Ranking is a three-tier matcher: phrase, words, then subsequence with acronym support.'],
 		['Resilience', 'The contact form validates on the server and works with JavaScript disabled. The theme resolves before first paint, so it never flashes.'],
 		['Verification', 'Playwright runs every route on desktop and mobile, with axe accessibility audits in light and dark, plus palette, theme, form and keyboard tests.']
-	];
+	]);
 </script>
 
 <PageHeader
@@ -281,7 +281,7 @@
 		id="grid-title"
 	/>
 	<div class="grid probe" bind:this={probe} aria-hidden="true">
-		{#each { length: 12 } as _, i}
+		{#each { length: 12 }, i}
 			<span><i class="label">{String(i + 1).padStart(2, '0')}</i></span>
 		{/each}
 	</div>
