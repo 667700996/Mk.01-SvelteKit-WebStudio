@@ -4,20 +4,20 @@
  * theme and pointer — and forwards it to the render thread. Where
  * OffscreenCanvas isn't available, the very same field runs here instead.
  */
-import { mulberry32 } from '../random';
-import { createSurface } from '../surface';
-import { GlyphField, sampleText, type FieldColors, type FieldParams } from './field';
-import type { WorkerCommand, WorkerTelemetry } from './glyph.worker';
+import { mulberry32 } from "../random";
+import { createSurface } from "../surface";
+import { GlyphField, sampleText, type FieldColors, type FieldParams } from "./field";
+import type { WorkerCommand, WorkerTelemetry } from "./glyph.worker";
 
 export interface GlyphOptions {
   text: string;
   weight: number;
   params: FieldParams;
-  onStats?: (stats: { fps: number; simMs: number; thread: 'worker' | 'main' }) => void;
+  onStats?: (stats: { fps: number; simMs: number; thread: "worker" | "main" }) => void;
 }
 
 export interface GlyphHost {
-  readonly thread: 'worker' | 'main';
+  readonly thread: "worker" | "main";
   setText(text: string, weight: number): void;
   setParams(params: FieldParams): void;
   destroy(): void;
@@ -26,23 +26,23 @@ export interface GlyphHost {
 const tokens = (el: Element): FieldColors => {
   const style = getComputedStyle(el);
   return {
-    bg: style.getPropertyValue('--bg-raised').trim() || '#f5f5f6',
-    ink: style.getPropertyValue('--fg').trim() || '#0b0b0c',
-    accent: style.getPropertyValue('--accent').trim() || '#2450e6',
+    bg: style.getPropertyValue("--bg-raised").trim() || "#f5f5f6",
+    ink: style.getPropertyValue("--fg").trim() || "#0b0b0c",
+    accent: style.getPropertyValue("--accent").trim() || "#2450e6",
   };
 };
 
 export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions): GlyphHost {
   const random = mulberry32(0x61797068);
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const font = getComputedStyle(canvas).fontFamily;
-  const count = matchMedia('(max-width: 48rem)').matches ? 5000 : 9000;
+  const count = matchMedia("(max-width: 48rem)").matches ? 5000 : 9000;
   let { text, weight, params } = options;
   let width = 0;
   let height = 0;
 
-  const offscreen = typeof canvas.transferControlToOffscreen === 'function';
-  const thread: 'worker' | 'main' = offscreen ? 'worker' : 'main';
+  const offscreen = typeof canvas.transferControlToOffscreen === "function";
+  const thread: "worker" | "main" = offscreen ? "worker" : "main";
 
   // Worker path ---------------------------------------------------------------
   let worker: Worker | null = null;
@@ -58,7 +58,7 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
   const retarget = () => {
     if (!width || !height) return;
     const points = sampleText(text, width, height, { font, weight, budget: count * 0.9, random });
-    if (worker) send({ type: 'targets', points }, [points.buffer]);
+    if (worker) send({ type: "targets", points }, [points.buffer]);
     else field?.setTargets(points);
     surface?.wake();
   };
@@ -71,17 +71,17 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
     width = box.width;
     height = box.height;
     const transferred = canvas.transferControlToOffscreen();
-    worker = new Worker(new URL('./glyph.worker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL("./glyph.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<WorkerTelemetry>) => {
       options.onStats?.({ fps: data.fps, simMs: data.simMs, thread });
     };
-    send({ type: 'init', canvas: transferred, count, width, height, dpr: dpr() }, [transferred]);
-    send({ type: 'colors', colors });
-    send({ type: 'params', params, reduced: motion.matches });
+    send({ type: "init", canvas: transferred, count, width, height, dpr: dpr() }, [transferred]);
+    send({ type: "colors", colors });
+    send({ type: "params", params, reduced: motion.matches });
     retarget();
   } else {
     field = new GlyphField(count);
-    ctx = canvas.getContext('2d', { alpha: false });
+    ctx = canvas.getContext("2d", { alpha: false });
     let simMs = 0;
     surface = createSurface(canvas, {
       resize(size) {
@@ -118,45 +118,46 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
     if (Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1) return;
     width = box.width;
     height = box.height;
-    send({ type: 'resize', width, height, dpr: dpr() });
+    send({ type: "resize", width, height, dpr: dpr() });
     retarget();
   });
   const visibility = new IntersectionObserver(([entry]) => {
-    send({ type: 'running', running: entry.isIntersecting && !document.hidden });
+    send({ type: "running", running: entry.isIntersecting && !document.hidden });
   });
-  const onHidden = () => send({ type: 'running', running: !document.hidden });
+  const onHidden = () => send({ type: "running", running: !document.hidden });
   const onTheme = () => {
     colors = tokens(canvas);
-    send({ type: 'colors', colors });
+    send({ type: "colors", colors });
     surface?.wake();
   };
-  const onMotion = () => send({ type: 'params', params, reduced: motion.matches });
+  const onMotion = () => send({ type: "params", params, reduced: motion.matches });
   const themeObserver = new MutationObserver(onTheme);
-  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  const scheme = matchMedia("(prefers-color-scheme: dark)");
 
   if (worker) {
     resizeObserver.observe(canvas);
     visibility.observe(canvas);
-    document.addEventListener('visibilitychange', onHidden);
-    motion.addEventListener('change', onMotion);
+    document.addEventListener("visibilitychange", onHidden);
+    motion.addEventListener("change", onMotion);
   }
-  themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  scheme.addEventListener('change', onTheme);
+  themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  scheme.addEventListener("change", onTheme);
 
   const pointer = (event: PointerEvent, active: boolean) => {
     const box = rect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
-    if (worker) send({ type: 'pointer', x, y, active });
+    if (worker) send({ type: "pointer", x, y, active });
     else if (field) field.pointer = { x, y, active };
     surface?.wake();
   };
-  const onMove = (event: PointerEvent) => pointer(event, event.pointerType !== 'touch' || event.pressure > 0);
+  const onMove = (event: PointerEvent) =>
+    pointer(event, event.pointerType !== "touch" || event.pressure > 0);
   const onLeave = (event: PointerEvent) => pointer(event, false);
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerdown', onMove);
-  canvas.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('pointerup', onLeave);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerdown", onMove);
+  canvas.addEventListener("pointerleave", onLeave);
+  canvas.addEventListener("pointerup", onLeave);
 
   // Web fonts may land after mount; re-sample once they have.
   document.fonts?.ready.then(retarget);
@@ -170,20 +171,20 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
     },
     setParams(next) {
       params = next;
-      send({ type: 'params', params, reduced: motion.matches });
+      send({ type: "params", params, reduced: motion.matches });
       surface?.wake();
     },
     destroy() {
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerdown', onMove);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('pointerup', onLeave);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerdown", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerup", onLeave);
       resizeObserver.disconnect();
       visibility.disconnect();
       themeObserver.disconnect();
-      scheme.removeEventListener('change', onTheme);
-      motion.removeEventListener('change', onMotion);
-      document.removeEventListener('visibilitychange', onHidden);
+      scheme.removeEventListener("change", onTheme);
+      motion.removeEventListener("change", onMotion);
+      document.removeEventListener("visibilitychange", onHidden);
       worker?.terminate();
       surface?.destroy();
     },

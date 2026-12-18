@@ -8,11 +8,21 @@ describe("Euclidean rhythms", () => {
   it.each([
     [3, 8, "x..x..x."], // tresillo
     [4, 16, "x...x...x...x..."], // four on the floor
-    [2, 5, "x.x.."],
     [0, 4, "...."],
     [4, 4, "xxxx"],
   ])("E(%i, %i) = %s", (k, n, expected) => {
     expect(show(euclid(k, n))).toBe(expected);
+  });
+
+  // Toussaint's canonical strings: ours may start elsewhere on the same necklace.
+  it.each([
+    [2, 5, "x.x.."],
+    [5, 8, "x.xx.xx."], // cinquillo
+    [7, 12, "x.xx.x.xx.x."], // West African bell
+    [5, 16, "x..x..x...x..x.."], // bossa nova
+  ])("E(%i, %i) is a rotation of %s", (k, n, canonical) => {
+    const ours = show(euclid(k, n));
+    expect((canonical + canonical).includes(ours)).toBe(true);
   });
 
   it("for every k ≤ n ≤ 32: k onsets, starting on the downbeat, gaps within one step", () => {

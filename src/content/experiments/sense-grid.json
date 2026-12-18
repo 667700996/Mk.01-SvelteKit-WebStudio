@@ -1,8 +1,8 @@
 {
   "slug": "sense-grid",
   "title": "Sense Grid",
-  "summary": "Collaborative story tapestry blending CRDTs with fluid motion systems.",
-  "tech": ["Yjs", "WebRTC", "Svelte"],
+  "summary": "Two replicas of a CRDT, joined by a network you can break: latency, loss, duplication and partitions.",
+  "tech": ["LWW-Map CRDT", "Hybrid logical clocks", "BroadcastChannel"],
   "status": "prototype",
   "links": {
     "demo": "https://mk1.dev/experiments/sense-grid",

@@ -16,6 +16,7 @@
 		onreset,
 		resetDisabled = false,
 		aspect = '16 / 10',
+		aspectMobile = '4 / 3.4',
 		label
 	}: {
 		stage: Snippet;
@@ -27,12 +28,13 @@
 		onreset?: () => void;
 		resetDisabled?: boolean;
 		aspect?: string;
+		aspectMobile?: string;
 		label: string;
 	} = $props();
 </script>
 
 <section class="instrument" aria-label={label}>
-	<div class="stage" style:--aspect={aspect}>
+	<div class="stage" style:--aspect={aspect} style:--aspect-mobile={aspectMobile}>
 		{@render stage()}
 		{#if unsupported}
 			<div class="unsupported" role="status">
@@ -102,11 +104,21 @@
 
 	.hud {
 		position: absolute;
-		inset: var(--space-4) var(--space-5) auto;
+		inset: var(--space-3) var(--space-4) auto;
 		display: flex;
 		justify-content: space-between;
 		gap: var(--space-4);
 		pointer-events: none;
+	}
+
+	/* A veil keeps the readout legible over any frame the scene draws. */
+	.hud span {
+		padding: 2px var(--space-2);
+		border-radius: var(--radius-s);
+		background: var(--veil);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+		color: var(--fg-2);
 	}
 
 	.unsupported {
@@ -238,7 +250,7 @@
 
 	@media (max-width: 47.99rem) {
 		.stage {
-			aspect-ratio: 4 / 3.4;
+			aspect-ratio: var(--aspect-mobile);
 		}
 	}
 </style>

@@ -63,8 +63,10 @@ choice is applied before first paint by an inline script in `app.html`.
 - Route changes cross-fade with the View Transitions API; the header is excluded
   so it stays perfectly still. Plates and titles carry `view-transition-name`s
   (`plate-<slug>`, `title-<slug>`) and morph between list and case study.
-- Canvas pieces (`SignalField`, `LabCanvas`) sleep off-screen and in hidden tabs,
-  cap DPR at 2, read colours from tokens, and render on demand under reduced motion.
+- Every live canvas runs through `createSurface` (`src/lib/engine/surface.ts`).
+  It sleeps off-screen and in hidden tabs, caps DPR, follows theme changes, and
+  freezes animated time under reduced motion. GPU scenes read their palettes from
+  tokens and interpolate in OKLab.
 
 ## Components
 
@@ -76,5 +78,7 @@ choice is applied before first paint by an inline script in `app.html`.
 | `LivePlate`                                  | The case-study hero as a working system (steer, tune, tap tempo) |
 | `PerfHud`                                    | Live Web Vitals of the current visit (P, or ⌘K)                  |
 | `LabGlyph`                                   | Deterministic per-experiment drawing                             |
+| `Instrument`                                 | Lab frame: stage + HUD, parameters, telemetry, unsupported state |
+| `Range`, `Toggle`, `Segmented`               | Native inputs styled as instrument controls                      |
 | `CommandPalette`                             | Native `<dialog>` combobox, fuzzy search over a static index     |
 | `Kbd`, `LocalTime`, `ThemeSwitch`, `CtaBand` | Small, single-purpose primitives                                 |

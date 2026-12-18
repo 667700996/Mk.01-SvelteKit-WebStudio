@@ -5,18 +5,25 @@
  * free to stay at 0 ms of scripting per frame. Messages in are commands;
  * messages out are telemetry, twice a second.
  */
-import { GlyphField, type FieldColors, type FieldParams } from './field';
+import { GlyphField, type FieldColors, type FieldParams } from "./field";
 
 export type WorkerCommand =
-  | { type: 'init'; canvas: OffscreenCanvas; count: number; width: number; height: number; dpr: number }
-  | { type: 'resize'; width: number; height: number; dpr: number }
-  | { type: 'targets'; points: Float32Array }
-  | { type: 'params'; params: FieldParams; reduced: boolean }
-  | { type: 'colors'; colors: FieldColors }
-  | { type: 'pointer'; x: number; y: number; active: boolean }
-  | { type: 'running'; running: boolean };
+  | {
+      type: "init";
+      canvas: OffscreenCanvas;
+      count: number;
+      width: number;
+      height: number;
+      dpr: number;
+    }
+  | { type: "resize"; width: number; height: number; dpr: number }
+  | { type: "targets"; points: Float32Array }
+  | { type: "params"; params: FieldParams; reduced: boolean }
+  | { type: "colors"; colors: FieldColors }
+  | { type: "pointer"; x: number; y: number; active: boolean }
+  | { type: "running"; running: boolean };
 
-export type WorkerTelemetry = { type: 'stats'; fps: number; simMs: number; settled: boolean };
+export type WorkerTelemetry = { type: "stats"; fps: number; simMs: number; settled: boolean };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -26,7 +33,7 @@ let ctx: OffscreenCanvasRenderingContext2D | null = null;
 let dpr = 1;
 let params: FieldParams = { tension: 30, turbulence: 0.4, damping: 0.08 };
 let reduced = false;
-let colors: FieldColors = { bg: '#f5f5f6', ink: '#0b0b0c', accent: '#2450e6' };
+let colors: FieldColors = { bg: "#f5f5f6", ink: "#0b0b0c", accent: "#2450e6" };
 let running = true;
 let handle = 0;
 let last = 0;
@@ -36,7 +43,7 @@ let sampleStart = 0;
 let settled = false;
 
 const schedule =
-  typeof scope.requestAnimationFrame === 'function'
+  typeof scope.requestAnimationFrame === "function"
     ? (fn: (t: number) => void) => scope.requestAnimationFrame(fn)
     : (fn: (t: number) => void) => setTimeout(() => fn(performance.now()), 16) as unknown as number;
 
@@ -57,7 +64,7 @@ function frame(now: number) {
   if (!sampleStart) sampleStart = now;
   if (now - sampleStart >= 500) {
     scope.postMessage({
-      type: 'stats',
+      type: "stats",
       fps: Math.round((frames * 1000) / (now - sampleStart)),
       simMs: simTotal / frames,
       settled,
@@ -84,9 +91,9 @@ function size(width: number, height: number) {
 
 scope.onmessage = ({ data }: MessageEvent<WorkerCommand>) => {
   switch (data.type) {
-    case 'init':
+    case "init":
       canvas = data.canvas;
-      ctx = canvas.getContext('2d', { alpha: false });
+      ctx = canvas.getContext("2d", { alpha: false });
       dpr = data.dpr;
       field = new GlyphField(data.count);
       field.width = data.width;
@@ -94,24 +101,24 @@ scope.onmessage = ({ data }: MessageEvent<WorkerCommand>) => {
       field.scatter(Math.random);
       size(data.width, data.height);
       break;
-    case 'resize':
+    case "resize":
       dpr = data.dpr;
       size(data.width, data.height);
       break;
-    case 'targets':
+    case "targets":
       field?.setTargets(data.points);
       break;
-    case 'params':
+    case "params":
       params = data.params;
       reduced = data.reduced;
       break;
-    case 'colors':
+    case "colors":
       colors = data.colors;
       break;
-    case 'pointer':
+    case "pointer":
       if (field) field.pointer = { x: data.x, y: data.y, active: data.active };
       break;
-    case 'running':
+    case "running":
       running = data.running;
       break;
   }

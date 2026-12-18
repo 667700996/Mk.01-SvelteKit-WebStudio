@@ -3,12 +3,14 @@
 	polarity. Canvas 2D, no dependencies. Engineering notes:
 	  · node positions live in preallocated typed arrays — zero allocation per frame
 	  · lines are batched into a handful of alpha buckets → ~6 strokes per frame
-	  · the loop sleeps when off-screen, when the tab is hidden, and when settled
+	  · sizing, sleeping (off-screen, hidden tab, settled) and theme tracking come
+	    from the shared Surface in $lib/engine/surface
 	  · colours are read from design tokens and follow the active theme
 	  · reduced motion: no ambient wave; frames render only in response to input
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { createSurface } from '$lib/engine/surface';
 
 	let canvas: HTMLCanvasElement;
 	let inverted = $state(false);
@@ -28,9 +30,6 @@
 		const ctx = canvas.getContext('2d', { alpha: false });
 		if (!ctx) return;
 
-		const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-		let reduced = motionQuery.matches;
-
 		let width = 0;
 		let height = 0;
 		let cols = 0;
@@ -40,40 +39,12 @@
 		let ys = new Float32Array(0);
 		let energy = new Float32Array(0);
 		let polarity = 1; // eased towards target for a smooth flip
-		let frame = 0;
-		let visible = false;
-		let time = 0;
-		let last = 0;
+		let reduced = false;
 
 		const pointer = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4 };
 		const colors = { bg: '#000', line: '#888', hot: '#00f' };
 
-		const readColors = () => {
-			const style = getComputedStyle(canvas);
-			colors.bg = style.getPropertyValue('--bg-raised').trim() || '#f5f5f6';
-			colors.line = style.getPropertyValue('--fg-3').trim() || '#6e6f76';
-			colors.hot = style.getPropertyValue('--accent').trim() || '#2450e6';
-			request();
-		};
-
-		const resize = () => {
-			const rect = canvas.getBoundingClientRect();
-			const dpr = Math.min(devicePixelRatio || 1, 2);
-			width = rect.width;
-			height = rect.height;
-			canvas.width = Math.round(width * dpr);
-			canvas.height = Math.round(height * dpr);
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			spacing = width < 640 ? 30 : 40;
-			cols = Math.ceil(width / spacing) + 1;
-			rows = Math.ceil(height / spacing) + 1;
-			xs = new Float32Array(cols * rows);
-			ys = new Float32Array(cols * rows);
-			energy = new Float32Array(cols * rows);
-			request();
-		};
-
-		const simulate = () => {
+		const simulate = (time: number) => {
 			// Without a pointer (keyboard, or the button), the press acts on the centre.
 			const hasPointer = pointer.tx > -1e3;
 			const tx = hasPointer ? pointer.tx : inverted ? width / 2 : -1e4;
@@ -151,36 +122,48 @@
 			(pointer.tx < -1e3 || (Math.abs(pointer.tx - pointer.x) < 0.1 && Math.abs(pointer.ty - pointer.y) < 0.1)) &&
 			Math.abs((inverted ? -1 : 1) - polarity) < 0.01;
 
-		const loop = (now: number) => {
-			frame = 0;
-			const dt = last ? Math.min(now - last, 50) : 16;
-			last = now;
-			if (!reduced) time += dt / 1000;
-			simulate();
-			draw();
-			// Ambient motion keeps the loop alive; otherwise sleep once settled.
-			if (visible && !document.hidden && (!reduced || !settled())) request();
-			else last = 0;
-		};
-
-		function request() {
-			if (!frame) frame = requestAnimationFrame(loop);
-		}
-		wake = request;
+		// Sizing, scheduling, sleeping, theme and motion preferences: the shared Surface.
+		const surface = createSurface(canvas, {
+			resize(size) {
+				width = size.width;
+				height = size.height;
+				ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+				spacing = width < 640 ? 30 : 40;
+				cols = Math.ceil(width / spacing) + 1;
+				rows = Math.ceil(height / spacing) + 1;
+				xs = new Float32Array(cols * rows);
+				ys = new Float32Array(cols * rows);
+				energy = new Float32Array(cols * rows);
+			},
+			theme() {
+				const style = getComputedStyle(canvas);
+				colors.bg = style.getPropertyValue('--bg-raised').trim() || '#f5f5f6';
+				colors.line = style.getPropertyValue('--fg-3').trim() || '#6e6f76';
+				colors.hot = style.getPropertyValue('--accent').trim() || '#2450e6';
+			},
+			frame(time) {
+				reduced = time.reduced;
+				simulate(time.elapsed);
+				draw();
+				// Ambient motion keeps the loop alive; under reduced motion, sleep once settled.
+				return !reduced || !settled();
+			}
+		});
+		wake = surface.wake;
 
 		const toLocal = (event: PointerEvent) => {
 			const rect = canvas.getBoundingClientRect();
 			pointer.tx = event.clientX - rect.left;
 			pointer.ty = event.clientY - rect.top;
 			active = true;
-			request();
+			wake();
 		};
 
 		const leave = () => {
 			pointer.tx = pointer.ty = pointer.x = pointer.y = -1e4;
 			active = false;
 			inverted = false;
-			request();
+			wake();
 		};
 
 		const press = (event: PointerEvent) => {
@@ -189,43 +172,17 @@
 		};
 		const release = () => {
 			inverted = false;
-			request();
+			wake();
 		};
 
-		const onMotionChange = () => {
-			reduced = motionQuery.matches;
-			request();
-		};
-
-		const resizeObserver = new ResizeObserver(resize);
-		const viewObserver = new IntersectionObserver(([entry]) => {
-			visible = entry.isIntersecting;
-			if (visible) request();
-		});
-		const themeObserver = new MutationObserver(readColors);
-		const schemeQuery = matchMedia('(prefers-color-scheme: dark)');
-
-		resizeObserver.observe(canvas);
-		viewObserver.observe(canvas);
-		themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-		schemeQuery.addEventListener('change', readColors);
-		motionQuery.addEventListener('change', onMotionChange);
-		document.addEventListener('visibilitychange', request);
 		canvas.addEventListener('pointermove', toLocal);
 		canvas.addEventListener('pointerdown', press);
 		canvas.addEventListener('pointerleave', leave);
 		window.addEventListener('pointerup', release);
-		readColors();
 
 		return () => {
 			wake = () => {};
-			cancelAnimationFrame(frame);
-			resizeObserver.disconnect();
-			viewObserver.disconnect();
-			themeObserver.disconnect();
-			schemeQuery.removeEventListener('change', readColors);
-			motionQuery.removeEventListener('change', onMotionChange);
-			document.removeEventListener('visibilitychange', request);
+			surface.destroy();
 			canvas.removeEventListener('pointermove', toLocal);
 			canvas.removeEventListener('pointerdown', press);
 			canvas.removeEventListener('pointerleave', leave);

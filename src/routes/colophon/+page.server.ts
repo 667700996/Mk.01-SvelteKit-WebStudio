@@ -4,6 +4,52 @@ import { VERSION as svelteVersion } from "svelte/compiler";
 import pkg from "../../../package.json";
 import { buildSeo } from "$lib/utils/seo";
 
+const ENGINES: Record<string, { name: string; lab: string; technique: string }> = {
+  fluid: { name: "Fluid", lab: "holo-cascade", technique: "Stable Fluids + vorticity confinement" },
+  reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
+  audio: { name: "Audio", lab: "sonic-orbit", technique: "Look-ahead scheduler, FM synthesis" },
+  glyph: { name: "Glyph", lab: "glyph-suite", technique: "Worker render thread, Hilbert pairing" },
+  crdt: { name: "CRDT", lab: "sense-grid", technique: "HLC + LWW-Map, anti-entropy" },
+  calc: { name: "Calc", lab: "quantum-docs", technique: "Pratt parser, Kahn + Tarjan" },
+  gl: { name: "GL", lab: "", technique: "WebGL2 passes, targets, diagnostics" },
+  core: { name: "Core", lab: "", technique: "Canvas lifecycle, OKLab colour, seeded PRNG" },
+};
+
+/** Lines of code, GLSL programs and test cases per engine, counted from the source itself. */
+function engineStats() {
+  const sources = import.meta.glob<string>("/src/lib/engine/**/*.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  const zero = () => ({ lines: 0, shaders: 0, tests: 0 });
+  const stats = new Map<string, ReturnType<typeof zero>>();
+  for (const [path, source] of Object.entries(sources)) {
+    const folder = /\/engine\/([^/]+)\//.exec(path)?.[1] ?? "core";
+    const entry = stats.get(folder) ?? zero();
+    if (path.endsWith(".test.ts")) {
+      entry.tests += (source.match(/^\s*it(?:\.each\([\s\S]*?\))?\(/gm) ?? []).length;
+    } else {
+      entry.lines += source.split("\n").filter((line) => line.trim()).length;
+      // One entry point per shader stage, whether or not it shares a header.
+      entry.shaders += (source.match(/void main\(\)/g) ?? []).length;
+    }
+    stats.set(folder, entry);
+  }
+  const total = zero();
+  for (const entry of stats.values()) {
+    total.lines += entry.lines;
+    total.shaders += entry.shaders;
+    total.tests += entry.tests;
+  }
+  const engines = Object.entries(ENGINES).map(([folder, meta]) => ({
+    ...meta,
+    folder,
+    ...(stats.get(folder) ?? zero()),
+  }));
+  return { engines, total };
+}
+
 // Facts about the build, read from source at prerender time — never typed by hand.
 export const load = () => {
   const runtime = Object.keys(
@@ -19,6 +65,7 @@ export const load = () => {
       routes: routes.length,
       builtAt: new Date().toISOString(),
     },
+    engines: engineStats(),
     seo: buildSeo({
       title: "Colophon — How this site is built",
       description:

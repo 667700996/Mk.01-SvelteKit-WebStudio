@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run lint
+      - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
-      # Builds for production first, then tests that build.
-      - run: npm test
+      # Builds for production first, then drives that build in a real browser.
+      - run: npm run test:e2e

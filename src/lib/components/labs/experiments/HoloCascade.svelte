@@ -65,10 +65,41 @@
 	{/snippet}
 
 	{#snippet controls()}
-		<Range id="fl-iterations" label="Pressure iterations" bind:value={params.iterations} min={1} max={60} step={1} format={(v) => String(v)} />
-		<Range id="fl-curl" label="Vorticity confinement" bind:value={params.curl} min={0} max={60} step={1} format={(v) => String(v)} />
-		<Range id="fl-fade" label="Dissipation" bind:value={params.fade} min={0} max={4} step={0.05} format={(v) => `${v.toFixed(2)}/s`} />
-		<Range id="fl-radius" label="Splat radius" bind:value={params.radius} min={0.05} max={0.8} step={0.01} />
+		<Range
+			id="fl-iterations"
+			label="Pressure iterations"
+			bind:value={params.iterations}
+			min={1}
+			max={60}
+			step={1}
+			format={(v) => String(v)}
+		/>
+		<Range
+			id="fl-curl"
+			label="Vorticity confinement"
+			bind:value={params.curl}
+			min={0}
+			max={60}
+			step={1}
+			format={(v) => String(v)}
+		/>
+		<Range
+			id="fl-fade"
+			label="Dissipation"
+			bind:value={params.fade}
+			min={0}
+			max={4}
+			step={0.05}
+			format={(v) => `${v.toFixed(2)}/s`}
+		/>
+		<Range
+			id="fl-radius"
+			label="Splat radius"
+			bind:value={params.radius}
+			min={0.05}
+			max={0.8}
+			step={0.01}
+		/>
 		<Toggle id="fl-velocity" label="Show velocity field" bind:checked={params.showVelocity} />
 		<div class="actions">
 			<button type="button" class="button button--quiet" onclick={() => scene?.burst()}>Burst</button>

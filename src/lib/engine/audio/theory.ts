@@ -2,7 +2,7 @@
  * The music theory the generative engine composes with. Pure functions only:
  * everything here is unit-tested without an AudioContext.
  */
-import { weighted, type Random } from '../random';
+import { weighted, type Random } from "../random";
 
 /**
  * Euclidean rhythm (Toussaint, 2005): spread `pulses` onsets as evenly as
@@ -15,7 +15,7 @@ export function euclid(pulses: number, steps: number, rotation = 0): boolean[] {
   if (steps <= 0) return [];
   const k = Math.max(0, Math.min(steps, Math.round(pulses)));
   const r = ((rotation % steps) + steps) % steps;
-  return Array.from({ length: steps }, (_, i) => (((i + r) * k) % steps) < k);
+  return Array.from({ length: steps }, (_, i) => ((i + r) * k) % steps < k);
 }
 
 /** Semitone offsets from the root. */

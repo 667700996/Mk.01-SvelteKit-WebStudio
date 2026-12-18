@@ -10,10 +10,10 @@
  * the vertex shader — no transform feedback, no CPU simulation, no upload
  * per frame beyond 256 bytes of spectrum.
  */
-import { readTokens, rotateHue, type RGB } from '../color';
-import { createGL, createProgram } from '../gl';
-import { mulberry32 } from '../random';
-import { createSurface } from '../surface';
+import { readTokens, rotateHue, type RGB } from "../color";
+import { createGL, createProgram } from "../gl";
+import { mulberry32 } from "../random";
+import { createSurface } from "../surface";
 
 const VERTEX = /* glsl */ `#version 300 es
 precision highp float;
@@ -93,6 +93,9 @@ void main() {
   outColor = vec4(color * a, a);
 }`;
 
+const MIN_PARTICLES = 1024;
+const START_PARTICLES = 4096;
+
 export interface OrbitScene {
   pulse(): void;
   destroy(): void;
@@ -101,7 +104,10 @@ export interface OrbitScene {
 export function createOrbitScene(
   canvas: HTMLCanvasElement,
   spectrum: () => Uint8Array | null,
-  { count = 16384, onStats }: { count?: number; onStats?: (fps: number) => void } = {},
+  {
+    count = 16384,
+    onStats,
+  }: { count?: number; onStats?: (fps: number, particles: number) => void } = {},
 ): OrbitScene {
   const ctx = createGL(canvas, { antialias: false });
   const { gl } = ctx;
@@ -142,14 +148,24 @@ export function createOrbitScene(
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, bins, 1, 0, gl.RED, gl.UNSIGNED_BYTE, idle);
   ctx.track(() => gl.deleteTexture(texture));
 
-  let palette = { bg: [1, 1, 1] as RGB, low: [0, 0, 0] as RGB, high: [0, 0, 0] as RGB, hot: [0, 0, 0] as RGB, dark: 0 };
+  let palette = {
+    bg: [1, 1, 1] as RGB,
+    low: [0, 0, 0] as RGB,
+    high: [0, 0, 0] as RGB,
+    hot: [0, 0, 0] as RGB,
+    dark: 0,
+  };
   let pulse = 0;
+  // Slow start: begin at a quarter and earn the rest, so a weak GPU never
+  // opens on its heaviest frame. A strong one reaches the full count in ~2 s.
+  let active = Math.min(count, START_PARTICLES);
+  let healthy = 0;
   const view = { yaw: 0.4, pitch: 0.42, targetYaw: 0.4, targetPitch: 0.42 };
 
   const surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, { bg: '--bg-raised', fg: '--fg', accent: '--accent' });
+      const t = readTokens(canvas, { bg: "--bg-raised", fg: "--fg", accent: "--accent" });
       const dark = t.bg[0] + t.bg[1] + t.bg[2] < 1.5 ? 1 : 0;
       palette = {
         bg: t.bg,
@@ -159,7 +175,17 @@ export function createOrbitScene(
         dark,
       };
     },
-    stats: onStats,
+    // Adaptive quality: the seeds are i.i.d., so the first n instances are a uniform
+    // subsample. Halve n while frames miss their budget; double it with sustained headroom.
+    stats(fps) {
+      if (fps < 45 && active > MIN_PARTICLES) active = Math.max(MIN_PARTICLES, active >> 1);
+      else if (fps >= 58 && active < count && ++healthy >= 2) {
+        active = Math.min(count, active << 1);
+        healthy = 0;
+      }
+      if (fps < 58) healthy = 0;
+      onStats?.(fps, active);
+    },
     frame({ dt, elapsed, reduced }) {
       const live = spectrum();
       if (!live) {
@@ -199,7 +225,7 @@ export function createOrbitScene(
       gl.uniform3fv(u.uHot, palette.hot);
       gl.uniform1f(u.uDark, palette.dark);
       gl.bindVertexArray(vao);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, active);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
 
@@ -209,13 +235,13 @@ export function createOrbitScene(
   });
 
   const onMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === "touch") return;
     const rect = canvas.getBoundingClientRect();
     view.targetYaw = 0.4 + ((event.clientX - rect.left) / rect.width - 0.5) * 1.2;
     view.targetPitch = 0.42 + ((event.clientY - rect.top) / rect.height - 0.5) * 0.7;
     surface.wake();
   };
-  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener("pointermove", onMove);
 
   return {
     pulse() {
@@ -223,7 +249,7 @@ export function createOrbitScene(
       surface.wake();
     },
     destroy() {
-      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener("pointermove", onMove);
       surface.destroy();
       ctx.dispose();
     },

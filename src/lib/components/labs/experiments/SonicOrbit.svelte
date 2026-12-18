@@ -28,6 +28,7 @@
 	let bar = $state(0);
 	let lastNote = $state<number | null>(null);
 	let fps = $state(0);
+	let particles = $state(0);
 	let latency = $state<number | null>(null);
 	let sampleRate = $state<number | null>(null);
 	let unsupported = $state<string | null>(null);
@@ -55,7 +56,11 @@
 					engine.analyser.getByteFrequencyData(spectrum);
 					return spectrum;
 				},
-				{ count: matchMedia('(max-width: 48rem)').matches ? 8192 : 16384, onStats: (f) => (fps = f) }
+				{ count: matchMedia('(max-width: 48rem)').matches ? 8192 : 16384, onStats: (f, n) => {
+						fps = f;
+						particles = n;
+					}
+				}
 			);
 		} catch (error) {
 			unsupported = error instanceof Error ? error.message : String(error);
@@ -67,11 +72,12 @@
 	});
 
 	// Settings flow into the running engine; density regenerates the score.
+	// Reactive reads come first: `engine` is a plain variable, and an effect that
+	// returned before reading `settings` would never run again.
 	$effect(() => {
+		const { tempo, scale, swing } = settings;
 		if (!engine) return;
-		engine.settings.tempo = settings.tempo;
-		engine.settings.scale = settings.scale;
-		engine.settings.swing = settings.swing;
+		Object.assign(engine.settings, { tempo, scale, swing });
 	});
 
 	let lastDensity = defaults.density;
@@ -82,7 +88,8 @@
 	});
 
 	$effect(() => {
-		if (engine) engine.patterns = patterns;
+		const score = patterns;
+		if (engine) engine.patterns = score;
 	});
 
 	async function toggle() {
@@ -161,10 +168,38 @@
 	{/snippet}
 
 	{#snippet controls()}
-		<Range id="so-tempo" label="Tempo" bind:value={settings.tempo} min={70} max={160} step={1} format={(v) => `${v} BPM`} />
-		<Range id="so-density" label="Density" bind:value={settings.density} min={0} max={1} step={0.05} />
-		<Range id="so-swing" label="Swing" bind:value={settings.swing} min={0} max={0.3} step={0.01} format={(v) => `${Math.round(v * 100)}%`} />
-		<Segmented name="so-scale" legend="Mode" options={scaleOptions} bind:value={settings.scale} />
+		<Range
+			id="so-tempo"
+			label="Tempo"
+			bind:value={settings.tempo}
+			min={70}
+			max={160}
+			step={1}
+			format={(v) => `${v} BPM`}
+		/>
+		<Range
+			id="so-density"
+			label="Density"
+			bind:value={settings.density}
+			min={0}
+			max={1}
+			step={0.05}
+		/>
+		<Range
+			id="so-swing"
+			label="Swing"
+			bind:value={settings.swing}
+			min={0}
+			max={0.3}
+			step={0.01}
+			format={(v) => `${Math.round(v * 100)}%`}
+		/>
+		<Segmented
+			name="so-scale"
+			legend="Mode"
+			options={scaleOptions}
+			bind:value={settings.scale}
+		/>
 		<div class="seed">
 			<span class="label tabular">Seed {settings.seed.toString(16).padStart(4, '0')}</span>
 			<button type="button" class="button button--quiet" onclick={reseed}>New seed</button>
@@ -177,6 +212,8 @@
 			<div><dt>Last note</dt><dd>{lastNote === null ? '--' : noteName(lastNote)}</dd></div>
 			<div><dt>Output latency</dt><dd>{latency === null ? '--' : `${latency.toFixed(1)} ms`}</dd></div>
 			<div><dt>Sample rate</dt><dd>{sampleRate ? `${(sampleRate / 1000).toFixed(1)} kHz` : '--'}</dd></div>
+			<div><dt>Particles</dt><dd>{particles ? particles.toLocaleString('en') : '--'}</dd></div>
+			<div><dt>Draw calls</dt><dd>1 / frame</dd></div>
 		</dl>
 	{/snippet}
 </Instrument>

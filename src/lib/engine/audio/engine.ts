@@ -18,7 +18,7 @@
  * The UI is told what happened through `onStep`, called from requestAnimationFrame
  * only once the audio clock actually reaches each step: sight and sound agree.
  */
-import { mulberry32, type Random } from '../random';
+import { mulberry32, type Random } from "../random";
 import {
   degreeToMidi,
   euclid,
@@ -28,9 +28,9 @@ import {
   scales,
   triad,
   type ScaleName,
-} from './theory';
+} from "./theory";
 
-export const VOICES = ['kick', 'hat', 'bass', 'bell'] as const;
+export const VOICES = ["kick", "hat", "bass", "bell"] as const;
 export type Voice = (typeof VOICES)[number];
 export type Patterns = Record<Voice, boolean[]>;
 
@@ -124,7 +124,7 @@ export class GenerativeEngine {
     this.patterns = patternsFor(settings.density, settings.seed);
     this.#random = mulberry32(settings.seed);
 
-    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+    const ctx = (this.ctx = new AudioContext({ latencyHint: "interactive" }));
     this.#master = new GainNode(ctx, { gain: 0 });
     const compressor = new DynamicsCompressorNode(ctx, {
       threshold: -18,
@@ -225,13 +225,13 @@ export class GenerativeEngine {
     for (const voice of VOICES) {
       if (!this.patterns[voice][step]) continue;
       voices.push(voice);
-      if (voice === 'kick') this.#kick(time);
-      if (voice === 'hat') this.#hat(time, step % 4 === 2 ? 0.16 : 0.07);
-      if (voice === 'bass') {
+      if (voice === "kick") this.#kick(time);
+      if (voice === "hat") this.#hat(time, step % 4 === 2 ? 0.16 : 0.07);
+      if (voice === "bass") {
         const degree = chord + (step % 8 === 0 ? 0 : this.#random() < 0.3 ? 4 : 0);
         this.#bass(mtof(degreeToMidi(degree, scale, root)), time);
       }
-      if (voice === 'bell') {
+      if (voice === "bell") {
         const next = nextDegree(this.#random, this.#degree, this.#previous, chord + 7);
         this.#previous = this.#degree;
         this.#degree = next;
@@ -247,7 +247,7 @@ export class GenerativeEngine {
 
   #kick(time: number) {
     const { ctx } = this;
-    const osc = new OscillatorNode(ctx, { type: 'sine', frequency: 150 });
+    const osc = new OscillatorNode(ctx, { type: "sine", frequency: 150 });
     const gain = new GainNode(ctx, { gain: 0 });
     osc.frequency.setValueAtTime(150, time);
     osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
@@ -260,7 +260,7 @@ export class GenerativeEngine {
   #hat(time: number, level: number) {
     const { ctx } = this;
     const source = new AudioBufferSourceNode(ctx, { buffer: this.#noise });
-    const filter = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 7800, Q: 0.7 });
+    const filter = new BiquadFilterNode(ctx, { type: "highpass", frequency: 7800, Q: 0.7 });
     const gain = new GainNode(ctx, { gain: 0 });
     envelope(gain.gain, time, level, 0.001, 0.05);
     source.connect(filter).connect(gain).connect(this.#bus);
@@ -270,8 +270,8 @@ export class GenerativeEngine {
 
   #bass(frequency: number, time: number) {
     const { ctx } = this;
-    const osc = new OscillatorNode(ctx, { type: 'sawtooth', frequency });
-    const filter = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 6, frequency: 180 });
+    const osc = new OscillatorNode(ctx, { type: "sawtooth", frequency });
+    const filter = new BiquadFilterNode(ctx, { type: "lowpass", Q: 6, frequency: 180 });
     const gain = new GainNode(ctx, { gain: 0 });
     filter.frequency.setValueAtTime(180, time);
     filter.frequency.exponentialRampToValueAtTime(1400, time + 0.02);
@@ -285,8 +285,8 @@ export class GenerativeEngine {
   /** Two-operator FM: an inharmonic modulator ratio gives the struck-metal partials. */
   #bell(frequency: number, time: number) {
     const { ctx } = this;
-    const carrier = new OscillatorNode(ctx, { type: 'sine', frequency });
-    const modulator = new OscillatorNode(ctx, { type: 'sine', frequency: frequency * 3.5 });
+    const carrier = new OscillatorNode(ctx, { type: "sine", frequency });
+    const modulator = new OscillatorNode(ctx, { type: "sine", frequency: frequency * 3.5 });
     const index = new GainNode(ctx, { gain: 0 });
     const gain = new GainNode(ctx, { gain: 0 });
     const pan = new StereoPannerNode(ctx, { pan: this.#random() * 1.2 - 0.6 });
@@ -309,7 +309,7 @@ export class GenerativeEngine {
     for (const degree of triad(chord)) {
       const frequency = mtof(degreeToMidi(degree, scale, root + 12));
       for (const detune of [-7, 7]) {
-        const osc = new OscillatorNode(ctx, { type: 'triangle', frequency, detune });
+        const osc = new OscillatorNode(ctx, { type: "triangle", frequency, detune });
         const gain = new GainNode(ctx, { gain: 0 });
         gain.gain.setValueAtTime(0, time);
         gain.gain.linearRampToValueAtTime(0.028, time + bar * 0.35);

@@ -262,6 +262,10 @@
 			grid-column: span 6;
 		}
 
+		.detail--wide {
+			grid-column: 1 / -1;
+		}
+
 		.placeholder-stage {
 			aspect-ratio: 4 / 3.4;
 		}

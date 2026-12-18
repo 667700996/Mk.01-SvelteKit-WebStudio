@@ -1,9 +1,9 @@
 {
   "slug": "sonic-orbit",
   "title": "Sonic Orbit",
-  "summary": "Audio-reactive particle system that translates soundscapes into orbital choreography.",
-  "tech": ["Three.js", "WebAudio API", "GPU Instancing"],
-  "status": "prototype",
+  "summary": "A generative synthesiser whose live spectrum steers 16,384 GPU-instanced particles on orbital shells.",
+  "tech": ["Web Audio API", "WebGL2 instancing", "Euclidean rhythms"],
+  "status": "production",
   "links": {
     "demo": "https://mk1.dev/experiments/sonic-orbit",
     "source": "https://github.com/your-handle/sonic-orbit"

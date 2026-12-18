@@ -169,23 +169,27 @@
 		}
 		const depthCount = Math.max(...columns.keys()) + 1;
 		const tallest = Math.max(...[...columns.values()].map((c) => c.length));
-		const W = 320;
-		const H = Math.max(120, tallest * 26 + 20);
+		const W = 440;
+		const H = Math.max(140, tallest * 30 + 20);
 		const position = new Map<string, { x: number; y: number }>();
 		for (const [depth, names] of columns) {
 			names.forEach((name, i) => {
 				position.set(name, {
-					x: 18 + (depth / Math.max(1, depthCount - 1)) * (W - 100),
+					x: 12 + (depth / Math.max(1, depthCount - 1)) * (W - 84),
 					y: ((i + 0.5) * H) / names.length
 				});
 			});
 		}
-		const edges: { from: { x: number; y: number }; to: { x: number; y: number }; key: string }[] = [];
+		// Edges are horizontal-tangent cubics from a dependency to its reader.
+		const edges: { d: string; key: string }[] = [];
 		for (const cell of sheet.cells.values()) {
 			for (const dep of cell.deps) {
-				const from = position.get(dep);
-				const to = position.get(cell.name);
-				if (from && to) edges.push({ from, to, key: `${dep}>${cell.name}` });
+				const a = position.get(dep);
+				const b = position.get(cell.name);
+				if (!a || !b) continue;
+				const mid = (a.x + b.x) / 2;
+				const d = `M${a.x + 6} ${a.y} C ${mid} ${a.y}, ${mid} ${b.y}, ${b.x - 6} ${b.y}`;
+				edges.push({ d, key: `${dep}>${cell.name}` });
 			}
 		}
 		return { W, H, position, edges };
@@ -216,8 +220,10 @@
 
 {#snippet out(name: string, kind: 'ms' | 'kb' | 'text')}
 	{#key pulse}
-		<output class="computed tabular" class:fresh={recomputed.has(name)} class:error={!!sheet.cells.get(name)?.error}
-			>{format(name, kind)}</output
+		<output
+			class="computed tabular"
+			class:fresh={recomputed.has(name)}
+			class:error={!!sheet.cells.get(name)?.error}>{format(name, kind)}</output
 		>
 	{/key}
 {/snippet}
@@ -247,9 +253,8 @@
 			<h2 id="source-title" class="label">Source — {cells.length} cells</h2>
 			<p class="label tabular">
 				{#if measured}
-					{report.order.length} recomputed · {report.micros < 1000
-						? `${report.micros.toFixed(0)} µs`
-						: `${(report.micros / 1000).toFixed(2)} ms`}
+					<!-- Always in ms: the label style uppercases, and an uppercased µ reads as M. -->
+					{report.order.length} recomputed · {(report.micros / 1000).toFixed(2)} ms
 				{:else}
 					Idle
 				{/if}
@@ -280,20 +285,26 @@
 		<form class="add" onsubmit={add}>
 			<label for="new-cell" class="label">New cell</label>
 			<div class="add-row">
-				<input id="new-cell" class="formula" placeholder="total = weight * 2" bind:value={draft} spellcheck="false" autocomplete="off" />
+				<input
+					id="new-cell"
+					class="formula"
+					placeholder="total = weight * 2"
+					bind:value={draft}
+					spellcheck="false"
+					autocomplete="off"
+				/>
 				<button type="submit" class="button button--quiet">Add</button>
 			</div>
 			{#if draftError}<p class="error" role="alert">{draftError}</p>{/if}
 		</form>
 
 		<figure class="graph">
-			<figcaption class="label">Dependency graph · evaluation order {report.order.join(' → ') || '—'}</figcaption>
+			<figcaption class="label">
+				Dependency graph · evaluation order {report.order.join(' → ') || '—'}
+			</figcaption>
 			<svg viewBox="0 0 {graph.W} {graph.H}" role="img" aria-label="Dependency graph of the cells">
 				{#each graph.edges as edge (edge.key)}
-					<path
-						d="M{edge.from.x + 6} {edge.from.y} C {(edge.from.x + edge.to.x) / 2} {edge.from.y}, {(edge.from.x + edge.to.x) / 2} {edge.to.y}, {edge.to.x - 6} {edge.to.y}"
-						class="edge"
-					/>
+					<path d={edge.d} class="edge" />
 				{/each}
 				{#each [...graph.position] as [name, p] (name)}
 					<g class="node" class:fresh={recomputed.has(name)} class:broken={!!sheet.cells.get(name)?.error}>
@@ -504,7 +515,7 @@
 	.node text {
 		fill: var(--fg-2);
 		font-family: var(--font-mono);
-		font-size: 9.5px;
+		font-size: 11px;
 	}
 
 	.node.fresh circle {

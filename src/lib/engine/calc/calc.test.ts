@@ -11,7 +11,10 @@ describe("Pratt parser", () => {
     ["2 ^ -1", "(2 ^ (-1))"],
     ["a - b - c", "((a - b) - c)"], // left-associative
     ["a < b and b < c or d", "(((a < b) and (b < c)) or d)"],
-    ["x > 1 ? \"big\" : x > 0 ? \"small\" : \"none\"", '((x > 1) ? "big" : ((x > 0) ? "small" : "none"))'],
+    [
+      'x > 1 ? "big" : x > 0 ? "small" : "none"',
+      '((x > 1) ? "big" : ((x > 0) ? "small" : "none"))',
+    ],
     ["max(a, b * 2, round(c, 1))", "max(a, (b * 2), round(c, 1))"],
     ["not a == b", "((not a) == b)"],
     ["1e3 + .5", "(1000 + 0.5)"],
@@ -106,7 +109,10 @@ describe("reactive sheet", () => {
     const s = sheet();
     s.set("b", "a *");
     expect(s.cells.get("b")!.error).toMatchObject({ kind: "syntax", span: { start: 3 } });
-    expect(s.cells.get("c")!.error).toMatchObject({ kind: "upstream", message: "“b” has an error" });
+    expect(s.cells.get("c")!.error).toMatchObject({
+      kind: "upstream",
+      message: "“b” has an error",
+    });
 
     s.set("b", "missing + 1");
     expect(s.cells.get("b")!.error?.kind).toBe("reference");

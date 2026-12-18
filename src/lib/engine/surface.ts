@@ -55,8 +55,8 @@ export interface Surface {
 const MAX_DT = 1 / 20;
 
 export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions): Surface {
-  const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-  const schemeQuery = matchMedia('(prefers-color-scheme: dark)');
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const schemeQuery = matchMedia("(prefers-color-scheme: dark)");
 
   const size: SurfaceSize = { width: 0, height: 0, dpr: 1 };
   let reduced = motionQuery.matches;
@@ -126,10 +126,10 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
 
   resizeObserver.observe(canvas);
   viewObserver.observe(canvas);
-  themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  schemeQuery.addEventListener('change', onTheme);
-  motionQuery.addEventListener('change', onMotion);
-  document.addEventListener('visibilitychange', wake);
+  themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  schemeQuery.addEventListener("change", onTheme);
+  motionQuery.addEventListener("change", onMotion);
+  document.addEventListener("visibilitychange", wake);
 
   measure();
   options.theme?.();
@@ -146,9 +146,9 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
       resizeObserver.disconnect();
       viewObserver.disconnect();
       themeObserver.disconnect();
-      schemeQuery.removeEventListener('change', onTheme);
-      motionQuery.removeEventListener('change', onMotion);
-      document.removeEventListener('visibilitychange', wake);
+      schemeQuery.removeEventListener("change", onTheme);
+      motionQuery.removeEventListener("change", onMotion);
+      document.removeEventListener("visibilitychange", wake);
     },
   };
 }

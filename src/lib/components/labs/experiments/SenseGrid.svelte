@@ -83,21 +83,31 @@
 
 	function measure(width: number, height: number) {
 		const vertical = width < 560;
-		const gap = vertical ? 56 : Math.max(72, width * 0.1);
-		const pad = 28;
+		// Top: clear of the HUD. Each grid carries a caption above it.
+		const top = 44;
+		const caption = 22;
+		const side = vertical ? 20 : 28;
+		const gap = vertical ? 44 : Math.max(72, width * 0.1);
+		const usableH = height - top - side;
 		const cell = vertical
-			? Math.floor(Math.min((width - pad * 2) / COLS, (height - pad * 2 - gap) / (ROWS * 2)))
-			: Math.floor(Math.min((width - pad * 2 - gap) / (COLS * 2), (height - pad * 2 - 24) / ROWS));
+			? Math.floor(Math.min((width - side * 2) / COLS, (usableH - gap - caption * 2) / (ROWS * 2)))
+			: Math.floor(Math.min((width - side * 2 - gap) / (COLS * 2), (usableH - caption) / ROWS));
 		const gw = cell * COLS;
 		const gh = cell * ROWS;
-		const total = vertical ? [gw, gh * 2 + gap] : [gw * 2 + gap, gh];
+		const total = vertical ? [gw, gh * 2 + gap + caption * 2] : [gw * 2 + gap, gh + caption];
 		const ox = (width - total[0]) / 2;
-		const oy = (height - total[1]) / 2 + (vertical ? 0 : 8);
+		const oy = top + (usableH - total[1]) / 2 + caption;
 		const grids = vertical
-			? [{ x: ox, y: oy }, { x: ox, y: oy + gh + gap }]
-			: [{ x: ox, y: oy }, { x: ox + gw + gap, y: oy }];
+			? [
+					{ x: ox, y: oy },
+					{ x: ox, y: oy + gh + gap + caption }
+				]
+			: [
+					{ x: ox, y: oy },
+					{ x: ox + gw + gap, y: oy }
+				];
 		const wire = vertical
-			? [ox + gw / 2, oy + gh + 8, ox + gw / 2, oy + gh + gap - 8]
+			? [ox + gw / 2, oy + gh + 8, ox + gw / 2, oy + gh + gap + caption - 26]
 			: [ox + gw + 8, oy + gh / 2, ox + gw + gap - 8, oy + gh / 2];
 		layout = { cell, grids, vertical, wire };
 	}
@@ -236,7 +246,13 @@
 		surface = createSurface(canvas, {
 			resize: ({ width, height }) => measure(width, height),
 			theme() {
-				const t = readTokens(canvas, { bg: '--bg-raised', line: '--line-strong', fg: '--fg', fg3: '--fg-3', accent: '--accent' });
+				const t = readTokens(canvas, {
+					bg: '--bg-raised',
+					line: '--line-strong',
+					fg: '--fg',
+					fg3: '--fg-3',
+					accent: '--accent'
+				});
 				palette = {
 					bg: css(t.bg),
 					line: css(t.line),
@@ -310,21 +326,29 @@
 			}
 			return null;
 		};
-		const down = (event: PointerEvent) => {
-			const target = hit(event);
-			if (!target) return;
-			canvas.setPointerCapture(event.pointerId);
+		// A stroke may begin off the grid; it binds to the first replica it touches.
+		let pressed = false;
+		const begin = (target: NonNullable<ReturnType<typeof hit>>) => {
 			const current = replicas[target.index].map.get(`${target.cx},${target.cy}`);
 			// Pressing on a cell of the current ink erases; otherwise paints.
 			painting = { index: target.index, value: current === ink ? null : ink };
-			paint(target.index, target.cx, target.cy, painting.value);
+		};
+		const down = (event: PointerEvent) => {
+			pressed = true;
+			canvas.setPointerCapture(event.pointerId);
+			move(event);
 		};
 		const move = (event: PointerEvent) => {
-			if (!painting) return;
+			if (!pressed) return;
 			const target = hit(event);
-			if (target && target.index === painting.index) paint(target.index, target.cx, target.cy, painting.value);
+			if (!target) return;
+			if (!painting) begin(target);
+			if (target.index === painting!.index) paint(target.index, target.cx, target.cy, painting!.value);
 		};
-		const up = () => (painting = null);
+		const up = () => {
+			pressed = false;
+			painting = null;
+		};
 		canvas.addEventListener('pointerdown', down);
 		canvas.addEventListener('pointermove', move);
 		canvas.addEventListener('pointerup', up);
@@ -353,10 +377,14 @@
 	hudLeft={converged ? `Converged · ${digests[0]}` : `Diverged · ${differing} cells differ`}
 	hudRight="{stats.inFlight} in flight"
 	aspect="16 / 10"
+	aspectMobile="4 / 5"
 >
 	{#snippet stage()}
 		<canvas bind:this={canvas} aria-hidden="true"></canvas>
-		<p class="sr-only">Two grids, replica A and replica B, connected by a wire carrying sync messages. Draw on either grid.</p>
+		<p class="sr-only">
+			Two grids, replica A and replica B, connected by a wire carrying sync messages. Draw on
+			either grid.
+		</p>
 		<p class="sr-only" aria-live="polite">
 			{converged ? 'Replicas converged.' : `Replicas differ in ${differing} cells.`}
 		</p>
@@ -379,12 +407,45 @@
 			</div>
 			<p class="hint">Press a cell of the same ink to erase it — deletes are writes too.</p>
 		</div>
-		<Range id="sg-latency" label="Latency" bind:value={conditions.latency} min={0} max={2000} step={10} format={(v) => `${v} ms`} />
-		<Range id="sg-loss" label="Packet loss" bind:value={conditions.loss} min={0} max={0.6} step={0.01} format={(v) => `${Math.round(v * 100)}%`} />
-		<Range id="sg-dup" label="Duplication" bind:value={conditions.duplicate} min={0} max={0.5} step={0.01} format={(v) => `${Math.round(v * 100)}%`} />
-		<Toggle id="sg-partition" label="Partition the network" bind:checked={conditions.partitioned} />
+		<Range
+			id="sg-latency"
+			label="Latency"
+			bind:value={conditions.latency}
+			min={0}
+			max={2000}
+			step={10}
+			format={(v) => `${v} ms`}
+		/>
+		<Range
+			id="sg-loss"
+			label="Packet loss"
+			bind:value={conditions.loss}
+			min={0}
+			max={0.6}
+			step={0.01}
+			format={(v) => `${Math.round(v * 100)}%`}
+		/>
+		<Range
+			id="sg-dup"
+			label="Duplication"
+			bind:value={conditions.duplicate}
+			min={0}
+			max={0.5}
+			step={0.01}
+			format={(v) => `${Math.round(v * 100)}%`}
+		/>
+		<Toggle
+			id="sg-partition"
+			label="Partition the network"
+			bind:checked={conditions.partitioned}
+		/>
 		<div>
-			<button type="button" class="button button--quiet wide" disabled={autopilot} onclick={() => (autopilot = true)}>
+			<button
+				type="button"
+				class="button button--quiet wide"
+				disabled={autopilot}
+				onclick={() => (autopilot = true)}
+			>
 				Concurrent edits on both sides
 			</button>
 		</div>

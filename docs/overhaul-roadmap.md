@@ -1,3 +1,5 @@
+> **Historical.** This planning document predates the current build. It mentions tools the site no longer uses (Tailwind, DaisyUI, GSAP, Three.js). For the system as built, see [design-system.md](design-system.md), [engines.md](engines.md) and [adr/](adr/).
+
 # Mk.01 Studio Overhaul Roadmap
 
 ## Vision

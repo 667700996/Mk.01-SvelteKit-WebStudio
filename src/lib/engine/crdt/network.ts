@@ -6,7 +6,7 @@
  * while the link is partitioned. Time is passed in, never read, so the whole
  * network can be driven by a test as easily as by requestAnimationFrame.
  */
-import { mulberry32, type Random } from '../random';
+import { mulberry32, type Random } from "../random";
 
 export interface LinkConditions {
   /** Mean one-way latency, ms. Each message draws from [0.25×, 1.75×]. */
@@ -58,7 +58,13 @@ export class Network<M> {
     if (copies === 2) this.stats.duplicated += 1;
     for (let i = 0; i < copies; i++) {
       const jitter = 0.25 + this.#random() * 1.5;
-      this.inFlight.push({ from, to, message, sent: now, deliverAt: now + this.conditions.latency * jitter });
+      this.inFlight.push({
+        from,
+        to,
+        message,
+        sent: now,
+        deliverAt: now + this.conditions.latency * jitter,
+      });
     }
   }
 

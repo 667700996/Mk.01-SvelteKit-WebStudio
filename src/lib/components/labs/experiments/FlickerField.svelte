@@ -23,6 +23,7 @@
 	let unsupported = $state<string | null>(null);
 	let fps = $state(0);
 	let rate = $state(0);
+	let precision = $state('--');
 
 	const nearest = $derived(
 		presets.reduce((best, preset) =>
@@ -41,6 +42,7 @@
 					rate = s;
 				}
 			});
+			precision = scene.precision;
 		} catch (error) {
 			unsupported = error instanceof Error ? error.message : String(error);
 		}
@@ -89,7 +91,9 @@
 >
 	{#snippet stage()}
 		<canvas bind:this={canvas} aria-hidden="true"></canvas>
-		<p class="sr-only">A reaction–diffusion pattern growing from the MK.01 wordmark. Draw on it to seed new growth.</p>
+		<p class="sr-only">
+			A reaction–diffusion pattern growing from the MK.01 wordmark. Draw on it to seed new growth.
+		</p>
 	{/snippet}
 
 	{#snippet controls()}
@@ -141,10 +145,42 @@
 				{/each}
 			</div>
 		</div>
-		<Range id="rd-feed" label="Feed rate F" bind:value={params.feed} min={FEED_RANGE[0]} max={FEED_RANGE[1]} step={0.0005} format={(v) => v.toFixed(4)} />
-		<Range id="rd-kill" label="Kill rate k" bind:value={params.kill} min={KILL_RANGE[0]} max={KILL_RANGE[1]} step={0.0005} format={(v) => v.toFixed(4)} />
-		<Range id="rd-steps" label="Solver steps / frame" bind:value={params.steps} min={1} max={32} step={1} format={(v) => String(v)} />
-		<Range id="rd-brush" label="Brush radius" bind:value={params.brush} min={3} max={24} step={1} format={(v) => `${v} tx`} />
+		<Range
+			id="rd-feed"
+			label="Feed rate F"
+			bind:value={params.feed}
+			min={FEED_RANGE[0]}
+			max={FEED_RANGE[1]}
+			step={0.0005}
+			format={(v) => v.toFixed(4)}
+		/>
+		<Range
+			id="rd-kill"
+			label="Kill rate k"
+			bind:value={params.kill}
+			min={KILL_RANGE[0]}
+			max={KILL_RANGE[1]}
+			step={0.0005}
+			format={(v) => v.toFixed(4)}
+		/>
+		<Range
+			id="rd-steps"
+			label="Solver steps / frame"
+			bind:value={params.steps}
+			min={1}
+			max={32}
+			step={1}
+			format={(v) => String(v)}
+		/>
+		<Range
+			id="rd-brush"
+			label="Brush radius"
+			bind:value={params.brush}
+			min={3}
+			max={24}
+			step={1}
+			format={(v) => `${v} tx`}
+		/>
 		<div>
 			<button type="button" class="button button--quiet wide" onclick={() => scene?.reseed()}>
 				Reseed from wordmark
@@ -157,7 +193,7 @@
 			<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
 			<div><dt>Solver</dt><dd>{rate ? `${(rate / 1000).toFixed(1)}k/s` : '--'}</dd></div>
 			<div><dt>Stencil</dt><dd>9-point</dd></div>
-			<div><dt>Precision</dt><dd>RG32F</dd></div>
+			<div><dt>Precision</dt><dd>{precision}</dd></div>
 		</dl>
 	{/snippet}
 </Instrument>

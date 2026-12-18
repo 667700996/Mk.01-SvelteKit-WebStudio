@@ -14,14 +14,16 @@
 export class GLUnsupportedError extends Error {
   constructor(reason: string) {
     super(reason);
-    this.name = 'GLUnsupportedError';
+    this.name = "GLUnsupportedError";
   }
 }
 
 export interface GLContext {
   gl: WebGL2RenderingContext;
-  /** Float colour attachments (16 and 32 bit): needed by every simulation here. */
+  /** Float16 colour attachments: needed by every simulation here. */
   halfFloat: boolean;
+  /** Float32 colour attachments (EXT_color_buffer_float proper). */
+  fullFloat: boolean;
   /** Linear filtering of 32-bit float textures. */
   floatLinear: boolean;
   /** Registers a resource for disposal; returns a function that releases it early. */
@@ -34,32 +36,33 @@ export function createGL(
   attributes: WebGLContextAttributes = {},
   { requireHalfFloat = false } = {},
 ): GLContext {
-  const gl = canvas.getContext('webgl2', {
+  const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
     depth: false,
     stencil: false,
     premultipliedAlpha: false,
     preserveDrawingBuffer: false,
-    powerPreference: 'high-performance',
+    powerPreference: "high-performance",
     ...attributes,
   });
-  if (!gl) throw new GLUnsupportedError('WebGL2 is not available in this browser.');
+  if (!gl) throw new GLUnsupportedError("WebGL2 is not available in this browser.");
 
-  // In WebGL2, EXT_color_buffer_float makes R16F/RG16F/RGBA16F renderable.
-  const halfFloat =
-    !!gl.getExtension('EXT_color_buffer_float') ||
-    !!gl.getExtension('EXT_color_buffer_half_float');
+  // In WebGL2, EXT_color_buffer_float makes 16- and 32-bit float formats renderable;
+  // some mobile GPUs expose only the half-float variant.
+  const fullFloat = !!gl.getExtension("EXT_color_buffer_float");
+  const halfFloat = fullFloat || !!gl.getExtension("EXT_color_buffer_half_float");
   if (requireHalfFloat && !halfFloat) {
-    throw new GLUnsupportedError('This GPU cannot render to floating-point textures.');
+    throw new GLUnsupportedError("This GPU cannot render to floating-point textures.");
   }
 
-  const floatLinear = !!gl.getExtension('OES_texture_float_linear');
+  const floatLinear = !!gl.getExtension("OES_texture_float_linear");
 
   const releases = new Set<() => void>();
   return {
     gl,
     halfFloat,
+    fullFloat,
     floatLinear,
     track(release) {
       releases.add(release);
@@ -71,7 +74,7 @@ export function createGL(
       for (const release of releases) release();
       releases.clear();
       // Free the GPU memory now rather than whenever the page is collected.
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
@@ -89,16 +92,16 @@ export interface Program {
  * the offending line of source with a gutter, so a broken shader explains itself.
  */
 export function annotateShaderLog(source: string, log: string): string {
-  const lines = source.split('\n');
+  const lines = source.split("\n");
   const notes = [...log.matchAll(/ERROR:\s*\d+:(\d+):\s*(.*)/g)].map(([, line, message]) => {
     const n = Number(line);
     const context = [n - 1, n, n + 1]
       .filter((i) => i >= 1 && i <= lines.length)
-      .map((i) => `${i === n ? '>' : ' '} ${String(i).padStart(4)} | ${lines[i - 1]}`)
-      .join('\n');
+      .map((i) => `${i === n ? ">" : " "} ${String(i).padStart(4)} | ${lines[i - 1]}`)
+      .join("\n");
     return `${message.trim()}\n${context}`;
   });
-  return notes.length ? notes.join('\n\n') : log;
+  return notes.length ? notes.join("\n\n") : log;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string) {
@@ -106,9 +109,9 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-    const log = gl.getShaderInfoLog(shader) ?? '';
+    const log = gl.getShaderInfoLog(shader) ?? "";
     gl.deleteShader(shader);
-    const stage = type === gl.VERTEX_SHADER ? 'vertex' : 'fragment';
+    const stage = type === gl.VERTEX_SHADER ? "vertex" : "fragment";
     throw new Error(`GLSL ${stage} shader failed to compile:\n${annotateShaderLog(source, log)}`);
   }
   return shader;
@@ -134,7 +137,7 @@ export function createProgram(ctx: GLContext, vertex: string, fragment: string):
   for (let i = 0; i < count; i++) {
     const info = gl.getActiveUniform(program, i);
     if (!info) continue;
-    const name = info.name.replace(/\[0\]$/, '');
+    const name = info.name.replace(/\[0\]$/, "");
     const location = gl.getUniformLocation(program, info.name);
     if (location) uniforms[name] = location;
   }
@@ -205,6 +208,15 @@ export function createTarget(
   const framebuffer = gl.createFramebuffer()!;
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  if (status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) {
+    gl.deleteTexture(texture);
+    gl.deleteFramebuffer(framebuffer);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    throw new GLUnsupportedError(
+      `This GPU cannot render to this texture format (0x${status.toString(16)}).`,
+    );
+  }
   gl.viewport(0, 0, width, height);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -298,7 +310,12 @@ export function createPass(ctx: GLContext, fragment: string): Pass {
         setUniform(gl, location, uniforms[name], () => unit++);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target?.framebuffer ?? null);
-      gl.viewport(0, 0, target?.width ?? gl.drawingBufferWidth, target?.height ?? gl.drawingBufferHeight);
+      gl.viewport(
+        0,
+        0,
+        target?.width ?? gl.drawingBufferWidth,
+        target?.height ?? gl.drawingBufferHeight,
+      );
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
@@ -311,9 +328,9 @@ export function setUniform(
   value: UniformValue,
   nextUnit: () => number,
 ) {
-  if (typeof value === 'number') gl.uniform1f(location, value);
-  else if (typeof value === 'boolean') gl.uniform1i(location, value ? 1 : 0);
-  else if ('texture' in value) {
+  if (typeof value === "number") gl.uniform1f(location, value);
+  else if (typeof value === "boolean") gl.uniform1i(location, value ? 1 : 0);
+  else if ("texture" in value) {
     const unit = nextUnit();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, value.texture);

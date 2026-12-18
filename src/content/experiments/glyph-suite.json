@@ -1,8 +1,8 @@
 {
   "slug": "glyph-suite",
   "title": "Glyph Suite",
-  "summary": "Parametric typography generator mapping sound and cursor input into responsive logomarks.",
-  "tech": ["Canvas API", "Tone.js", "Web Workers"],
+  "summary": "A wordmark made of thousands of particles, simulated and drawn on an OffscreenCanvas inside a Web Worker.",
+  "tech": ["OffscreenCanvas", "Web Workers", "Hilbert curves"],
   "status": "production",
   "links": {
     "demo": "https://mk1.dev/experiments/glyph-suite",

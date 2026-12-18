@@ -1,9 +1,9 @@
 {
   "slug": "holo-cascade",
   "title": "Holo Cascade",
-  "summary": "Volumetric hero system combining shader-driven atmospherics with scroll choreography.",
-  "tech": ["SvelteKit", "GLSL", "GSAP"],
-  "status": "prototype",
+  "summary": "An incompressible fluid — Stam's Stable Fluids with vorticity confinement — solved in fragment shaders every frame.",
+  "tech": ["WebGL2", "GLSL ES 3.0", "Half-float targets"],
+  "status": "production",
   "links": {
     "demo": "https://mk1.dev/experiments/holo-cascade",
     "source": "https://github.com/your-handle/holo-cascade"

@@ -75,6 +75,10 @@
 			field.damping === defaults.damping
 	);
 
+	const threadLabel = $derived(
+		!stats ? '--' : stats.thread === 'worker' ? 'Web Worker' : 'main (fallback)'
+	);
+
 	function reset() {
 		text = defaults.text;
 		weight = defaults.weight;
@@ -84,7 +88,7 @@
 
 <Instrument
 	label="Particle typography viewport"
-	hudLeft={stats ? `Render thread / ${stats.thread === 'worker' ? 'Web Worker' : 'main (fallback)'}` : 'Render thread / --'}
+	hudLeft="Render thread / {threadLabel}"
 	hudRight={stats ? `${stats.fps} fps` : '-- fps'}
 	{unsupported}
 	onreset={reset}
@@ -101,14 +105,50 @@
 			<input id="gs-text" class="text" bind:value={text} maxlength="12" autocomplete="off" spellcheck="false" />
 			<div class="words" role="group" aria-label="Suggestions">
 				{#each words as word (word)}
-					<button type="button" class="chip" aria-pressed={text === word} onclick={() => (text = word)}>{word}</button>
+					<button
+						type="button"
+						class="chip"
+						aria-pressed={text === word}
+						onclick={() => (text = word)}>{word}</button
+					>
 				{/each}
 			</div>
 		</div>
-		<Range id="gs-weight" label="Weight" bind:value={weight} min={100} max={900} step={10} format={(v) => String(v)} />
-		<Range id="gs-tension" label="Spring tension" bind:value={field.tension} min={2} max={120} step={1} format={(v) => `${v}/s²`} />
-		<Range id="gs-turbulence" label="Curl turbulence" bind:value={field.turbulence} min={0} max={1.5} step={0.01} />
-		<Range id="gs-damping" label="Velocity kept / s" bind:value={field.damping} min={0.005} max={0.6} step={0.005} format={(v) => `${Math.round(v * 1000) / 10}%`} />
+		<Range
+			id="gs-weight"
+			label="Weight"
+			bind:value={weight}
+			min={100}
+			max={900}
+			step={10}
+			format={(v) => String(v)}
+		/>
+		<Range
+			id="gs-tension"
+			label="Spring tension"
+			bind:value={field.tension}
+			min={2}
+			max={120}
+			step={1}
+			format={(v) => `${v}/s²`}
+		/>
+		<Range
+			id="gs-turbulence"
+			label="Curl turbulence"
+			bind:value={field.turbulence}
+			min={0}
+			max={1.5}
+			step={0.01}
+		/>
+		<Range
+			id="gs-damping"
+			label="Velocity kept / s"
+			bind:value={field.damping}
+			min={0.005}
+			max={0.6}
+			step={0.005}
+			format={(v) => `${Math.round(v * 1000) / 10}%`}
+		/>
 	{/snippet}
 
 	{#snippet telemetry()}

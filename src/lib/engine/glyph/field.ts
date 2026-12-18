@@ -8,7 +8,7 @@
  * the flow swirls without bunching particles up or tearing holes — plus a
  * radial repulsion from the pointer. Integration is semi-implicit Euler.
  */
-import { hilbertOrder } from './hilbert';
+import { hilbertOrder } from "./hilbert";
 
 export interface FieldParams {
   /** Spring stiffness, 1/s². */
@@ -124,7 +124,7 @@ export class GlyphField {
         const dy = y - py;
         const d2 = dx * dx + dy * dy;
         if (d2 < r2 && d2 > 1e-3) {
-          const f = (1 - d2 / r2) ** 2 * 9000 / Math.sqrt(d2);
+          const f = ((1 - d2 / r2) ** 2 * 9000) / Math.sqrt(d2);
           ax += dx * f;
           ay += dy * f;
         }
@@ -146,7 +146,11 @@ export class GlyphField {
    * Draws in two batched passes: resting particles in ink, moving ones in the
    * accent. Squares, not arcs — fillRect is the fastest primitive in Canvas 2D.
    */
-  draw(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, colors: FieldColors, size: number) {
+  draw(
+    ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    colors: FieldColors,
+    size: number,
+  ) {
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, this.width, this.height);
     const { positions: pos, velocities: vel } = this;
@@ -171,21 +175,26 @@ export function sampleText(
   text: string,
   width: number,
   height: number,
-  { font, weight, budget, random }: { font: string; weight: number; budget: number; random: () => number },
+  {
+    font,
+    weight,
+    budget,
+    random,
+  }: { font: string; weight: number; budget: number; random: () => number },
 ): Float32Array {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   const scale = 0.5; // sample at half resolution: plenty for a 1.5 px particle
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
 
   let size = canvas.height * 0.62;
   ctx.font = `${weight} ${size}px ${font}`;
   const measured = ctx.measureText(text).width;
   if (measured > canvas.width * 0.88) size *= (canvas.width * 0.88) / measured;
   ctx.font = `${weight} ${size}px ${font}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
   ctx.fillText(text, canvas.width / 2, canvas.height / 2 + size * 0.04);
 
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);

@@ -5,6 +5,7 @@
 	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import Plate, { type PlateKind } from '$lib/components/ui/Plate.svelte';
 	import SectionHead from '$lib/components/ui/SectionHead.svelte';
+	import { labExperiments } from '$modules/labs';
 
 	const projects: {
 		index: string;
@@ -214,6 +215,25 @@
 			<span>Experiment 08 / Elastic topology</span>
 			<span>Pointer, touch, keyboard, reduced-motion aware</span>
 		</div>
+	</div>
+
+	<div class="engines" data-reveal>
+		<p class="label engines-head">
+			<span>Six more engines, each written for its lab</span>
+			<a class="link" href="/labs">All labs</a>
+		</p>
+		<ol class="engine-list" role="list">
+			{#each labExperiments as lab, index (lab.slug)}
+				<li>
+					<a href="/labs/{lab.slug}">
+						<span class="label tabular">0{index + 1}</span>
+						<span class="engine-name">{lab.title}</span>
+						<span class="secondary engine-tech">{lab.tech.join(' · ')}</span>
+						<span class="arrow" aria-hidden="true">→</span>
+					</a>
+				</li>
+			{/each}
+		</ol>
 	</div>
 </section>
 
@@ -519,6 +539,61 @@
 		margin-top: var(--space-4);
 	}
 
+	.engines {
+		margin-top: var(--space-9);
+	}
+
+	.engines-head {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-bottom: var(--space-4);
+		border-bottom: var(--hairline) solid var(--fg);
+	}
+
+	.engine-list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: var(--gutter);
+	}
+
+	.engine-list a {
+		display: grid;
+		grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+		grid-template-areas: 'index name arrow' 'index tech arrow';
+		align-items: baseline;
+		column-gap: var(--space-3);
+		row-gap: var(--space-1);
+		padding-block: var(--space-5);
+		border-bottom: var(--hairline) solid var(--line);
+	}
+
+	.engine-list .label {
+		grid-area: index;
+	}
+
+	.engine-name {
+		grid-area: name;
+		font-size: var(--text-h4);
+		font-weight: 560;
+		letter-spacing: -0.02em;
+		transition: color var(--duration-2) var(--ease-out);
+	}
+
+	.engine-tech {
+		grid-area: tech;
+		font-size: var(--text-small);
+	}
+
+	.engine-list .arrow {
+		grid-area: arrow;
+		align-self: center;
+	}
+
+	.engine-list a:hover .engine-name {
+		color: var(--accent);
+	}
+
 	/* Method --------------------------------------------------------------- */
 
 	.disciplines {
@@ -686,6 +761,10 @@
 		}
 
 		.disciplines {
+			grid-template-columns: 1fr;
+		}
+
+		.engine-list {
 			grid-template-columns: 1fr;
 		}
 

@@ -16,20 +16,22 @@ export interface Stamp {
   node: string;
 }
 
-export const ZERO: Stamp = { wall: 0, counter: 0, node: '' };
+export const ZERO: Stamp = { wall: 0, counter: 0, node: "" };
 
 export function compare(a: Stamp, b: Stamp): number {
-  return a.wall - b.wall || a.counter - b.counter || (a.node < b.node ? -1 : a.node > b.node ? 1 : 0);
+  return (
+    a.wall - b.wall || a.counter - b.counter || (a.node < b.node ? -1 : a.node > b.node ? 1 : 0)
+  );
 }
 
 /** Sortable string form: lexicographic order equals causal order. */
 export function encode({ wall, counter, node }: Stamp) {
-  return `${wall.toString(36).padStart(9, '0')}:${counter.toString(36).padStart(4, '0')}:${node}`;
+  return `${wall.toString(36).padStart(9, "0")}:${counter.toString(36).padStart(4, "0")}:${node}`;
 }
 
 export function decode(text: string): Stamp {
-  const [wall, counter, ...node] = text.split(':');
-  return { wall: parseInt(wall, 36), counter: parseInt(counter, 36), node: node.join(':') };
+  const [wall, counter, ...node] = text.split(":");
+  return { wall: parseInt(wall, 36), counter: parseInt(counter, 36), node: node.join(":") };
 }
 
 export class Clock {

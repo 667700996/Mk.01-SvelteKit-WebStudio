@@ -7,16 +7,16 @@
  * Because merge is a semilattice join, the protocol needs no acknowledgements,
  * no ordering, and no exactly-once delivery: eventually-delivered is enough.
  */
-import { Clock } from './hlc';
-import { LWWMap, type Delta } from './lww';
+import { Clock } from "./hlc";
+import { LWWMap, type Delta } from "./lww";
 
-export type SyncMessage<V> = { kind: 'delta' | 'state'; from: string; delta: Delta<V> };
+export type SyncMessage<V> = { kind: "delta" | "state"; from: string; delta: Delta<V> };
 
 export class Replica<V> {
   readonly clock: Clock;
   readonly map = new LWWMap<V>();
   /** Called with the keys whose visible value changed, local or remote. */
-  onChange: (keys: string[], origin: 'local' | 'remote') => void = () => {};
+  onChange: (keys: string[], origin: "local" | "remote") => void = () => {};
 
   constructor(
     readonly id: string,
@@ -28,18 +28,18 @@ export class Replica<V> {
   write(key: string, value: V | null): SyncMessage<V> | null {
     if (this.map.get(key) === value) return null;
     const delta = this.map.set(key, value, this.clock.tick());
-    this.onChange([key], 'local');
-    return { kind: 'delta', from: this.id, delta };
+    this.onChange([key], "local");
+    return { kind: "delta", from: this.id, delta };
   }
 
   snapshot(): SyncMessage<V> {
-    return { kind: 'state', from: this.id, delta: this.map.state() };
+    return { kind: "state", from: this.id, delta: this.map.state() };
   }
 
   receive(message: SyncMessage<V>) {
     for (const key in message.delta) this.clock.receive(message.delta[key].stamp);
     const changed = this.map.merge(message.delta);
-    if (changed.length) this.onChange(changed, 'remote');
+    if (changed.length) this.onChange(changed, "remote");
     return changed;
   }
 }

@@ -17,9 +17,17 @@
  * Velocity is simulated at a coarse grid; dye at a finer one, so the picture
  * stays sharp while the solver stays cheap.
  */
-import { readTokens, rotateHue, type RGB } from '../color';
-import { createGL, createPass, createSwap, createTarget, formats, type Swap, type Target } from '../gl';
-import { createSurface, type Surface } from '../surface';
+import { readTokens, rotateHue, type RGB } from "../color";
+import {
+  createGL,
+  createPass,
+  createSwap,
+  createTarget,
+  formats,
+  type Swap,
+  type Target,
+} from "../gl";
+import { createSurface, type Surface } from "../surface";
 
 export interface FluidParams {
   /** Jacobi iterations per frame. More = closer to truly incompressible. */
@@ -182,6 +190,9 @@ void main() {
   outColor = vec4(color, 1.0);
 }`;
 
+/** Dye-resolution multipliers, best first. The velocity grid scales by the square root. */
+const QUALITY = [1, 0.7, 0.5, 0.35];
+
 export interface FluidScene {
   params: FluidParams;
   /** Throws a ring of splats from the centre. */
@@ -223,6 +234,7 @@ export function createFluidScene(
     display: createPass(ctx, DISPLAY),
   };
 
+  let quality = 0;
   let velocity: Swap | null = null;
   let dye: Swap | null = null;
   let pressure: Swap | null = null;
@@ -243,8 +255,9 @@ export function createFluidScene(
       const h = aspect >= 1 ? base : Math.round(base / aspect);
       return [w, h] as const;
     };
-    const [sw, sh] = grid(128);
-    const [dw, dh] = grid(Math.min(720, Math.round(Math.min(width, height))));
+    const scale = QUALITY[quality];
+    const [sw, sh] = grid(Math.round(128 * Math.sqrt(scale)));
+    const [dw, dh] = grid(Math.round(Math.min(720, Math.min(width, height)) * scale));
     for (const resource of [velocity, dye, pressure, divergence, curl]) resource?.release();
     velocity = createSwap(ctx, sw, sh, fmt.rg16f);
     pressure = createSwap(ctx, sw, sh, { ...fmt.r16f, filter: gl.NEAREST });
@@ -347,15 +360,18 @@ export function createFluidScene(
     splat(x, y, dx, dy, [r * 0.12, g * 0.12, b * 0.12], 0.35);
   };
 
-  let grid = '';
+  let grid = "";
+  let size = { width: 0, height: 0 };
+  let slow = 0;
   let surface: Surface | null = null;
   surface = createSurface(canvas, {
     maxDpr: 1,
     resize({ width, height }) {
+      size = { width, height };
       grid = allocate(width, height);
     },
     theme() {
-      const t = readTokens(canvas, { bg: '--bg-raised', accent: '--accent' });
+      const t = readTokens(canvas, { bg: "--bg-raised", accent: "--accent" });
       const ink = t.accent;
       palette = {
         bg: t.bg,
@@ -364,7 +380,15 @@ export function createFluidScene(
         hues: [0, 38, -42, 74, -86, 120].map((deg) => rotateHue(ink, deg)),
       };
     },
+    // Dynamic resolution: two slow samples in a row step the grids down a level.
+    // Levels only go down: re-allocating discards the flow, so we don't oscillate.
     stats(fps) {
+      slow = fps < 40 ? slow + 1 : 0;
+      if (slow >= 2 && quality < QUALITY.length - 1) {
+        quality += 1;
+        slow = 0;
+        grid = allocate(size.width, size.height);
+      }
       onStats?.(fps, grid);
     },
     frame({ dt, elapsed, reduced }) {
@@ -396,7 +420,7 @@ export function createFluidScene(
   };
   const onMove = (event: PointerEvent) => {
     const [x, y] = local(event);
-    if (pointer.inside && (event.pointerType === 'mouse' || pointer.down)) {
+    if (pointer.inside && (event.pointerType === "mouse" || pointer.down)) {
       pointer.dx = x - pointer.x;
       pointer.dy = y - pointer.y;
       pointer.moved = pointer.dx !== 0 || pointer.dy !== 0;
@@ -425,17 +449,23 @@ export function createFluidScene(
     pointer.moved = false;
   };
 
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerdown', onDown);
-  canvas.addEventListener('pointerleave', onLeave);
-  window.addEventListener('pointerup', onUp);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointerleave", onLeave);
+  window.addEventListener("pointerup", onUp);
 
   return {
     params,
     burst() {
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        splat(0.5 + Math.cos(a) * 0.04, 0.5 + Math.sin(a) * 0.04, Math.cos(a) * 1400, Math.sin(a) * 1400, nextColor());
+        splat(
+          0.5 + Math.cos(a) * 0.04,
+          0.5 + Math.sin(a) * 0.04,
+          Math.cos(a) * 1400,
+          Math.sin(a) * 1400,
+          nextColor(),
+        );
       }
       surface?.wake();
     },
@@ -457,10 +487,10 @@ export function createFluidScene(
       surface?.wake();
     },
     destroy() {
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerup", onUp);
       surface?.destroy();
       ctx.dispose();
     },

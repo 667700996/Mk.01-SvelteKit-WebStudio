@@ -7,12 +7,12 @@
  * with their path, instead of overflowing the stack. Errors propagate:
  * a cell that reads a broken cell is broken too, and says which one.
  */
-import { FormulaError, parse, references, type Node, type Span } from './parser';
+import { FormulaError, parse, references, type Node, type Span } from "./parser";
 
 export type Value = number | string | boolean;
 
 export interface CellError {
-  kind: 'syntax' | 'reference' | 'cycle' | 'type' | 'upstream';
+  kind: "syntax" | "reference" | "cycle" | "type" | "upstream";
   message: string;
   span?: Span;
 }
@@ -47,9 +47,7 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
 export const builtins = Object.keys(FUNCTIONS);
 
 class EvalError extends Error {
-  constructor(
-    readonly error: CellError,
-  ) {
+  constructor(readonly error: CellError) {
     super(error.message);
   }
 }
@@ -57,59 +55,74 @@ class EvalError extends Error {
 function evaluate(node: Node, read: (name: string, span: Span) => Value): Value {
   const num = (n: Node): number => {
     const value = evaluate(n, read);
-    if (typeof value === 'number') return value;
-    if (typeof value === 'boolean') return value ? 1 : 0;
-    throw new EvalError({ kind: 'type', message: `Expected a number, got “${value}”`, span: n });
+    if (typeof value === "number") return value;
+    if (typeof value === "boolean") return value ? 1 : 0;
+    throw new EvalError({ kind: "type", message: `Expected a number, got “${value}”`, span: n });
   };
   const truthy = (n: Node) => {
     const value = evaluate(n, read);
-    return typeof value === 'string' ? value.length > 0 : !!value;
+    return typeof value === "string" ? value.length > 0 : !!value;
   };
 
   switch (node.type) {
-    case 'number':
-    case 'string':
+    case "number":
+    case "string":
       return node.value;
-    case 'name':
+    case "name":
       return read(node.name, node);
-    case 'unary':
-      return node.op === 'not' ? !truthy(node.operand) : -num(node.operand);
-    case 'ternary':
+    case "unary":
+      return node.op === "not" ? !truthy(node.operand) : -num(node.operand);
+    case "ternary":
       return truthy(node.test) ? evaluate(node.then, read) : evaluate(node.otherwise, read);
-    case 'call': {
+    case "call": {
       const fn = FUNCTIONS[node.callee];
-      if (!fn) throw new EvalError({ kind: 'reference', message: `Unknown function “${node.callee}”`, span: node });
+      if (!fn)
+        throw new EvalError({
+          kind: "reference",
+          message: `Unknown function “${node.callee}”`,
+          span: node,
+        });
       return fn(...node.args.map(num));
     }
-    case 'binary': {
+    case "binary": {
       const { op, left, right } = node;
-      if (op === 'and') return truthy(left) && truthy(right);
-      if (op === 'or') return truthy(left) || truthy(right);
-      if (op === '==' || op === '!=') {
+      if (op === "and") return truthy(left) && truthy(right);
+      if (op === "or") return truthy(left) || truthy(right);
+      if (op === "==" || op === "!=") {
         const equal = evaluate(left, read) === evaluate(right, read);
-        return op === '==' ? equal : !equal;
+        return op === "==" ? equal : !equal;
       }
-      if (op === '+') {
+      if (op === "+") {
         const [a, b] = [evaluate(left, read), evaluate(right, read)];
-        if (typeof a === 'string' || typeof b === 'string') return `${a}${b}`;
+        if (typeof a === "string" || typeof b === "string") return `${a}${b}`;
       }
       const a = num(left);
       const b = num(right);
       switch (op) {
-        case '+': return a + b;
-        case '-': return a - b;
-        case '*': return a * b;
-        case '/': return a / b;
-        case '%': return a % b;
-        case '^': return a ** b;
-        case '<': return a < b;
-        case '<=': return a <= b;
-        case '>': return a > b;
-        case '>=': return a >= b;
+        case "+":
+          return a + b;
+        case "-":
+          return a - b;
+        case "*":
+          return a * b;
+        case "/":
+          return a / b;
+        case "%":
+          return a % b;
+        case "^":
+          return a ** b;
+        case "<":
+          return a < b;
+        case "<=":
+          return a <= b;
+        case ">":
+          return a > b;
+        case ">=":
+          return a >= b;
       }
     }
   }
-  throw new EvalError({ kind: 'type', message: 'Unsupported expression', span: node });
+  throw new EvalError({ kind: "type", message: "Unsupported expression", span: node });
 }
 
 export interface RecomputeReport {
@@ -157,7 +170,11 @@ export class Sheet {
       trail.add(name);
       const cell = this.cells.get(name);
       const d = cell?.deps.length
-        ? 1 + Math.max(...cell.deps.filter((dep) => this.cells.has(dep)).map((dep) => visit(dep, trail)), -1)
+        ? 1 +
+          Math.max(
+            ...cell.deps.filter((dep) => this.cells.has(dep)).map((dep) => visit(dep, trail)),
+            -1,
+          )
         : 0;
       trail.delete(name);
       depth.set(name, d);
@@ -177,7 +194,7 @@ export class Sheet {
       tree = parse(source);
     } catch (caught) {
       if (!(caught instanceof FormulaError)) throw caught;
-      error = { kind: 'syntax', message: caught.message, span: caught.span };
+      error = { kind: "syntax", message: caught.message, span: caught.span };
     }
     const deps = tree ? [...references(tree)] : [];
     for (const dep of deps) {
@@ -248,11 +265,11 @@ export class Sheet {
     // Cells caught in a cycle get a cycle error naming the loop; they're then settled.
     const settled = new Set<string>();
     for (const cycle of this.#cycles(affected)) {
-      const path = [...cycle, cycle[0]].join(' → ');
+      const path = [...cycle, cycle[0]].join(" → ");
       for (const name of cycle) {
         const cell = this.cells.get(name)!;
         cell.value = null;
-        cell.error = { kind: 'cycle', message: `Circular reference: ${path}` };
+        cell.error = { kind: "cycle", message: `Circular reference: ${path}` };
         settled.add(name);
       }
     }
@@ -282,7 +299,7 @@ export class Sheet {
       if (order.includes(name)) continue;
       const cell = this.cells.get(name)!;
       cell.value = null;
-      cell.error = { kind: 'upstream', message: 'Depends on a circular reference' };
+      cell.error = { kind: "upstream", message: "Depends on a circular reference" };
     }
 
     this.last = { order, micros: (performance.now() - started) * 1000 };
@@ -297,14 +314,15 @@ export class Sheet {
     try {
       cell.value = evaluate(cell.tree, (name, span) => {
         const dep = this.cells.get(name);
-        if (!dep) throw new EvalError({ kind: 'reference', message: `Nothing is called “${name}”`, span });
+        if (!dep)
+          throw new EvalError({ kind: "reference", message: `Nothing is called “${name}”`, span });
         if (dep.error || dep.value === null) {
-          throw new EvalError({ kind: 'upstream', message: `“${name}” has an error`, span });
+          throw new EvalError({ kind: "upstream", message: `“${name}” has an error`, span });
         }
         return dep.value;
       });
-      if (typeof cell.value === 'number' && !Number.isFinite(cell.value)) {
-        throw new EvalError({ kind: 'type', message: 'The result is not a finite number' });
+      if (typeof cell.value === "number" && !Number.isFinite(cell.value)) {
+        throw new EvalError({ kind: "type", message: "The result is not a finite number" });
       }
       cell.error = null;
     } catch (caught) {

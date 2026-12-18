@@ -1,9 +1,9 @@
 {
   "slug": "quantum-docs",
   "title": "Quantum Docs",
-  "summary": "Living documentation platform with AI-assisted examples and interactive sandboxes.",
-  "tech": ["OpenAI API", "mdsvex", "Cloudflare Workers"],
-  "status": "production",
+  "summary": "A living document whose numbers are formulas, recomputed incrementally through a reactive dependency graph.",
+  "tech": ["Pratt parser", "Topological recompute", "Tarjan SCC"],
+  "status": "prototype",
   "links": {
     "demo": "https://mk1.dev/experiments/quantum-docs",
     "source": "https://github.com/your-handle/quantum-docs"

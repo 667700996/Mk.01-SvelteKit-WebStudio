@@ -12,9 +12,9 @@
  * pass lights V as a height field and maps it through an OKLab ramp built
  * from the live design tokens.
  */
-import { mixOklab, readTokens, type RGB } from '../color';
-import { createGL, createPass, createSwap, formats, uploadTexture, type Swap } from '../gl';
-import { createSurface, type Surface } from '../surface';
+import { mixOklab, readTokens, type RGB } from "../color";
+import { createGL, createPass, createSwap, formats, uploadTexture, type Swap } from "../gl";
+import { createSurface, type Surface } from "../surface";
 
 export interface ReactionParams {
   feed: number;
@@ -33,12 +33,12 @@ export interface Preset {
 
 /** Points in Pearson's (F, k) map, tuned for Dᵤ = 1, Dᵥ = 0.5, Δt = 1. */
 export const presets: Preset[] = [
-  { name: 'Mitosis', feed: 0.0367, kill: 0.0649 },
-  { name: 'Coral', feed: 0.0545, kill: 0.062 },
-  { name: 'Labyrinth', feed: 0.029, kill: 0.057 },
-  { name: 'Solitons', feed: 0.03, kill: 0.062 },
-  { name: 'Worms', feed: 0.078, kill: 0.061 },
-  { name: 'Bubbles', feed: 0.098, kill: 0.0555 },
+  { name: "Mitosis", feed: 0.0367, kill: 0.0649 },
+  { name: "Coral", feed: 0.0545, kill: 0.062 },
+  { name: "Labyrinth", feed: 0.029, kill: 0.057 },
+  { name: "Solitons", feed: 0.03, kill: 0.062 },
+  { name: "Worms", feed: 0.078, kill: 0.061 },
+  { name: "Bubbles", feed: 0.098, kill: 0.0555 },
 ];
 
 export const FEED_RANGE = [0.01, 0.1] as const;
@@ -129,6 +129,8 @@ void main() {
 
 export interface ReactionScene {
   params: ReactionParams;
+  /** The state texture format the GPU allowed. */
+  precision: "RG32F" | "RG16F";
   reseed(): void;
   wake(): void;
   destroy(): void;
@@ -142,9 +144,11 @@ export function createReactionScene(
   const ctx = createGL(canvas, {}, { requireHalfFloat: true });
   const { gl } = ctx;
   const fmt = formats(gl);
+  // 32-bit where the GPU can render it: Gray–Scott's small per-step deltas
+  // survive in float32; half floats work but blur the finest patterns.
   const stateFormat = {
-    ...fmt.rg32f,
-    filter: ctx.floatLinear ? gl.LINEAR : gl.NEAREST,
+    ...(ctx.fullFloat ? fmt.rg32f : fmt.rg16f),
+    filter: !ctx.fullFloat || ctx.floatLinear ? gl.LINEAR : gl.NEAREST,
     wrap: gl.REPEAT,
   };
 
@@ -153,24 +157,33 @@ export function createReactionScene(
   const display = createPass(ctx, DISPLAY);
 
   let state: Swap | null = null;
-  let palette = { bg: [1, 1, 1] as RGB, low: [0, 0, 0] as RGB, mid: [0, 0, 0] as RGB, high: [0, 0, 0] as RGB, dark: 0 };
+  let palette = {
+    bg: [1, 1, 1] as RGB,
+    low: [0, 0, 0] as RGB,
+    mid: [0, 0, 0] as RGB,
+    high: [0, 0, 0] as RGB,
+    dark: 0,
+  };
   let seedValue = Math.random() * 100;
   // Under reduced motion the field evolves in bounded bursts, then holds still.
   let budget = 0;
   let stepsDone = 0;
+  // Steps per reduced-motion frame, governed by the frame interval: rAF waits on the
+  // GPU, so a long interval means the burst is too big for this device.
+  let burst = 32;
   const brush = { x: 0, y: 0, down: false };
 
   const maskTexture = (width: number, height: number) => {
-    const mask = document.createElement('canvas');
+    const mask = document.createElement("canvas");
     mask.width = width;
     mask.height = height;
-    const g = mask.getContext('2d')!;
+    const g = mask.getContext("2d")!;
     const size = Math.min(height * 0.42, width / 3.4);
     g.font = `640 ${size}px ${getComputedStyle(canvas).fontFamily}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    g.textAlign = "center";
+    g.textBaseline = "middle";
     g.lineWidth = Math.max(1.5, size * 0.035);
-    g.strokeText('MK.01', width / 2, height / 2);
+    g.strokeText("MK.01", width / 2, height / 2);
     return uploadTexture(ctx, mask);
   };
 
@@ -210,7 +223,7 @@ export function createReactionScene(
       reseed();
     },
     theme() {
-      const t = readTokens(canvas, { bg: '--bg-raised', fg: '--fg', accent: '--accent' });
+      const t = readTokens(canvas, { bg: "--bg-raised", fg: "--fg", accent: "--accent" });
       const dark = t.bg[0] + t.bg[1] + t.bg[2] < 1.5 ? 1 : 0;
       palette = {
         bg: t.bg,
@@ -226,13 +239,14 @@ export function createReactionScene(
       stepsDone = 0;
       lastStats = now;
     },
-    frame({ reduced }) {
+    frame({ reduced, dt }) {
       if (!state) return false;
       let more = true;
       if (reduced) {
-        const burst = Math.min(budget, 240);
-        simulate(burst);
-        budget -= burst;
+        burst = Math.round(Math.min(240, Math.max(4, burst * (dt < 1 / 45 ? 1.25 : 0.5))));
+        const steps = Math.min(budget, burst);
+        simulate(steps);
+        budget -= steps;
         more = budget > 0 || brush.down;
       } else {
         simulate(Math.round(params.steps));
@@ -272,23 +286,24 @@ export function createReactionScene(
     brush.down = false;
   };
 
-  canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
 
   return {
     params,
+    precision: ctx.fullFloat ? "RG32F" : "RG16F",
     reseed,
     wake() {
       budget = Math.max(budget, 1200);
       surface?.wake();
     },
     destroy() {
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
-      canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", up);
       surface?.destroy();
       ctx.dispose();
     },

@@ -309,7 +309,110 @@
 	</p>
 </section>
 
+<section class="wrap section" aria-labelledby="engines-title">
+	<SectionHead
+		index="06"
+		label="Engines"
+		title="Every engine, written for its lab."
+		intro="Every lab runs on code written for it: a WebGL2 toolkit, two GPU simulations, a synthesiser, a render thread, a CRDT and a formula language. These figures are counted from the source at build time."
+		id="engines-title"
+	/>
+	<table class="engines">
+		<thead>
+			<tr>
+				<th scope="col" class="label">Engine</th>
+				<th scope="col" class="label">Technique</th>
+				<th scope="col" class="label num">Lines</th>
+				<th scope="col" class="label num">Shaders</th>
+				<th scope="col" class="label num">Specs</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.engines.engines as engine (engine.folder)}
+				<tr>
+					<th scope="row">
+						{#if engine.lab}
+							<a class="link" href="/labs/{engine.lab}">{engine.name}</a>
+						{:else}
+							{engine.name}
+						{/if}
+						<span class="label path">src/lib/engine/{engine.folder}</span>
+					</th>
+					<td class="secondary">{engine.technique}</td>
+					<td class="num tabular">{engine.lines.toLocaleString('en')}</td>
+					<td class="num tabular">{engine.shaders || '—'}</td>
+					<td class="num tabular">{engine.tests || '—'}</td>
+				</tr>
+			{/each}
+		</tbody>
+		<tfoot>
+			<tr>
+				<th scope="row" class="label">Total</th>
+				<td></td>
+				<td class="num tabular">{data.engines.total.lines.toLocaleString('en')}</td>
+				<td class="num tabular">{data.engines.total.shaders}</td>
+				<td class="num tabular">{data.engines.total.tests}</td>
+			</tr>
+		</tfoot>
+	</table>
+	<p class="label caption">
+		Lines exclude blanks and tests · shaders count GLSL stages · specs count it() blocks, a
+		parameterised block once
+	</p>
+</section>
+
 <style>
+	/* Engines -------------------------------------------------------------- */
+
+	.engines {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	.engines th,
+	.engines td {
+		padding: var(--space-4) var(--space-3) var(--space-4) 0;
+		border-top: var(--hairline) solid var(--line);
+		text-align: left;
+		vertical-align: baseline;
+	}
+
+	.engines thead th {
+		padding-block: var(--space-3);
+		border-top: var(--hairline) solid var(--fg);
+	}
+
+	.engines tbody th {
+		font-weight: 560;
+	}
+
+	.engines tfoot th,
+	.engines tfoot td {
+		border-top: var(--hairline) solid var(--fg);
+		font-weight: 560;
+	}
+
+	.engines .num {
+		width: 6rem;
+		text-align: right;
+	}
+
+	.path {
+		display: block;
+		margin-top: var(--space-1);
+	}
+
+	@media (max-width: 47.99rem) {
+		.engines td:nth-child(2),
+		.engines th:nth-child(2) {
+			display: none;
+		}
+
+		.engines .num {
+			width: auto;
+		}
+	}
+
 	.first {
 		padding-top: var(--space-8);
 	}

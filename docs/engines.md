@@ -1,0 +1,169 @@
+# Engines
+
+Every lab on the site runs on an engine written for it. There are no runtime
+dependencies: the WebGL2 toolkit, both GPU simulations, the synthesiser, the
+render thread, the CRDT and the formula language are all in `src/lib/engine`,
+each with unit tests beside it. The colophon counts their lines, shader stages
+and specs from source at build time.
+
+```
+src/lib/engine
+├── surface.ts      canvas lifecycle shared by every live canvas
+├── color.ts        design tokens → floats, OKLab mixing and hue rotation
+├── random.ts       Mulberry32, FNV-1a, weighted choice
+├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
+├── fluid/          Stable Fluids                     → /labs/holo-cascade
+├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
+├── audio/          synthesiser, sequencer, orbits    → /labs/sonic-orbit
+├── glyph/          worker-rendered particle type     → /labs/glyph-suite
+├── crdt/           HLC, LWW-Map, lossy network       → /labs/sense-grid
+└── calc/           Pratt parser, reactive sheet      → /labs/quantum-docs
+```
+
+## Surface
+
+`createSurface(canvas, { frame, resize, theme, stats, motion })` owns everything a
+live canvas needs that isn't drawing. It sizes the backing store to CSS size ×
+a capped device-pixel ratio (observed with `ResizeObserver`, never polled), keeps at
+most one `requestAnimationFrame` pending, and sleeps when the canvas is off-screen,
+the tab is hidden, or the scene returns `false` from `frame`. It forwards theme
+changes (the `data-theme` attribute and the OS scheme) and reduced-motion changes,
+samples the frame rate, and releases every observer in `destroy()`.
+
+`FrameTime.elapsed` is _animated_ time: it stops while reduced motion is requested,
+so a scene that animates from `elapsed` honours the preference without branching.
+
+## GL
+
+The toolkit is the few abstractions all the GPU scenes share. Each one is small
+enough to read in a sitting.
+
+- `createGL` asks for WebGL2 without depth, stencil or MSAA, then probes
+  `EXT_color_buffer_float` (float render targets) and `OES_texture_float_linear`.
+  A missing capability throws a typed `GLUnsupportedError`, and the lab shows its
+  message instead of a blank stage.
+- `createProgram` compiles, links and reflects every active uniform once. A
+  compile error quotes the offending GLSL line with a gutter
+  (`annotateShaderLog`), so a broken shader explains itself.
+- `createTarget` / `createSwap` give framebuffer-backed textures and ping-pong
+  pairs. Each one can be released early: resizing a simulation frees the old
+  grids immediately rather than at context loss.
+- `createPass` draws one oversized triangle whose corners come from
+  `gl_VertexID`. It needs no vertex buffer and leaves no diagonal seam. Target
+  uniforms bind to texture units automatically.
+
+## Fluid — Holo Cascade
+
+Jos Stam's _Stable Fluids_ (SIGGRAPH 1999) in its GPU Gems form, with vorticity
+confinement (Fedkiw, Stam & Jensen 2001). Each frame:
+
+1. **Splat**: Gaussian impulses of velocity and dye where the pointer moved.
+2. **Curl**: ω = ∂v/∂x − ∂u/∂y.
+3. **Vorticity**: force ε (N × ω), N = ∇|ω| / |∇|ω||. This puts back the small
+   eddies that numerical diffusion removes.
+4. **Divergence** ∇·**u**, with free-slip walls.
+5. **Pressure**: n Jacobi iterations of ∇²p = ∇·**u**, warm-started from last
+   frame's pressure damped by 0.8.
+6. **Project**: **u** ← **u** − ∇p, which leaves the field divergence-free.
+7. **Advect**: semi-Lagrangian back-trace, first of velocity, then of dye. It is
+   unconditionally stable at any time step.
+
+Velocity is solved on a coarse grid of about 128 cells across the short side. Dye
+is carried at up to 720, so the picture stays sharp while the solver stays cheap.
+When idle, an emitter moves along a Lissajous path; each splat's velocity is the
+path's analytic derivative, so the stream always flows along its own wake.
+
+## Reaction — Flicker Field
+
+Gray–Scott on a torus, integrated with explicit Euler in RG32F ping-pong textures:
+
+```
+∂u/∂t = Dᵤ∇²u − uv² + F(1 − u)        Dᵤ = 1.0
+∂v/∂t = Dᵥ∇²v + uv² − (F + k)v        Dᵥ = 0.5,  Δt = 1
+```
+
+The Laplacian is the 9-point stencil (orthogonal 0.2, diagonal 0.05, centre −1),
+which is isotropic to second order, so patterns don't align to the grid. The field
+is seeded from the stroked `MK.01` wordmark plus a sparse dusting of nuclei. The
+display pass treats v as a height field: central differences give a normal, which
+is lit and mapped through an OKLab ramp built from the live tokens. Under reduced
+motion the solver runs in bounded bursts of up to 2,400 steps, then holds still.
+
+## Audio — Sonic Orbit
+
+**Theory** (`theory.ts`, pure and unit-tested):
+
+- Euclidean rhythms via the closed form _onset ⇔ (i·k mod n) < k_. This gives the
+  same necklaces as Bjorklund's algorithm, always starts on the downbeat, and keeps
+  every gap within one step of every other. The tests check this for every
+  k ≤ n ≤ 32.
+- The melodic walk prefers steps to leaps, fills gaps after a leap, and is pulled
+  toward home by a Gaussian weight.
+
+**Engine** (`engine.ts`): every 25 ms a JavaScript timer schedules every step that
+falls within the next 120 ms against the audio clock, following Chris Wilson's
+"A Tale of Two Clocks". The voices are a pitch-swept sine kick, high-passed noise
+hats, a sawtooth bass through an enveloped low-pass, a two-operator FM bell
+(ratio 3.5) and a detuned triangle pad. All of them go through a compressor, and
+the bell and pad also go through a convolver whose impulse response is
+exponentially decaying noise generated at runtime. The UI learns about steps from
+`requestAnimationFrame`, and only once `currentTime` has reached each one, so what
+you see matches what you hear.
+
+**Orbits** (`orbit.ts`): 16,384 particles in one instanced draw: a 4-vertex
+triangle strip instanced once per particle. A particle stores only four random
+numbers on the GPU (shell, phase, band, jitter). Its position is a closed-form
+function of time and the FFT, which is uploaded as 256 bytes per frame. The
+instance count adapts. It starts at 4,096 (slow start), halves while frames miss
+their budget (down to 1,024), and doubles with sustained headroom up to 16,384. Because the seeds are i.i.d., the
+first n instances are always a uniform subsample.
+
+## Glyph — Glyph Suite
+
+The page rasterises the word with the loaded web fonts and takes one jittered
+sample per grid cell inside the glyphs, with the pitch chosen so the sample count
+lands near the particle budget. It transfers the points to a worker that owns an
+`OffscreenCanvas`; simulation and drawing happen there. Browsers without
+`transferControlToOffscreen` run the same `GlyphField` on the main thread.
+
+- **Assignment**: both point clouds are sorted along a Hilbert curve and paired
+  by rank. This is an O(n log n) matching that preserves locality, so one word
+  melts into the next without particles crossing the canvas.
+- **Dynamics**: a damped spring toward the target, a radial pointer repulsion,
+  and turbulence equal to the curl of an analytic stream function
+  ψ = sin(a + t)·cos(b − 0.7t) + ½·sin(c + 1.3t). The flow is divergence-free,
+  so it swirls without bunching. Integration is semi-implicit Euler.
+- **Proof**: the lab counts long tasks (> 50 ms) on the main thread while it runs.
+
+## CRDT — Sense Grid
+
+- **Hybrid logical clock** (Kulkarni et al. 2014). It follows wall time when
+  clocks agree, and still orders events causally when they don't. Stamps are
+  totally ordered by (wall, counter, node), and their string encoding sorts in
+  the same order.
+- **LWW-Map**: a state-based CRDT. For each key, merge keeps the entry with the
+  greater stamp, which is a join on a semilattice. Deletes are tombstone writes,
+  so they converge too. `merge` returns only the keys whose visible value changed,
+  which is what an incremental renderer needs.
+- **Protocol**: a delta on every write, plus full-state anti-entropy every 1.5 s.
+  It needs no acknowledgements, ordering or exactly-once delivery.
+- **Network**: a deterministic simulator with latency jitter (which reorders
+  messages), loss, duplication and partitions. Time is passed in, so a test can
+  drive it as easily as `requestAnimationFrame` does.
+
+The tests are property-based without a library. 25 seeds each replay 60 conflicting
+deltas in 8 shuffled orders with random duplicates, and all of them must reach the
+same digest. Three replicas over a 35 %-loss network with a partition must
+converge after anti-entropy.
+
+## Calc — Quantum Docs
+
+- **Parser**: a tokenizer and a Pratt parser. Every node carries its source span,
+  and errors point at the character that caused them. `^` and `?:` are
+  right-associative, and `-2 ^ 2` is −4. `print` writes a tree back out fully
+  parenthesised, which is how the tests check precedence.
+- **Sheet**: a dependency graph with a reverse index. Changing a cell recomputes
+  the cells downstream of it, each once, in topological order (Kahn's algorithm on
+  the affected subgraph). Cycles are found with Tarjan's SCC algorithm and
+  reported with their path. Cells downstream of a cycle get an "upstream" error.
+  Defining a missing name heals the cells that read it.

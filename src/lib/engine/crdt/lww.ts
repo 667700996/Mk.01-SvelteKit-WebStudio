@@ -10,7 +10,7 @@
  * `merge` returns the keys whose visible value changed, which is what a
  * renderer needs to repaint incrementally.
  */
-import { compare, type Stamp } from './hlc';
+import { compare, type Stamp } from "./hlc";
 
 export interface Entry<V> {
   value: V | null;
@@ -67,13 +67,15 @@ export class LWWMap<V> {
    * entries). Two replicas with equal digests hold equal state.
    */
   digest(): string {
-    const keys = [...this.#entries.keys()].filter((k) => this.#entries.get(k)!.value !== null).sort();
+    const keys = [...this.#entries.keys()]
+      .filter((k) => this.#entries.get(k)!.value !== null)
+      .sort();
     let h = 0x811c9dc5;
     for (const key of keys) {
       const text = `${key}=${JSON.stringify(this.#entries.get(key)!.value)};`;
       for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
     }
-    return (h >>> 0).toString(16).padStart(8, '0');
+    return (h >>> 0).toString(16).padStart(8, "0");
   }
 
   #apply(key: string, incoming: Entry<V>) {

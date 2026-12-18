@@ -1,9 +1,9 @@
 {
   "slug": "flicker-field",
   "title": "Flicker Field",
-  "summary": "Neural style transfer filmic pipeline bringing AI art direction to product launches.",
-  "tech": ["TensorFlow.js", "WebGL", "ffmpeg.wasm"],
-  "status": "archived",
+  "summary": "Gray–Scott reaction–diffusion integrated on the GPU, growing coral, mitosis and labyrinths out of the wordmark.",
+  "tech": ["WebGL2", "RG32F ping-pong", "9-point Laplacian"],
+  "status": "production",
   "links": {
     "demo": "https://mk1.dev/experiments/flicker-field",
     "source": "https://github.com/your-handle/flicker-field"

@@ -80,7 +80,7 @@ export const labExperiments: LabExperiment[] = [
     title: "Flicker Field",
     summary:
       "Gray–Scott reaction–diffusion integrated on the GPU, growing coral, mitosis and labyrinths out of the wordmark.",
-    status: "archived",
+    status: "production",
     tech: ["WebGL2", "RG32F ping-pong", "9-point Laplacian"],
     highlight:
       "Two virtual chemicals, one feed rate and one kill rate. Cross Pearson's map from one region to the next and watch a different kind of life take over.",

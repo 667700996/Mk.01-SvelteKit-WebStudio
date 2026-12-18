@@ -1,14 +1,24 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Opens the palette with its shortcut. Until the page hydrates there is no
+ * listener, so the press is retried until the dialog answers.
+ */
+async function openPalette(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Search and commands" });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.keyboard.press("ControlOrMeta+k");
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  return dialog;
+}
 
 test.describe("command palette", () => {
   test.skip(({ isMobile }) => isMobile, "keyboard-driven");
 
   test("opens with the shortcut, fuzzy-matches, and navigates", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("ControlOrMeta+k");
-
-    const dialog = page.getByRole("dialog", { name: "Search and commands" });
-    await expect(dialog).toBeVisible();
+    const dialog = await openPalette(page);
 
     const input = dialog.getByRole("combobox");
     await expect(input).toBeFocused();
@@ -35,7 +45,7 @@ test.describe("command palette", () => {
 
   test("searches journal entries from the prerendered index", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("ControlOrMeta+k");
+    await openPalette(page);
     await page.getByRole("combobox").fill("launch playbook");
     await expect(page.getByRole("option").first()).toContainText("Cinematic Launch Playbook");
   });
@@ -183,7 +193,7 @@ test("copying reports failure when the clipboard is blocked", async ({ page, isM
     navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
   });
   await page.goto("/");
-  await page.keyboard.press("ControlOrMeta+k");
+  await openPalette(page);
   await page.getByRole("combobox").fill("copy email");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Copying is blocked by this browser")).toBeVisible();

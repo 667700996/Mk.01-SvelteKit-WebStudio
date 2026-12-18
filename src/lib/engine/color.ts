@@ -8,13 +8,8 @@ export type RGB = readonly [number, number, number];
 
 /** `#rgb` / `#rrggbb` → sRGB floats in 0…1. Anything else → the fallback. */
 export function parseHex(input: string, fallback: RGB = [0.5, 0.5, 0.5]): RGB {
-  const hex = input.trim().replace(/^#/, '');
-  const full =
-    hex.length === 3
-      ? [...hex].map((c) => c + c).join('')
-      : hex.length === 6
-        ? hex
-        : '';
+  const hex = input.trim().replace(/^#/, "");
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex.length === 6 ? hex : "";
   if (!/^[0-9a-f]{6}$/i.test(full)) return fallback;
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255) as unknown as RGB;
 }
