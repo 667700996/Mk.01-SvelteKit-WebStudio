@@ -24,8 +24,8 @@ export interface GLContext {
   halfFloat: boolean;
   /** Linear filtering of 32-bit float textures. */
   floatLinear: boolean;
-  /** Registers a resource for disposal. */
-  track(release: () => void): void;
+  /** Registers a resource for disposal; returns a function that releases it early. */
+  track(release: () => void): () => void;
   dispose(): void;
 }
 
@@ -56,14 +56,20 @@ export function createGL(
 
   const floatLinear = !!gl.getExtension('OES_texture_float_linear');
 
-  const releases: (() => void)[] = [];
+  const releases = new Set<() => void>();
   return {
     gl,
     halfFloat,
     floatLinear,
-    track: (release) => releases.push(release),
+    track(release) {
+      releases.add(release);
+      return () => {
+        if (releases.delete(release)) release();
+      };
+    },
     dispose() {
-      while (releases.length) releases.pop()!();
+      for (const release of releases) release();
+      releases.clear();
       // Free the GPU memory now rather than whenever the page is collected.
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
@@ -154,6 +160,8 @@ export interface Target {
   height: number;
   /** 1 / size, for shaders that sample neighbours. */
   texel: [number, number];
+  /** Frees the GPU memory now instead of at context disposal. */
+  release(): void;
 }
 
 export function formats(gl: WebGL2RenderingContext) {
@@ -202,14 +210,27 @@ export function createTarget(
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  const target = { texture, framebuffer, width, height, texel: [1 / width, 1 / height] } as Target;
-  ctx.track(() => releaseTarget(gl, target));
-  return target;
+  const release = ctx.track(() => {
+    gl.deleteTexture(texture);
+    gl.deleteFramebuffer(framebuffer);
+  });
+  return { texture, framebuffer, width, height, texel: [1 / width, 1 / height], release };
 }
 
-function releaseTarget(gl: WebGL2RenderingContext, target: Target) {
-  gl.deleteTexture(target.texture);
-  gl.deleteFramebuffer(target.framebuffer);
+/**
+ * Uploads an image-like source (a 2D canvas, an ImageBitmap) as a sampler-only
+ * texture. Short-lived by design: call `release()` once it has been consumed.
+ */
+export function uploadTexture(ctx: GLContext, source: TexImageSource) {
+  const { gl } = ctx;
+  const texture = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  return { texture, release: () => gl.deleteTexture(texture) };
 }
 
 /** Read from `read`, write to `write`, then `swap()`. Simulation state lives here. */
@@ -217,6 +238,7 @@ export interface Swap {
   read: Target;
   write: Target;
   swap(): void;
+  release(): void;
 }
 
 export function createSwap(
@@ -230,6 +252,10 @@ export function createSwap(
     write: createTarget(ctx, width, height, format),
     swap() {
       [pair.read, pair.write] = [pair.write, pair.read];
+    },
+    release() {
+      pair.read.release();
+      pair.write.release();
     },
   };
   return pair;
@@ -246,7 +272,7 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-type UniformValue = number | boolean | readonly number[] | Target;
+type UniformValue = number | boolean | readonly number[] | { texture: WebGLTexture };
 
 export interface Pass {
   program: Program;
