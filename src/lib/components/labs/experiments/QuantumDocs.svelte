@@ -6,6 +6,7 @@
 	live dependency structure, not from a picture.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Sheet, type Cell } from '$lib/engine/calc/sheet';
 
 	interface Input {
@@ -45,6 +46,13 @@
 	let pulse = $state(0);
 	let draft = $state('');
 	let draftError = $state('');
+	// Timings are measured in this browser, never shown from the prerender.
+	let measured = $state(false);
+	onMount(() => {
+		sheet.set('scripts', sheet.cells.get('scripts')!.source);
+		version += 1;
+		measured = true;
+	});
 
 	const cells = $derived.by(() => {
 		void version;
@@ -238,9 +246,13 @@
 		<div class="panel-head">
 			<h2 id="source-title" class="label">Source — {cells.length} cells</h2>
 			<p class="label tabular">
-				{report.order.length} recomputed · {report.micros < 1000
-					? `${report.micros.toFixed(0)} µs`
-					: `${(report.micros / 1000).toFixed(2)} ms`}
+				{#if measured}
+					{report.order.length} recomputed · {report.micros < 1000
+						? `${report.micros.toFixed(0)} µs`
+						: `${(report.micros / 1000).toFixed(2)} ms`}
+				{:else}
+					Idle
+				{/if}
 			</p>
 		</div>
 
@@ -387,7 +399,7 @@
 
 	.cells li {
 		display: grid;
-		grid-template-columns: 6.5rem minmax(0, 1fr);
+		grid-template-columns: 5.25rem minmax(0, 1fr);
 		align-items: center;
 		gap: var(--space-2);
 		padding: 2px var(--space-5);

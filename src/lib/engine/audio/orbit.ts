@@ -1,5 +1,8 @@
 /**
- * Sixteen thousand particles on orbital shells, drawn in one instanced call.
+ * Sixteen thousand particles on orbital shells, drawn in one instanced call:
+ * a four-vertex triangle strip, instanced once per particle. (Instancing a
+ * single POINT is a slow path on ANGLE's Metal backend; quads are also free
+ * of the driver's maximum point size.)
  *
  * Nothing about a particle is stored on the GPU except four random numbers:
  * its shell, its phase, the spectral band it listens to, and a jitter. Every
@@ -23,9 +26,12 @@ uniform float uAspect;
 uniform float uScale;
 uniform vec2 uView;     // yaw, pitch
 
+uniform vec2 uViewport;  // device pixels
+
 out float vEnergy;
 out float vBand;
 out float vDepth;
+out vec2 vCorner;
 
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
@@ -51,8 +57,12 @@ void main() {
   float depth = p.z + 2.6;
   vec2 screen = p.xy / depth * 2.2;
   screen.x /= uAspect;
-  gl_Position = vec4(screen, 0.0, 1.0);
-  gl_PointSize = uScale * (1.0 + energy * 2.6 + uPulse * 0.6 * (1.0 - shell)) / depth;
+
+  // The strip's corners come from gl_VertexID: no vertex buffer for the quad at all.
+  vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
+  float size = uScale * (1.0 + energy * 2.6 + uPulse * 0.6 * (1.0 - shell)) / depth;
+  gl_Position = vec4(screen + corner * size / uViewport, 0.0, 1.0);
+  vCorner = corner;
 
   vEnergy = energy;
   vBand = band;
@@ -68,16 +78,17 @@ uniform float uDark;
 in float vEnergy;
 in float vBand;
 in float vDepth;
+in vec2 vCorner;
 out vec4 outColor;
 
 void main() {
-  float d = length(gl_PointCoord - 0.5);
+  float d = length(vCorner) * 0.5;
   float alpha = smoothstep(0.5, 0.05, d);
   if (alpha <= 0.0) discard;
   vec3 color = mix(uLow, uHigh, vBand);
   color = mix(color, uHot, smoothstep(0.55, 1.0, vEnergy));
   float fog = clamp(1.6 - vDepth * 0.42, 0.25, 1.0);
-  float a = alpha * fog * mix(0.28, 0.9, vEnergy) * mix(0.75, 0.55, uDark);
+  float a = alpha * fog * mix(0.4, 1.0, vEnergy) * mix(0.9, 0.55, uDark);
   // Premultiplied output: additive in the dark, ink-on-paper in the light.
   outColor = vec4(color * a, a);
 }`;
@@ -181,13 +192,14 @@ export function createOrbitScene(
       gl.uniform1f(u.uPulse, pulse);
       gl.uniform1f(u.uAspect, gl.drawingBufferWidth / gl.drawingBufferHeight);
       gl.uniform1f(u.uScale, surface.size.dpr * 5.2);
+      gl.uniform2f(u.uViewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.uniform2f(u.uView, view.yaw + elapsed * 0.04, view.pitch);
       gl.uniform3fv(u.uLow, palette.low);
       gl.uniform3fv(u.uHigh, palette.high);
       gl.uniform3fv(u.uHot, palette.hot);
       gl.uniform1f(u.uDark, palette.dark);
       gl.bindVertexArray(vao);
-      gl.drawArraysInstanced(gl.POINTS, 0, 1, count);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
 
