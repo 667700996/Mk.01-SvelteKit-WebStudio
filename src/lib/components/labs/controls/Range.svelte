@@ -1,0 +1,100 @@
+<!-- A labelled range with a live readout. Hairline track, filled to the value. -->
+<script lang="ts">
+	let {
+		id,
+		label,
+		value = $bindable(),
+		min,
+		max,
+		step = 0.01,
+		format = (v: number) => v.toFixed(2)
+	}: {
+		id: string;
+		label: string;
+		value: number;
+		min: number;
+		max: number;
+		step?: number;
+		format?: (value: number) => string;
+	} = $props();
+
+	const fill = $derived(`${((value - min) / (max - min)) * 100}%`);
+</script>
+
+<div class="control">
+	<div class="row">
+		<label for={id}>{label}</label>
+		<output for={id} class="label tabular">{format(value)}</output>
+	</div>
+	<input {id} type="range" {min} {max} {step} bind:value style:--fill={fill} />
+</div>
+
+<style>
+	.row {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	label {
+		font-size: var(--text-small);
+		font-weight: 520;
+	}
+
+	output {
+		color: var(--fg);
+	}
+
+	input {
+		--track: 2px;
+		width: 100%;
+		height: 1.5rem;
+		margin: var(--space-2) 0 0;
+		background: transparent;
+		appearance: none;
+		-webkit-appearance: none;
+		cursor: pointer;
+	}
+
+	input::-webkit-slider-runnable-track {
+		height: var(--track);
+		border-radius: 1px;
+		background: linear-gradient(to right, var(--fg) var(--fill), var(--line-strong) var(--fill));
+	}
+
+	input::-moz-range-track {
+		height: var(--track);
+		border-radius: 1px;
+		background: linear-gradient(to right, var(--fg) var(--fill), var(--line-strong) var(--fill));
+	}
+
+	input::-webkit-slider-thumb {
+		width: 1rem;
+		height: 1rem;
+		margin-top: calc((var(--track) - 1rem) / 2);
+		border: var(--hairline) solid var(--line-control);
+		border-radius: 50%;
+		background: var(--bg);
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+		-webkit-appearance: none;
+		transition: transform var(--duration-1) var(--ease-out);
+	}
+
+	input::-moz-range-thumb {
+		width: 1rem;
+		height: 1rem;
+		border: var(--hairline) solid var(--line-control);
+		border-radius: 50%;
+		background: var(--bg);
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+	}
+
+	input:active::-webkit-slider-thumb {
+		transform: scale(1.15);
+	}
+
+	input:focus-visible {
+		outline-offset: 2px;
+	}
+</style>

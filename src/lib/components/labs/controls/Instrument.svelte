@@ -1,0 +1,244 @@
+<!--
+	The frame every lab shares: a stage with a heads-up display, and a panel of
+	controls with optional telemetry. When the stage can't run (no WebGL2, no
+	float targets, no Web Audio) it says so plainly instead of rendering nothing.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	let {
+		stage,
+		controls,
+		telemetry,
+		hudLeft,
+		hudRight,
+		unsupported = null,
+		onreset,
+		resetDisabled = false,
+		aspect = '16 / 10',
+		label
+	}: {
+		stage: Snippet;
+		controls: Snippet;
+		telemetry?: Snippet;
+		hudLeft?: string;
+		hudRight?: string;
+		unsupported?: string | null;
+		onreset?: () => void;
+		resetDisabled?: boolean;
+		aspect?: string;
+		label: string;
+	} = $props();
+</script>
+
+<section class="instrument" aria-label={label}>
+	<div class="stage" style:--aspect={aspect}>
+		{@render stage()}
+		{#if unsupported}
+			<div class="unsupported" role="status">
+				<p class="label">Can’t run here</p>
+				<p>{unsupported}</p>
+			</div>
+		{:else if hudLeft || hudRight}
+			<div class="hud label" aria-hidden="true">
+				<span>{hudLeft}</span>
+				<span class="tabular">{hudRight}</span>
+			</div>
+		{/if}
+	</div>
+
+	<div class="side">
+		<form class="panel" onsubmit={(event) => event.preventDefault()} aria-labelledby="controls-title">
+			<div class="panel-head">
+				<h2 id="controls-title" class="label">Parameters</h2>
+				{#if onreset}
+					<button type="button" class="reset label" onclick={onreset} disabled={resetDisabled}>
+						Reset
+					</button>
+				{/if}
+			</div>
+			<div class="controls">
+				{@render controls()}
+			</div>
+		</form>
+
+		{#if telemetry}
+			<section class="panel telemetry" aria-labelledby="telemetry-title">
+				<div class="panel-head">
+					<h2 id="telemetry-title" class="label">Telemetry</h2>
+					<span class="live label" aria-hidden="true"><span class="pulse"></span>Live</span>
+				</div>
+				{@render telemetry()}
+			</section>
+		{/if}
+	</div>
+</section>
+
+<style>
+	.instrument {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 20rem;
+		gap: var(--gutter);
+		align-items: start;
+	}
+
+	.stage {
+		position: relative;
+		aspect-ratio: var(--aspect);
+		border-radius: var(--radius-l);
+		background: var(--bg-raised);
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.stage :global(canvas) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		touch-action: none;
+		cursor: crosshair;
+	}
+
+	.hud {
+		position: absolute;
+		inset: var(--space-4) var(--space-5) auto;
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		pointer-events: none;
+	}
+
+	.unsupported {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		gap: var(--space-2);
+		padding: var(--space-6);
+		background: var(--bg-raised);
+		text-align: center;
+	}
+
+	.unsupported p:last-child {
+		max-width: 28em;
+		color: var(--fg-2);
+	}
+
+	.side {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	.panel {
+		display: flex;
+		flex-direction: column;
+		border: var(--hairline) solid var(--line);
+		border-radius: var(--radius-l);
+	}
+
+	.panel-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 3.25rem;
+		padding: var(--space-3) var(--space-5);
+		border-bottom: var(--hairline) solid var(--line);
+	}
+
+	.controls > :global(*) {
+		padding: var(--space-4) var(--space-5);
+		border-bottom: var(--hairline) solid var(--line);
+	}
+
+	.controls > :global(*:last-child) {
+		border-bottom: 0;
+	}
+
+	.reset {
+		padding: var(--space-1) var(--space-3);
+		border: var(--hairline) solid var(--line-strong);
+		border-radius: 999px;
+		background: none;
+		color: var(--fg);
+		transition:
+			border-color var(--duration-2) var(--ease-out),
+			opacity var(--duration-2) var(--ease-out);
+	}
+
+	.reset:hover:not(:disabled) {
+		border-color: var(--fg);
+	}
+
+	.reset:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.live {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.pulse {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--accent);
+		animation: pulse 2.4s var(--ease-in-out) infinite;
+	}
+
+	@keyframes pulse {
+		50% {
+			opacity: 0.35;
+		}
+	}
+
+	.telemetry :global(dl) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.telemetry :global(dl > div) {
+		padding: var(--space-3) var(--space-5);
+		border-bottom: var(--hairline) solid var(--line);
+	}
+
+	.telemetry :global(dl > div:nth-child(odd)) {
+		border-right: var(--hairline) solid var(--line);
+	}
+
+	.telemetry :global(dl > div:nth-last-child(-n + 2):nth-child(odd)),
+	.telemetry :global(dl > div:last-child) {
+		border-bottom: 0;
+	}
+
+	.telemetry :global(dt) {
+		color: var(--fg-3);
+		font-family: var(--font-mono);
+		font-size: var(--text-label);
+		letter-spacing: var(--track-label);
+		text-transform: uppercase;
+	}
+
+	.telemetry :global(dd) {
+		margin-top: var(--space-1);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (max-width: 63.99rem) {
+		.instrument {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.stage {
+			aspect-ratio: 4 / 3.4;
+		}
+	}
+</style>
