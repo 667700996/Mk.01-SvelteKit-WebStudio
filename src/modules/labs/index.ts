@@ -23,55 +23,67 @@ export const labExperiments: LabExperiment[] = [
   {
     slug: "sonic-orbit",
     title: "Sonic Orbit",
-    summary: "Audio-reactive particle choreography rendered via instanced WebGL.",
-    status: "prototype",
-    tech: ["Three.js", "WebAudio API", "GPU Instancing"],
-    highlight: "Transforms ambient soundscapes into orbital constellations.",
+    summary:
+      "A generative synthesiser whose live spectrum steers 16,384 GPU-instanced particles on orbital shells.",
+    status: "production",
+    tech: ["Web Audio API", "WebGL2 instancing", "Euclidean rhythms"],
+    highlight:
+      "Every sound is synthesised at runtime — FM bells, a filtered bass, a procedural reverb — and scheduled against the audio clock, so the groove holds even when the main thread stalls.",
     links: getExperiment("sonic-orbit")?.links ?? {},
   },
   {
     slug: "holo-cascade",
     title: "Holo Cascade",
-    summary: "Volumetric hero system combining shader-driven atmospherics with scroll control.",
-    status: "prototype",
-    tech: ["SvelteKit", "GLSL", "GSAP"],
-    highlight: "Breathes life into hero sections with liquid light transitions.",
+    summary:
+      "An incompressible fluid — Stam's Stable Fluids with vorticity confinement — solved in fragment shaders every frame.",
+    status: "production",
+    tech: ["WebGL2", "GLSL ES 3.0", "Half-float targets"],
+    highlight:
+      "Up to seventy GPU passes a frame: advection, curl, divergence, a warm-started Jacobi pressure solve and projection, at two resolutions.",
     links: getExperiment("holo-cascade")?.links ?? {},
   },
   {
     slug: "glyph-suite",
     title: "Glyph Suite",
-    summary: "Parametric typography generator mapping sound + cursor data into living wordmarks.",
+    summary:
+      "A wordmark made of thousands of particles, simulated and drawn on an OffscreenCanvas inside a Web Worker.",
     status: "production",
-    tech: ["Canvas API", "Tone.js", "Workers"],
-    highlight: "Ships as a micro-SaaS companion for creative teams.",
+    tech: ["OffscreenCanvas", "Web Workers", "Hilbert curves"],
+    highlight:
+      "When the word changes, both point clouds are ordered along a Hilbert curve and paired by rank — an O(n log n) assignment that keeps neighbours together as one word melts into the next.",
     links: getExperiment("glyph-suite")?.links ?? {},
   },
   {
     slug: "sense-grid",
     title: "Sense Grid",
-    summary: "Multiplayer grid narrative using CRDTs for collaborative story weaving.",
+    summary:
+      "Two replicas of a CRDT, joined by a network you can break: latency, loss, duplication and partitions.",
     status: "prototype",
-    tech: ["Yjs", "WebRTC", "Svelte"],
-    highlight: "Explores real-time narrative engines inside the browser.",
+    tech: ["LWW-Map CRDT", "Hybrid logical clocks", "BroadcastChannel"],
+    highlight:
+      "Merge is a join on a semilattice — commutative, associative, idempotent — so the replicas converge however badly the network behaves. Open a second tab and they sync across tabs too.",
     links: getExperiment("sense-grid")?.links ?? {},
   },
   {
     slug: "quantum-docs",
     title: "Quantum Docs",
-    summary: "Documentation engine with AI-assisted examples and interactive sandboxes.",
-    status: "production",
-    tech: ["OpenAI API", "mdsvex", "Cloudflare Workers"],
-    highlight: "Currently powers internal handbooks and public case studies.",
+    summary:
+      "A living document whose numbers are formulas, recomputed incrementally through a reactive dependency graph.",
+    status: "prototype",
+    tech: ["Pratt parser", "Topological recompute", "Tarjan SCC"],
+    highlight:
+      "Drag any input and exactly the cells downstream of it recompute, each once, in topological order; circular references are caught and named instead of overflowing the stack.",
     links: getExperiment("quantum-docs")?.links ?? {},
   },
   {
     slug: "flicker-field",
     title: "Flicker Field",
-    summary: "Neural style transfer applied to video textures for art-driven storytelling.",
+    summary:
+      "Gray–Scott reaction–diffusion integrated on the GPU, growing coral, mitosis and labyrinths out of the wordmark.",
     status: "archived",
-    tech: ["TensorFlow.js", "WebGL", "ffmpeg.wasm"],
-    highlight: "Archived after shipping learnings into client R&D projects.",
+    tech: ["WebGL2", "RG32F ping-pong", "9-point Laplacian"],
+    highlight:
+      "Two virtual chemicals, one feed rate and one kill rate. Cross Pearson's map from one region to the next and watch a different kind of life take over.",
     links: getExperiment("flicker-field")?.links ?? {},
   },
 ];

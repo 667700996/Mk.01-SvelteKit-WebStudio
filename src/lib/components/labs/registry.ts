@@ -1,0 +1,16 @@
+/**
+ * Every lab is its own engine, and its own chunk: visiting one experiment
+ * never downloads the shaders, synthesiser or parser of another.
+ */
+import type { Component } from 'svelte';
+
+type Loader = () => Promise<{ default: Component }>;
+
+export const experiments: Record<string, Loader> = {
+  'sonic-orbit': () => import('./experiments/SonicOrbit.svelte'),
+  'holo-cascade': () => import('./experiments/HoloCascade.svelte'),
+  'glyph-suite': () => import('./experiments/GlyphSuite.svelte'),
+  'sense-grid': () => import('./experiments/SenseGrid.svelte'),
+  'quantum-docs': () => import('./experiments/QuantumDocs.svelte'),
+  'flicker-field': () => import('./experiments/FlickerField.svelte'),
+};
