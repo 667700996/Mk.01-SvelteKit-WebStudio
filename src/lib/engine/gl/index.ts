@@ -1,0 +1,299 @@
+/**
+ * A deliberately small WebGL2 toolkit: the handful of abstractions every GPU
+ * scene on this site shares, and nothing it doesn't.
+ *
+ *   createGL       context + capability probe, with a typed failure
+ *   createProgram  compile, link, reflect uniforms; errors quote the GLSL line
+ *   createTarget   a framebuffer-backed texture
+ *   createSwap     two targets that ping-pong (simulation state)
+ *   createPass     a full-screen triangle pass: bind inputs, set uniforms, draw
+ *
+ * Every resource is tracked by its owning context and released by `dispose()`.
+ */
+
+export class GLUnsupportedError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'GLUnsupportedError';
+  }
+}
+
+export interface GLContext {
+  gl: WebGL2RenderingContext;
+  /** Float colour attachments (16 and 32 bit): needed by every simulation here. */
+  halfFloat: boolean;
+  /** Linear filtering of 32-bit float textures. */
+  floatLinear: boolean;
+  /** Registers a resource for disposal. */
+  track(release: () => void): void;
+  dispose(): void;
+}
+
+export function createGL(
+  canvas: HTMLCanvasElement,
+  attributes: WebGLContextAttributes = {},
+  { requireHalfFloat = false } = {},
+): GLContext {
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'high-performance',
+    ...attributes,
+  });
+  if (!gl) throw new GLUnsupportedError('WebGL2 is not available in this browser.');
+
+  // In WebGL2, EXT_color_buffer_float makes R16F/RG16F/RGBA16F renderable.
+  const halfFloat =
+    !!gl.getExtension('EXT_color_buffer_float') ||
+    !!gl.getExtension('EXT_color_buffer_half_float');
+  if (requireHalfFloat && !halfFloat) {
+    throw new GLUnsupportedError('This GPU cannot render to floating-point textures.');
+  }
+
+  const floatLinear = !!gl.getExtension('OES_texture_float_linear');
+
+  const releases: (() => void)[] = [];
+  return {
+    gl,
+    halfFloat,
+    floatLinear,
+    track: (release) => releases.push(release),
+    dispose() {
+      while (releases.length) releases.pop()!();
+      // Free the GPU memory now rather than whenever the page is collected.
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+  };
+}
+
+// Programs -------------------------------------------------------------------
+
+export interface Program {
+  program: WebGLProgram;
+  uniforms: Record<string, WebGLUniformLocation>;
+  use(): void;
+}
+
+/**
+ * Turns a driver log like `ERROR: 0:14: 'foo' : undeclared identifier` into
+ * the offending line of source with a gutter, so a broken shader explains itself.
+ */
+export function annotateShaderLog(source: string, log: string): string {
+  const lines = source.split('\n');
+  const notes = [...log.matchAll(/ERROR:\s*\d+:(\d+):\s*(.*)/g)].map(([, line, message]) => {
+    const n = Number(line);
+    const context = [n - 1, n, n + 1]
+      .filter((i) => i >= 1 && i <= lines.length)
+      .map((i) => `${i === n ? '>' : ' '} ${String(i).padStart(4)} | ${lines[i - 1]}`)
+      .join('\n');
+    return `${message.trim()}\n${context}`;
+  });
+  return notes.length ? notes.join('\n\n') : log;
+}
+
+function compile(gl: WebGL2RenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type)!;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+    const log = gl.getShaderInfoLog(shader) ?? '';
+    gl.deleteShader(shader);
+    const stage = type === gl.VERTEX_SHADER ? 'vertex' : 'fragment';
+    throw new Error(`GLSL ${stage} shader failed to compile:\n${annotateShaderLog(source, log)}`);
+  }
+  return shader;
+}
+
+export function createProgram(ctx: GLContext, vertex: string, fragment: string): Program {
+  const { gl } = ctx;
+  const program = gl.createProgram()!;
+  const vs = compile(gl, gl.VERTEX_SHADER, vertex);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+    throw new Error(`GLSL program failed to link:\n${gl.getProgramInfoLog(program)}`);
+  }
+
+  // Reflect every active uniform once; arrays are addressable by their base name.
+  const uniforms: Record<string, WebGLUniformLocation> = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+  for (let i = 0; i < count; i++) {
+    const info = gl.getActiveUniform(program, i);
+    if (!info) continue;
+    const name = info.name.replace(/\[0\]$/, '');
+    const location = gl.getUniformLocation(program, info.name);
+    if (location) uniforms[name] = location;
+  }
+
+  ctx.track(() => gl.deleteProgram(program));
+  return { program, uniforms, use: () => gl.useProgram(program) };
+}
+
+// Render targets -------------------------------------------------------------
+
+export interface TargetFormat {
+  internalFormat: number;
+  format: number;
+  type: number;
+  filter?: number;
+  wrap?: number;
+}
+
+export interface Target {
+  texture: WebGLTexture;
+  framebuffer: WebGLFramebuffer;
+  width: number;
+  height: number;
+  /** 1 / size, for shaders that sample neighbours. */
+  texel: [number, number];
+}
+
+export function formats(gl: WebGL2RenderingContext) {
+  const half = gl.HALF_FLOAT;
+  return {
+    r16f: { internalFormat: gl.R16F, format: gl.RED, type: half },
+    rg16f: { internalFormat: gl.RG16F, format: gl.RG, type: half },
+    rgba16f: { internalFormat: gl.RGBA16F, format: gl.RGBA, type: half },
+    rg32f: { internalFormat: gl.RG32F, format: gl.RG, type: gl.FLOAT },
+    rgba8: { internalFormat: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE },
+  } satisfies Record<string, TargetFormat>;
+}
+
+export function createTarget(
+  ctx: GLContext,
+  width: number,
+  height: number,
+  format: TargetFormat,
+): Target {
+  const { gl } = ctx;
+  const texture = gl.createTexture()!;
+  const filter = format.filter ?? gl.LINEAR;
+  const wrap = format.wrap ?? gl.CLAMP_TO_EDGE;
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    format.internalFormat,
+    width,
+    height,
+    0,
+    format.format,
+    format.type,
+    null,
+  );
+
+  const framebuffer = gl.createFramebuffer()!;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.viewport(0, 0, width, height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  const target = { texture, framebuffer, width, height, texel: [1 / width, 1 / height] } as Target;
+  ctx.track(() => releaseTarget(gl, target));
+  return target;
+}
+
+function releaseTarget(gl: WebGL2RenderingContext, target: Target) {
+  gl.deleteTexture(target.texture);
+  gl.deleteFramebuffer(target.framebuffer);
+}
+
+/** Read from `read`, write to `write`, then `swap()`. Simulation state lives here. */
+export interface Swap {
+  read: Target;
+  write: Target;
+  swap(): void;
+}
+
+export function createSwap(
+  ctx: GLContext,
+  width: number,
+  height: number,
+  format: TargetFormat,
+): Swap {
+  const pair = {
+    read: createTarget(ctx, width, height, format),
+    write: createTarget(ctx, width, height, format),
+    swap() {
+      [pair.read, pair.write] = [pair.write, pair.read];
+    },
+  };
+  return pair;
+}
+
+// Passes ---------------------------------------------------------------------
+
+export const FULLSCREEN_VERTEX = /* glsl */ `#version 300 es
+// One oversized triangle covers the viewport with no diagonal seam.
+out vec2 vUv;
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+type UniformValue = number | boolean | readonly number[] | Target;
+
+export interface Pass {
+  program: Program;
+  /** Draws into `target` (or the canvas when null), binding Target uniforms to texture units. */
+  run(target: Target | null, uniforms?: Record<string, UniformValue>): void;
+}
+
+export function createPass(ctx: GLContext, fragment: string): Pass {
+  const { gl } = ctx;
+  const program = createProgram(ctx, FULLSCREEN_VERTEX, fragment);
+  // A VAO with no attributes: the vertex shader synthesises positions from gl_VertexID.
+  const vao = gl.createVertexArray()!;
+  ctx.track(() => gl.deleteVertexArray(vao));
+
+  return {
+    program,
+    run(target, uniforms = {}) {
+      program.use();
+      let unit = 0;
+      for (const name in uniforms) {
+        const location = program.uniforms[name];
+        if (!location) continue;
+        setUniform(gl, location, uniforms[name], () => unit++);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target?.framebuffer ?? null);
+      gl.viewport(0, 0, target?.width ?? gl.drawingBufferWidth, target?.height ?? gl.drawingBufferHeight);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+  };
+}
+
+export function setUniform(
+  gl: WebGL2RenderingContext,
+  location: WebGLUniformLocation,
+  value: UniformValue,
+  nextUnit: () => number,
+) {
+  if (typeof value === 'number') gl.uniform1f(location, value);
+  else if (typeof value === 'boolean') gl.uniform1i(location, value ? 1 : 0);
+  else if ('texture' in value) {
+    const unit = nextUnit();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, value.texture);
+    gl.uniform1i(location, unit);
+  } else if (value.length === 2) gl.uniform2fv(location, value);
+  else if (value.length === 3) gl.uniform3fv(location, value);
+  else if (value.length === 4) gl.uniform4fv(location, value);
+  else gl.uniform1fv(location, value);
+}
