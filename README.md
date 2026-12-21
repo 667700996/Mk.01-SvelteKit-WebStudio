@@ -143,7 +143,7 @@ The map shows what the repository holds, in four branches: pages, engines,
 craft and proof.
 
 ```mermaid
-%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScaleLabel7": "#ffffff"}}}%%
+%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
 mindmap
   root((MK.01))
     Pages
@@ -496,19 +496,15 @@ build.
 journey
   title One visit, as the browser suite walks it
   section Arrive
-    Home paints with no engine loaded: 5: Desktop, Pixel 7
-    Stored theme applied before paint: 5: Desktop, Pixel 7
+    Home, no engine: 5: Desktop, Pixel 7
   section Find
-    ⌘K fuzzy search, then navigate: 5: Desktop
-    Mobile menu opens and closes: 5: Pixel 7
-    Journal search and MDX articles: 5: Desktop, Pixel 7
+    ⌘K search: 5: Desktop
+    Mobile menu: 5: Pixel 7
   section Play
-    Stir a GPU lab, frames change: 5: Desktop, Pixel 7
-    Partition and heal Sense Grid: 5: Desktop, Pixel 7
-    Break and heal a formula: 5: Desktop, Pixel 7
-    Steps follow the audio clock: 5: Desktop
+    Stir a GPU lab: 5: Desktop, Pixel 7
+    Heal and recompute: 5: Desktop, Pixel 7
   section Leave
-    Contact form, with or without JS: 5: Desktop, Pixel 7
+    Contact, no JS: 5: Desktop, Pixel 7
 ```
 
 <div align="right"><a href="#top">↑ Back to top</a></div>
@@ -640,14 +636,12 @@ lacks a capability, the lab explains why instead of showing a blank stage.
 sequenceDiagram
   autonumber
   actor V as Visitor
-  participant R as SvelteKit router
   participant P as labs/[slug] page
   participant G as registry.ts
   participant C as Lab chunk
   participant S as createSurface
   participant GPU as WebGL2
-  V->>R: navigate to /labs/holo-cascade
-  R->>P: render (prerendered HTML is already on screen)
+  V->>P: open /labs/holo-cascade (prerendered HTML paints first)
   P->>G: experiments["holo-cascade"]()
   Note over P: an await block keeps a placeholder<br/>with the same aspect ratio
   G-)C: import() · 12.9 KB gzip beyond the home page
@@ -900,7 +894,6 @@ resolution, and it never raises it again:
 ```mermaid
 %%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "stateBkg": "#2450e6", "stateBorder": "#7b96ff", "stateLabelColor": "#ffffff", "nodeTextColor": "#ffffff", "compositeBackground": "#8b8c931a", "compositeTitleBackground": "#2450e6", "compositeBorder": "#8b8c93", "altBackground": "#8b8c931a", "lineColor": "#8b8c93", "transitionColor": "#8b8c93", "noteBkgColor": "#f5f5f6", "noteTextColor": "#0b0b0c", "noteBorderColor": "#8b8c93", "specialStateColor": "#8b8c93", "innerEndBackground": "#8b8c93"}}}%%
 stateDiagram-v2
-  direction LR
   Q0: scale 1.00 · velocity 128
   Q1: scale 0.70 · velocity 107
   Q2: scale 0.50 · velocity 91
@@ -953,7 +946,8 @@ $$
 **Structure.** The six presets are points on Pearson's map[^pearson] of the
 (F, k) plane. The chart normalises both axes to the ranges that the lab's own
 map draws: F ∈ [0.01, 0.10] across and k ∈ [0.045, 0.070] up
-([`reaction/scene.ts`](src/lib/engine/reaction/scene.ts)).
+([`reaction/scene.ts`](src/lib/engine/reaction/scene.ts)), inset by 5% on
+each side so that no label touches the edge.
 
 ```mermaid
 %%{init: {"themeVariables": {"quadrantPointFill": "#2450e6", "quadrantPointTextFill": "#8b8c93"}}}%%
@@ -961,12 +955,12 @@ quadrantChart
   title The six presets on the lab's (F, k) map
   x-axis Low feed F --> High feed F
   y-axis Low kill k --> High kill k
-  Mitosis: [0.30, 0.80]
-  Coral: [0.49, 0.68]
-  Labyrinth: [0.21, 0.48]
-  Solitons: [0.22, 0.68]
-  Worms: [0.76, 0.64]
-  Bubbles: [0.98, 0.42]
+  Mitosis: [0.32, 0.77]
+  Coral: [0.50, 0.66]
+  Labyrinth: [0.24, 0.48]
+  Solitons: [0.25, 0.66]
+  Worms: [0.73, 0.63]
+  Bubbles: [0.93, 0.43]
 ```
 
 | Preset    | F      | k      |
@@ -1106,7 +1100,7 @@ ticks at the default 112 BPM, with swing at 0 so the arithmetic is plain: one
 sixteenth note is $60 / (4 \cdot 112) = 134$ ms.
 
 ```mermaid
-%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d"}}}%%
+%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d"}, "gantt": {"barHeight": 24, "fontSize": 13, "sectionFontSize": 13, "leftPadding": 120}}}%%
 gantt
   title Look-ahead windows at 112 BPM, swing 0
   dateFormat x
@@ -1786,37 +1780,12 @@ Those per-lab figures overlap, because nine small chunks are shared by two or
 more labs. The flow below splits all
 163.3 KB of client JavaScript so that every byte is counted once:
 
-```mermaid
----
-config:
-  sankey:
-    linkColor: source
-    nodeAlignment: left
-    width: 760
-    height: 420
----
-sankey-beta
-Client JS,Home and runtime,70.2
-Client JS,Other pages,47.8
-Client JS,Lab chunks,45.4
-Lab chunks,Shared by labs,9.1
-Lab chunks,Sonic Orbit,8.0
-Lab chunks,Quantum Docs,7.0
-Lab chunks,Glyph Suite,6.4
-Lab chunks,Sense Grid,5.5
-Lab chunks,Flicker Field,4.9
-Lab chunks,Holo Cascade,4.5
-```
-
-<details>
-<summary>Static image of this chart (<code>sankey-beta</code> is a beta Mermaid type)</summary>
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/js-flow-dark.svg">
   <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 163.3 KB of client JavaScript, gzip: 70.2 KB for the home page and runtime, 47.8 KB for other pages, and 45.4 KB of lab chunks, which split into 9.1 KB shared by labs, then Sonic Orbit 8.0, Quantum Docs 7.0, Glyph Suite 6.4, Sense Grid 5.5, Flicker Field 4.9 and Holo Cascade 4.5.">
 </picture>
 
-</details>
+<sub>Drawn with Mermaid <code>sankey-beta</code> and committed as an image, because Mermaid blends sankey links with <code>multiply</code>, which turns them black on a dark page. Each figure is rounded to 0.1 KB, so the total node reads 163.4. The source is <a href="docs/media/diagrams/js-flow.mmd"><code>js-flow.mmd</code></a>.</sub>
 
 **Where the savings come from:**
 
@@ -1837,7 +1806,7 @@ Lab chunks,Holo Cascade,4.5
 2026-12-21). The step times below come from its job log:
 
 ```mermaid
-%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d"}}}%%
+%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d"}, "gantt": {"barHeight": 24, "fontSize": 13, "sectionFontSize": 13, "leftPadding": 120}}}%%
 gantt
   title CI job "verify", run 50770573784 (seconds from job start)
   dateFormat X
@@ -2086,7 +2055,7 @@ on even rhythms; CRDTs[^shapiro], Wilson's two clocks[^wilson], hybrid logical
 clocks[^kulkarni] and Ottosson's OKLab[^ottosson].
 
 ```mermaid
-%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScaleLabel7": "#ffffff"}}}%%
+%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
 timeline
   title Algorithms and synthesis, 1891–1983
   1891 : Hilbert · space-filling curve
@@ -2104,7 +2073,7 @@ timeline
 ```
 
 ```mermaid
-%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScaleLabel7": "#ffffff"}}}%%
+%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
 timeline
   title Simulation, rhythm, sync and colour, 1993–2020
   1993 : Pearson · complex patterns
@@ -2281,10 +2250,10 @@ and keep their tests beside them. A new page goes into
 
 ## 18 · History
 
-_From a SvelteKit starter to seven engines in 284 commits; most messages are a dash, so the milestones come from when key files first appeared._
+_From a SvelteKit starter to seven engines in 285 commits; most messages are a dash, so the milestones come from when key files first appeared._
 
 ```mermaid
-%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScaleLabel7": "#ffffff"}}}%%
+%%{init: {"themeVariables": {"cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
 timeline
   title Milestones, from git log --diff-filter=A
   2025-11-22 : First commit · 75601bf
@@ -2301,7 +2270,7 @@ timeline
   2026-12-21 : docs/media
 ```
 
-Commits per month, from `git log --date=format:%Y-%m`:
+Commits per month, from `git log --date=format:%Y-%m` at `ac42e1f` (2026-12-21):
 
 ```mermaid
 ---
@@ -2314,10 +2283,10 @@ config:
       plotColorPalette: "#2450e6"
 ---
 xychart-beta
-  title "Commits per month"
-  x-axis ["2025-11", "12", "2026-01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
+  title "Commits per month, Nov 2025 – Dec 2026"
+  x-axis ["Nov ’25", "Dec ’25", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec ’26"]
   y-axis "commits" 0 --> 220
-  bar [28, 205, 0, 0, 0, 0, 0, 0, 17, 0, 0, 19, 0, 15]
+  bar [28, 205, 0, 0, 0, 0, 0, 0, 17, 0, 0, 19, 0, 16]
 ```
 
 <details>
@@ -2325,7 +2294,7 @@ xychart-beta
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/commits-dark.svg">
-  <img src="docs/media/diagrams/commits-light.svg" width="100%" alt="Bar chart of commits per month: 28 in November 2025, 205 in December 2025, none from January to June 2026, 17 in July, 19 in October and 15 in December 2026.">
+  <img src="docs/media/diagrams/commits-light.svg" width="100%" alt="Bar chart of commits per month: 28 in November 2025, 205 in December 2025, none from January to June 2026, 17 in July, 19 in October and 16 in December 2026.">
 </picture>
 
 </details>
@@ -2489,27 +2458,35 @@ _The terms this page uses, in one line each._
 
 ## 22 · The Mk series
 
-_Three projects with one standard: every claim has its proof in the repository._
+_MK.01 is the first of three projects, each built to show one kind of engineering end to end._
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<b>Mk.01 · SvelteKit WebStudio</b><br>
-<sub>● You are here</sub><br><br>
-A design engineering portfolio whose every lab runs on an engine written from scratch.<br><br>
-<a href="https://github.com/667700996/Mk.01-SvelteKit-WebStudio">667700996/Mk.01-SvelteKit-WebStudio</a>
+<td valign="top" width="33%">
+
+**Mk.01**<br>
+[SvelteKit WebStudio](https://github.com/667700996/Mk.01-SvelteKit-WebStudio)
+
+<sub>"A design engineering portfolio whose every lab runs on an engine written from scratch."</sub>
+
+◆ **you are here**
+
 </td>
-<td width="33%" valign="top">
-<b>Mk.02 · React WebStudio</b><br>
-<sub>○ Commonline Studio</sub><br><br>
-A design-engineering portfolio that proves every claim it makes — in code the site typesets itself.<br><br>
-<a href="https://github.com/667700996/Mk.02-React-WebStudio">667700996/Mk.02-React-WebStudio</a>
+<td valign="top" width="33%">
+
+**Mk.02**<br>
+[React WebStudio](https://github.com/667700996/Mk.02-React-WebStudio)
+
+<sub>"A design-engineering portfolio that proves every claim it makes — in code the site typesets itself."</sub>
+
 </td>
-<td width="33%" valign="top">
-<b>Mk.03 · Rust SystemMonitor</b><br>
-<sub>○ omni</sub><br><br>
-A real-time system observatory for the terminal, with a memory.<br><br>
-<a href="https://github.com/667700996/Mk.03-Rust-SystemMonitor">667700996/Mk.03-Rust-SystemMonitor</a>
+<td valign="top" width="33%">
+
+**Mk.03**<br>
+[Rust SystemMonitor](https://github.com/667700996/Mk.03-Rust-SystemMonitor)
+
+<sub>"A real-time system observatory for the terminal, with a memory."</sub>
+
 </td>
 </tr>
 </table>

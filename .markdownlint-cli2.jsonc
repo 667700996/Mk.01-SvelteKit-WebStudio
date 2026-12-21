@@ -1,0 +1,42 @@
+// markdownlint for the README and its working papers.
+// Run: npx markdownlint-cli2
+{
+  "config": {
+    "default": true,
+    // Tables, badges and HTML blocks are long by nature; Prettier wraps prose.
+    "MD013": false,
+    // The README uses only the HTML that GitHub keeps.
+    "MD033": {
+      "allowed_elements": [
+        "a",
+        "b",
+        "br",
+        "code",
+        "details",
+        "div",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "img",
+        "kbd",
+        "p",
+        "picture",
+        "source",
+        "sub",
+        "summary",
+        "sup",
+        "table",
+        "td",
+        "th",
+        "tr",
+      ],
+    },
+    // The README opens with an anchor and a picture, not a Markdown heading.
+    "MD041": false,
+    // Repeated subheadings such as "Math" appear under different engines.
+    "MD024": { "siblings_only": true },
+  },
+  "globs": ["README.md", "README_*.md"],
+  "ignores": ["README.backup.md", "node_modules/**"],
+}

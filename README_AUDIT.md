@@ -109,6 +109,29 @@ session). Style: only a few diagrams set `themeVariables`. Most rely on
   default scheme. Clarify.
 - The test-layer diagram says "smoke · seo · interactions · contact" without
   counts; the counts are known (58, 6, 30, 4).
+- The hero art drew four rings labelled as rhythms, E(4,16), E(7,16), E(5,16)
+  and E(3,16), that Sonic Orbit never plays. Its default score is
+  `patternsFor(0.45, 0x2a)`: E(4,16), E(9,16) rotated by 2, E(5,16) and
+  E(6,16) (README_FACTS §9). The new hero draws that score.
+- "Seven canvases": six surfaces call `createSurface` (signal field, Sense
+  Grid, reaction, orbits, fluid, the glyph host). Quantum Docs has no canvas.
+- "404 and smoke tests" merged two different tests; the smoke test checks
+  status 200, one `h1`, a visible `main`, no sideways scroll and no console
+  errors, and a separate test checks the 404 page.
+- Flicker Field's budget wording: a pointer press keeps at least 600 steps
+  in hand and a wake or parameter change at least 1,200
+  (`Math.max(…, 600)` and `Math.max(…, 1200)` in `reaction/scene.ts`).
+
+**Rendering defects found while validating the new diagrams** (Mermaid
+11.17.2 and mmdc 12.2.0):
+
+- `xychart-beta` merges duplicate x-axis labels into one band, so a month axis
+  labelled `"12"` twice silently drops a bar. The new commits chart uses
+  unique labels and was checked for 14 bars.
+- `sankey-beta` draws links with `mix-blend-mode: multiply`, which turns them
+  black on GitHub's dark background. The new README shows the sankey as a
+  committed light/dark SVG, and the dark copy is rendered with normal
+  blending.
 
 ## 6. Missing from the previous README
 

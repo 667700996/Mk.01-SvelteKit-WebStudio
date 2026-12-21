@@ -277,8 +277,22 @@ page, and each file is gzipped at level 9 (scratch script
 | `/labs/quantum-docs`  | 37    | 165,291 | 69,822 | 10,676             |
 
 "Beyond home" counts the files a lab page requests that the home page did not.
+
+**Partition without double counting** (scratch script `sizes2.mjs`, gzip bytes,
+same build): all client JavaScript under `_app/` is 79 files, 163,349 B. Home
+and runtime 70,218 (36 files). Chunks only one lab loads: Holo Cascade 4,495,
+Flicker Field 4,867, Sonic Orbit 8,023, Glyph Suite 6,445 (2 files, the worker
+included), Sense Grid 5,458, Quantum Docs 6,995 (2 files). Shared by two or more
+labs: 9,078 (9 files). Everything else (other pages): 47,770 (26 files).
+70,218 + 45,361 + 47,770 = 163,349.
 The browser suite enforces < 200 KB uncompressed home JS, no engine markers
 on the home page, LCP < 2500 ms and CLS < 0.1 (`tests/performance.test.ts`).
+
+**Sonic Orbit's default score** (`patternsFor(0.45, 0x2a)` in
+`audio/engine.ts`, printed by a scratch Vitest run): kick E(4,16)
+`x...x...x...x...`; hat E(9,16) rotated by 2 `x.x.x.xx.x.x.xx.`; bass E(5,16)
+`..x..x..x..x..x.`; bell E(6,16) `.x..x..x.x..x..x`. The README hero draws
+these four rings.
 
 ## 10. Quality devices
 
@@ -301,7 +315,11 @@ on the home page, LCP < 2500 ms and CLS < 0.1 (`tests/performance.test.ts`).
 
 ## 11. History
 
-283 commits (`git rev-list --count HEAD`). Most commit messages are `-`, so
+285 commits at `ac42e1f`, 2026-12-21 (`git rev-list --count HEAD`; the count
+grows as the owner commits). Per month
+(`git log --format=%ad --date=format:%Y-%m | sort | uniq -c`): 2025-11 28,
+2025-12 205, 2026-07 17, 2026-10 19, 2026-12 16; no commits in the other
+months. Most commit messages are `-`, so
 the milestones below come from when key paths first appeared
 (`git log --diff-filter=A --format="%ad %h" --date=short -- <path> | tail -1`).
 
