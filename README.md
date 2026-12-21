@@ -161,6 +161,19 @@ cycle, it is named and reported.
 
 <br>
 
+### The labs side by side
+
+| Lab               | Runs on                                    | Core technique                                            | State it keeps                                  | Proven by                                       |
+| ----------------- | ------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| **Holo Cascade**  | GPU · 9 fragment programs                  | Stable Fluids, vorticity confinement, warm-started Jacobi | half-float velocity, pressure and dye ping-pong | frames differ after a stir                      |
+| **Flicker Field** | GPU · 3 fragment programs                  | Gray–Scott, 9-point Laplacian                             | RG32F (RG16F fallback) on a torus               | frames differ after a stir                      |
+| **Sonic Orbit**   | audio clock + GPU · 2 programs             | look-ahead scheduling, 2-op FM, Euclidean rhythms         | 4 floats per particle, 256-byte spectrum        | Euclid evenness · steps follow the audio clock  |
+| **Glyph Suite**   | Web Worker · OffscreenCanvas               | Hilbert-rank pairing, curl-noise turbulence               | 9,000 particles in `Float32Array`s              | Hilbert adjacency · a worker thread is reported |
+| **Sense Grid**    | main thread · Canvas 2D · BroadcastChannel | HLC + state-based LWW-Map, anti-entropy                   | 20 × 14 cells × 2 replicas                      | convergence over shuffles · partition → heal    |
+| **Quantum Docs**  | DOM, no canvas                             | Pratt parsing, Kahn order, Tarjan SCC                     | 13 formula cells                                | precedence by printing · cycle → error → healed |
+
+<br>
+
 ## ◑ Architecture
 
 ### The system at a glance
@@ -634,7 +647,7 @@ evenly as possible over _n_ steps, gives the same necklaces as Bjorklund's
 algorithm, and is verified for every _k ≤ n ≤ 32_.
 
 <table>
-<tr><th align="left">Pattern</th><th align="left">16 steps</th><th align="left">Heard as</th></tr>
+<tr><th align="left">Pattern</th><th align="left">Steps</th><th align="left">Heard as</th></tr>
 <tr><td><code>E(4,16)</code></td><td><code>x . . . x . . . x . . . x . . .</code></td><td>four on the floor</td></tr>
 <tr><td><code>E(3,8)</code></td><td><code>x . . x . . x . </code></td><td>tresillo</td></tr>
 <tr><td><code>E(5,16)</code></td><td><code>x . . . x . . x . . x . . x . .</code></td><td>bossa-nova family</td></tr>
@@ -1381,10 +1394,19 @@ the same tokens and interpolate between them in OKLab, so a WebGL fluid changes
 theme with the page. Tokens, type, colour, grid and motion are documented in
 [docs/design-system.md](docs/design-system.md).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp">
+    <img src="docs/media/home-light.webp" width="88%" alt="The MK.01 home page: the statement “Digital matter, engineered.” set large on the 12-column grid">
+  </picture>
+  <br>
+  <sub>The home page: one statement, one accent, the grid showing through. It paints immediately and is never animated in.</sub>
+</p>
+
 <br>
 
 <div align="center">
 
-<sub>MIT © 2025 · Made with SvelteKit, GLSL, the Web Audio API and a stubborn refusal to `npm install` the interesting parts.</sub>
+<sub>35 diagrams in 17 Mermaid types. Every number in them comes from the source or the production build.<br>MIT © 2025 · Made with SvelteKit, GLSL, the Web Audio API and a stubborn refusal to `npm install` the interesting parts.</sub>
 
 </div>
