@@ -112,6 +112,14 @@ MOTION_OFF = "@media (prefers-reduced-motion: reduce) { * { animation: none !imp
 
 # ── Hero ────────────────────────────────────────────────────────────────────
 
+# patternsFor(0.45, 0x2a): the density and seed SonicOrbit.svelte starts with.
+DEFAULT_SCORE = {
+    "kick": "x . . . x . . . x . . . x . . .",  # E(4,16)
+    "hat": "x . x . x . x x . x . x . x x .",   # E(9,16), rotated 2
+    "bass": ". . x . . x . . x . . x . . x .",  # E(5,16), seeded rotation
+    "bell": ". x . . x . . x . x . . x . . x",  # E(6,16), seeded rotation
+}
+
 W, H = 1280, 440
 CX, CY = 1004, 220
 BAR = 4.0  # seconds per bar: the playhead's revolution
@@ -175,11 +183,12 @@ def hero(theme):
                  f'stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0 {dash}" '
                  f'style="animation-duration:{dur:.1f}s;{rev}"/>')
 
-    # Euclidean rings, as Sonic Orbit's default patterns: E(4,16), E(7,16), E(5,16), E(3,16) rotated by 2.
-    rings = [(4, 0, 190, t["fg"]), (7, 0, 172, t["hues"][1]), (5, 0, 154, t["hues"][2]), (3, 2, 136, t["accent"])]
-    for k, r, radius, color in rings:
+    # Sonic Orbit's default score: patternsFor(0.45, 0x2a) in src/lib/engine/audio/engine.ts.
+    rings = [(DEFAULT_SCORE["kick"], 190, t["fg"]), (DEFAULT_SCORE["hat"], 172, t["hues"][1]),
+             (DEFAULT_SCORE["bass"], 154, t["hues"][2]), (DEFAULT_SCORE["bell"], 136, t["accent"])]
+    for pattern, radius, color in rings:
         o.append(f'<circle cx="{CX}" cy="{CY}" r="{radius}" fill="none" stroke="{t["line"]}"/>')
-        for i, on in enumerate(euclid(k, 16, r)):
+        for i, on in enumerate(c == "x" for c in pattern.split()):
             a = -math.pi / 2 + i / 16 * 2 * math.pi
             x, y = CX + radius * math.cos(a), CY + radius * math.sin(a)
             if on:
@@ -191,7 +200,7 @@ def hero(theme):
              f'stroke-width="1.5" stroke-linecap="round"/><circle cx="{CX}" cy="{CY - 204}" r="3" '
              f'fill="{t["accent"]}"/></g>')
     o.append(f'<circle cx="{CX}" cy="{CY}" r="4" fill="{t["accent"]}"/>')
-    o.append(text(MONO, "E(4,16) · E(7,16) · E(5,16) · E(3,16)", CX, H - 16, 10, t["fg3"], 0.6, "middle"))
+    o.append(text(MONO, "SONIC ORBIT · DEFAULT SCORE · KICK · HAT · BASS · BELL", CX, H - 16, 10, t["fg3"], 0.6, "middle"))
     o.append("</svg>")
     return "\n".join(o)
 
