@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="24" viewBox="0 0 1280 24" role="img" aria-label="Section divider">
+<line x1="0" y1="12" x2="528" y2="12" stroke="#c9c9ce"/>
+<line x1="748" y1="12" x2="1280" y2="12" stroke="#c9c9ce"/>
+<rect x="544" y="8" width="8" height="8" rx="2" fill="#2450e6"/>
+<circle cx="560" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="572" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="584" cy="12" r="1.5" fill="#6e6f76"/>
+<rect x="592" y="8" width="8" height="8" rx="2" fill="#2450e6"/>
+<circle cx="608" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="620" cy="12" r="1.5" fill="#6e6f76"/>
+<rect x="628" y="8" width="8" height="8" rx="2" fill="#2450e6"/>
+<circle cx="644" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="656" cy="12" r="1.5" fill="#6e6f76"/>
+<rect x="664" y="8" width="8" height="8" rx="2" fill="#2450e6"/>
+<circle cx="680" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="692" cy="12" r="1.5" fill="#6e6f76"/>
+<rect x="700" y="8" width="8" height="8" rx="2" fill="#2450e6"/>
+<circle cx="716" cy="12" r="1.5" fill="#6e6f76"/>
+<circle cx="728" cy="12" r="1.5" fill="#6e6f76"/>
+</svg>
