@@ -196,11 +196,11 @@ def hero(theme):
                          f'style="animation-delay:{i / 16 * BAR:.3f}s"/>')
             else:
                 o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.6" fill="{t["fg3"]}" opacity=".5"/>')
-    o.append(f'<g class="head"><line x1="{CX}" y1="{CY}" x2="{CX}" y2="{CY - 204}" stroke="{t["accent"]}" '
-             f'stroke-width="1.5" stroke-linecap="round"/><circle cx="{CX}" cy="{CY - 204}" r="3" '
+    o.append(f'<g class="head"><line x1="{CX}" y1="{CY}" x2="{CX}" y2="{CY - 194}" stroke="{t["accent"]}" '
+             f'stroke-width="1.5" stroke-linecap="round"/><circle cx="{CX}" cy="{CY - 194}" r="3" '
              f'fill="{t["accent"]}"/></g>')
     o.append(f'<circle cx="{CX}" cy="{CY}" r="4" fill="{t["accent"]}"/>')
-    o.append(text(MONO, "SONIC ORBIT · DEFAULT SCORE · KICK · HAT · BASS · BELL", CX, H - 16, 10, t["fg3"], 0.6, "middle"))
+    o.append(text(MONO, "SONIC ORBIT · DEFAULT SCORE · KICK · HAT · BASS · BELL", CX, H - 10, 10, t["fg3"], 0.6, "middle"))
     o.append("</svg>")
     return "\n".join(o)
 
@@ -211,7 +211,7 @@ METRICS = [
     ("3,295", "lines of engine code", "non-blank, tests excluded", "src/lib/engine"),
     ("15", "GLSL shader stages", "written by hand", "fluid 9 · reaction 3 · orbit 2 · gl 1"),
     ("16,384", "instanced particles", "at most, in one draw call", "audio/orbit.ts"),
-    ("0", "runtime dependencies", "nothing from npm ships", "package.json"),
+    ("0", "runtime dependencies", "devDependencies only", "package.json"),
     ("70 KB", "home page JavaScript", "gzip, 36 files", "production build"),
     ("96", "unit tests", "Vitest, 8 files", "npm run test:unit"),
     ("228", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),

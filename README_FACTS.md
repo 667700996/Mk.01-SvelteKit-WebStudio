@@ -117,8 +117,9 @@ server reuse (`playwright.config.ts`).
 the grid overlay; `P` toggles the performance HUD. Shortcuts are ignored while
 typing or with modifiers, and held keys don't repeat (`event.repeat`). Escape
 closes the mobile menu (`SiteHeader.svelte`). Quantum Docs numbers are
-`role="slider"` with arrows, Page Up/Down, Home and End, and Shift for finer
-steps (`QuantumDocs.svelte`).
+`role="slider"` with arrows, Page Up/Down (×10), Home and End. Shift gives
+finer steps only while dragging; the key handler ignores it
+(`QuantumDocs.svelte:110-127`).
 
 **Theme:** Auto / Light / Dark, set from the footer switch or ⌘K, and applied
 before first paint (`docs/design-system.md`, `ThemeSwitch.svelte`).

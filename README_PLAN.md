@@ -61,8 +61,10 @@ axis labels, edge labels) stays with GitHub's theme, which adapts.
 | `violet`   | `#832acd` | `#bb80e7` | `#ffffff` | 6.6 : 1       | GPU work                   |
 | `azure`    | `#0070cf` | `#00aaf2` | `#ffffff` | 5.0 : 1       | platform APIs, I/O         |
 | `danger`   | `#c4271d` | `#ff6b5e` | `#ffffff` | 5.8 : 1       | failure paths              |
-| `soft`     | `#f5f5f6` | `#8b8c93` | `#0b0b0c` | 18.1 : 1      | ordinary steps             |
-| `ink`      | `#141416` | `#6a6b72` | `#f3f3f4` | 16.6 : 1      | storage, outputs           |
+| `soft`     | `#5b5c63` | `#8b8c93` | `#ffffff` | 6.7 : 1       | ordinary steps             |
+| `ink`      | `#2b2c31` | `#8b8c93` | `#f3f3f4` | 12.6 : 1      | storage, outputs           |
+
+After review round 1, `soft` and `ink` moved to mid-tones (`#5b5c63`, `#2b2c31`) with an `#8b8c93` stroke. The old `#f5f5f6` glared on GitHub dark, and `#141416` vanished into `#0d1117` (1.03 : 1). The stroke now outlines both on either background (3.4 : 1 on white, 5.7 : 1 on `#0d1117`).
 
 Lines and arrows use `#8b8c93`, which is 3.4 : 1 on white and 5.7 : 1 on
 `#0d1117` (WCAG 1.4.11 needs 3 : 1). Every diagram of one type opens with the
@@ -84,46 +86,52 @@ same `init`. Charts use the rotated hues as their series palette.
 
 ## 5. Contents and what each chapter carries
 
-| #   | Chapter                 | Diagrams (type)                                                                              | Tables                                     | Images / math                             |
-| --- | ----------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
-| —   | Hero                    | —                                                                                            | metric wall                                | banner, metric SVG, badges                |
-| —   | Demo                    | —                                                                                            | —                                          | animated WebP                             |
-| 01  | At a glance             | mindmap                                                                                      | one line per lab                           | —                                         |
-| 02  | Why                     | —                                                                                            | claim → proof                              | —                                         |
-| 03  | Gallery                 | —                                                                                            | 2-column, light + dark                     | 12 lab images, 16 page images, 3 overlays |
-| 04  | Quick start             | —                                                                                            | —                                          | —                                         |
-| 05  | Installation            | —                                                                                            | requirements                               | —                                         |
-| 06  | Usage                   | journey (test-coverage scores)                                                               | shortcuts                                  | `<kbd>`                                   |
-| 07  | Architecture            | block (layers), architecture (execution contexts), flowchart (build), sequence (first frame) | —                                          | fallbacks for beta types                  |
-| 08  | Engines                 | per engine, below                                                                            | constants                                  | LaTeX per engine                          |
-| 8.1 | Surface                 | state                                                                                        | observers                                  | —                                         |
-| 8.2 | GL toolkit              | class                                                                                        | —                                          | —                                         |
-| 8.3 | Holo Cascade            | flowchart (passes), state (quality ladder)                                                   | grids and formats                          | Navier–Stokes, Poisson, Jacobi            |
-| 8.4 | Flicker Field           | quadrant (presets), flowchart (frame)                                                        | presets                                    | Gray–Scott, stencil matrix                |
-| 8.5 | Sonic Orbit             | flowchart (audio graph), sequence (two clocks), gantt (look-ahead), state (particles)        | rhythms                                    | Euclid closed form, FM                    |
-| 8.6 | Glyph Suite             | sequence (worker protocol)                                                                   | —                                          | stream function                           |
-| 8.7 | Sense Grid              | sequence (convergence), class (CRDT), packet (HLC)                                           | link conditions                            | HLC rules, LWW merge                      |
-| 8.8 | Quantum Docs            | flowchart (pipeline), flowchart (sheet graph), state (cell)                                  | binding powers                             | sheet formulas                            |
-| 09  | Data model and formats  | ER                                                                                           | formats                                    | code samples                              |
-| 10  | Reference               | —                                                                                            | keys, scripts, lab parameters, site config | —                                         |
-| 11  | Performance             | xychart (lab bytes), sankey (JS bytes), gantt (CI steps)                                     | budgets                                    | —                                         |
-| 12  | Quality and correctness | flowchart (test layers), pie (browser tests), requirement (ADR → tests)                      | decision → test                            | —                                         |
-| 13  | Accessibility           | —                                                                                            | contrast, keyboard                         | —                                         |
-| 14  | Design decisions        | —                                                                                            | ADR summary                                | —                                         |
-| 15  | Lineage                 | timeline × 2                                                                                 | —                                          | footnotes                                 |
-| 16  | Codebase                | pie (engine lines)                                                                           | cloc by language and module                | annotated tree                            |
-| 17  | Development             | flowchart (add a lab), flowchart (CI and deploy)                                             | scripts                                    | —                                         |
-| 18  | History                 | timeline (milestones), xychart (commits per month)                                           | —                                          | —                                         |
-| 19  | Roadmap                 | —                                                                                            | task list                                  | —                                         |
-| 20  | FAQ and troubleshooting | —                                                                                            | —                                          | `<details>`                               |
-| 21  | Glossary                | —                                                                                            | terms                                      | —                                         |
-| 22  | The Mk series           | —                                                                                            | three cards                                | —                                         |
-| —   | License, credits        | —                                                                                            | —                                          | footer                                    |
+| #   | Chapter                 | Diagrams (type)                                                                                             | Tables                                     | Images / math                             |
+| --- | ----------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------- |
+| —   | Hero                    | —                                                                                                           | metric wall                                | banner, metric SVG, badges                |
+| —   | Demo                    | —                                                                                                           | —                                          | animated WebP                             |
+| 01  | At a glance             | mindmap                                                                                                     | one line per lab                           | —                                         |
+| 02  | Why                     | —                                                                                                           | claim → proof                              | —                                         |
+| 03  | Gallery                 | —                                                                                                           | 2-column, light + dark                     | 12 lab images, 16 page images, 3 overlays |
+| 04  | Quick start             | —                                                                                                           | —                                          | —                                         |
+| 05  | Installation            | —                                                                                                           | requirements                               | —                                         |
+| 06  | Usage                   | — (journey removed after review round 1: its scores were invented)                                          | shortcuts                                  | `<kbd>`                                   |
+| 07  | Architecture            | block (layers), architecture (execution contexts, two junctions), flowchart (build), sequence (first frame) | —                                          | fallbacks for beta types                  |
+| 08  | Engines                 | per engine, below                                                                                           | constants                                  | LaTeX per engine                          |
+| 8.1 | Surface                 | state                                                                                                       | observers                                  | —                                         |
+| 8.2 | GL toolkit              | class                                                                                                       | —                                          | —                                         |
+| 8.3 | Holo Cascade            | flowchart (passes), state (quality ladder)                                                                  | grids and formats                          | Navier–Stokes, Poisson, Jacobi            |
+| 8.4 | Flicker Field           | quadrant (presets), flowchart (frame)                                                                       | presets                                    | Gray–Scott, stencil matrix                |
+| 8.5 | Sonic Orbit             | flowchart (audio graph), sequence (two clocks), gantt (look-ahead), state (particles)                       | rhythms                                    | Euclid closed form, FM                    |
+| 8.6 | Glyph Suite             | sequence (worker protocol)                                                                                  | —                                          | stream function                           |
+| 8.7 | Sense Grid              | sequence (convergence), class (CRDT), packet (HLC)                                                          | link conditions                            | HLC rules, LWW merge                      |
+| 8.8 | Quantum Docs            | flowchart (pipeline), flowchart (sheet graph), state (cell)                                                 | binding powers                             | sheet formulas                            |
+| 09  | Data model and formats  | ER                                                                                                          | formats                                    | code samples                              |
+| 10  | Reference               | —                                                                                                           | keys, scripts, lab parameters, site config | —                                         |
+| 11  | Performance             | xychart (lab bytes), sankey as committed SVG (JS bytes), gantt (CI steps)                                   | budgets                                    | —                                         |
+| 12  | Quality and correctness | flowchart (test layers), pie (browser tests), requirement (ADR → tests)                                     | decision → test                            | —                                         |
+| 13  | Accessibility           | —                                                                                                           | contrast, keyboard                         | —                                         |
+| 14  | Design decisions        | —                                                                                                           | ADR summary                                | —                                         |
+| 15  | Lineage                 | — (three timelines replaced by a table after round 4; they restated the footnotes)                          | year · work · what the code takes          | footnotes                                 |
+| 16  | Codebase                | — (engine pie removed after round 1: it repeated the 08 table)                                              | cloc by language and module                | annotated tree                            |
+| 17  | Development             | flowchart (add a lab); the deploy flowchart was cut after round 5 (it restated its lead)                    | scripts                                    | —                                         |
+| 18  | History                 | timeline (milestones), xychart (commits per month)                                                          | —                                          | —                                         |
+| 19  | Roadmap                 | —                                                                                                           | task list                                  | —                                         |
+| 20  | FAQ and troubleshooting | —                                                                                                           | —                                          | `<details>`                               |
+| 21  | Glossary                | —                                                                                                           | terms                                      | —                                         |
+| 22  | The Mk series           | —                                                                                                           | three cards                                | —                                         |
+| —   | License, credits        | —                                                                                                           | —                                          | footer                                    |
 
 Types left out, and why: `gitGraph` (the history is one linear branch with
 messages of `-`, so a graph would show nothing), `kanban` (the roadmap is a
 task list, which GitHub renders natively), `radar` (no set of facts shares one
-scale).
+scale), `journey` (its satisfaction scores would be invented, so it was
+removed after review round 1).
+
+Final count: 31 Mermaid blocks in 15 types (flowchart 8, sequence 4, state 4,
+class 2, gantt 2, xychart-beta 2, and one each of timeline, mindmap,
+block-beta, architecture-beta, ER, quadrant, packet-beta, pie and
+requirement), plus the sankey as a committed light/dark SVG pair.
 
 ## 6. The Mk series block (same in all three repos)
 
