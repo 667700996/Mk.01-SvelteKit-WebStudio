@@ -14,7 +14,9 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's browser builds lag new Ubuntu releases, and
+    # ubuntu-latest moving to 26.04 broke `playwright install --with-deps`.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

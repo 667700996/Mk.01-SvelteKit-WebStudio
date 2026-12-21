@@ -22,7 +22,7 @@
 ![Runtime dependencies](https://img.shields.io/badge/runtime_dependencies-0-2450e6)
 <br>
 ![Unit tests](https://img.shields.io/badge/unit_tests-96-15803d?logo=vitest&logoColor=white)
-![Browser tests](https://img.shields.io/badge/browser_tests-228_(desktop_%2B_mobile)-15803d?logo=playwright&logoColor=white)
+![Browser tests](<https://img.shields.io/badge/browser_tests-228_(desktop_%2B_mobile)-15803d?logo=playwright&logoColor=white>)
 ![Accessibility](https://img.shields.io/badge/axe-WCAG_2.2_AA-7b96ff)
 ![License](https://img.shields.io/badge/license-MIT-0b0b0c)
 
@@ -79,7 +79,7 @@ build in a real browser, in your current colour scheme.
 </a>
 
 **01 · Holo Cascade** &nbsp;<sub>`WebGL2` `GLSL ES 3.0` `half-float targets`</sub><br>
-Stam's *Stable Fluids* with vorticity confinement, solved in nine fragment
+Stam's _Stable Fluids_ with vorticity confinement, solved in nine fragment
 programs every frame. It uses a 128-cell velocity grid and a 720-cell dye grid,
 and drops its own resolution when frames run slow.
 
@@ -243,7 +243,7 @@ block-beta
 ### How the pieces connect
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Content["📚 Content · build time"]
     direction TB
     posts["src/posts/*.md"]
@@ -341,18 +341,19 @@ scene that animates from `elapsed` honours the preference without branching.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Sleeping: createSurface()
-  Sleeping --> Scheduled: wake() · resize · theme · pointer
-  Scheduled --> Drawing: requestAnimationFrame
-  Drawing --> Scheduled: frame() returned true
-  Drawing --> Sleeping: frame() returned false<br/>(settled)
-  Scheduled --> Paused: off-screen · tab hidden
-  Drawing --> Paused: off-screen · tab hidden
-  Paused --> Scheduled: visible again
-  Sleeping --> [*]: destroy()
-  Paused --> [*]: destroy()
-
-  note right of Drawing
+  direction LR
+  [*] --> Asleep: createSurface()
+  Asleep --> Running: wake() · resize · theme · pointer
+  state Running {
+    direction LR
+    Scheduled --> Drawing: requestAnimationFrame
+    Drawing --> Scheduled: frame() → true
+  }
+  Running --> Asleep: frame() → false (settled)
+  Running --> Paused: off-screen · tab hidden
+  Paused --> Running: visible again
+  Running --> [*]: destroy() releases every observer
+  note right of Paused
     dt clamped to 1/20 s
     elapsed frozen under reduced motion
     fps sampled twice a second
@@ -411,7 +412,7 @@ classDiagram
 
 ### Fluid: Holo Cascade
 
-Jos Stam's *Stable Fluids* (1999) solves the incompressible Navier–Stokes
+Jos Stam's _Stable Fluids_ (1999) solves the incompressible Navier–Stokes
 equations, with vorticity confinement (Fedkiw, Stam & Jensen, 2001) putting
 back the small eddies that numerical diffusion removes:
 
@@ -494,6 +495,11 @@ Both axes are normalised to the ranges the lab's map draws (F ∈ [0.01, 0.10],
 k ∈ [0.045, 0.070]):
 
 ```mermaid
+---
+config:
+  themeVariables:
+    quadrantPointFill: "#2450e6"
+---
 quadrantChart
   title Pearson's map, as the lab draws it
   x-axis Low kill rate k --> High kill rate k
@@ -522,6 +528,7 @@ flowchart LR
   classDef io fill:#18181b,stroke:#52525b,color:#f3f3f4
   class s1,s2,shade,ramp g
   class seed,brush,out io
+  style sim fill:none,stroke:#71717a,stroke-dasharray:4 4
 ```
 
 > [!TIP]
@@ -566,10 +573,11 @@ flowchart LR
   class kick,hat,bass,bell,pad v
   class rev,comp,master,fft fx
   class out,gpu,bus,send io
+  style Voices fill:none,stroke:#71717a,stroke-dasharray:4 4
 ```
 
 **Two clocks.** JavaScript timers drift and stall, but the audio clock doesn't.
-Following Chris Wilson's *A Tale of Two Clocks*, a 25 ms interval schedules every
+Following Chris Wilson's _A Tale of Two Clocks_, a 25 ms interval schedules every
 step that falls inside the next 120 ms, at sample-accurate times. The UI hears
 about a step only once `currentTime` has reached it, so what you see matches
 what you hear.
@@ -621,9 +629,9 @@ gantt
 ```
 
 **Rhythm as arithmetic.** Each voice's pattern is a Euclidean rhythm computed
-in closed form, *onset(i) ⇔ ((i + r)·k mod n) < k*. That spreads *k* hits as
-evenly as possible over *n* steps, gives the same necklaces as Bjorklund's
-algorithm, and is verified for every *k ≤ n ≤ 32*.
+in closed form, _onset(i) ⇔ ((i + r)·k mod n) < k_. That spreads _k_ hits as
+evenly as possible over _n_ steps, gives the same necklaces as Bjorklund's
+algorithm, and is verified for every _k ≤ n ≤ 32_.
 
 <table>
 <tr><th align="left">Pattern</th><th align="left">16 steps</th><th align="left">Heard as</th></tr>
@@ -636,7 +644,7 @@ algorithm, and is verified for every *k ≤ n ≤ 32*.
 **Orbits.** Each particle stores only four random numbers (shell, phase, band
 and jitter). Its position is a closed-form function of time and the spectrum.
 The instance count adapts to the device. Because the seeds are i.i.d., the
-first *n* instances are always a uniform subsample:
+first _n_ instances are always a uniform subsample:
 
 ```mermaid
 stateDiagram-v2
@@ -804,23 +812,20 @@ algorithm (1972) and reported with their path.
 
 ```mermaid
 flowchart LR
-  src["lcp = handshake + download + parse * 0.4"] --> tok["Tokenizer<br/>spans on every token"]
-  tok --> pratt["Pratt parser<br/>binding powers · ^ and ?: right-assoc"]
-  pratt --> ast[("AST")]
-  ast --> refs["references()"]
-  refs --> dag["Dependency graph<br/>+ reverse index"]
-  dag --> scc{"Tarjan SCC<br/>a cycle?"}
-  scc -- yes --> cyc["cycle error with path<br/>downstream cells: upstream error"]
-  scc -- no --> kahn["Kahn order of the<br/>affected subgraph only"]
-  kahn --> eval["evaluate each once"]
-  eval --> prose["prose updates · outputs flash"]
+  src["lcp = handshake<br/>+ download<br/>+ parse * 0.4"] --> parse["Tokenize → Pratt parse<br/>spans on every node<br/>^ and ?: right-assoc"]
+  parse --> dag["Dependency graph<br/>+ reverse index"]
+  dag --> scc{"Tarjan SCC"}
+  scc -- "cycle" --> cyc["cycle error, with path<br/>readers get 'upstream'"]
+  scc -- "acyclic" --> kahn["Kahn order<br/>affected subgraph only"]
+  kahn --> eval["evaluate<br/>each cell once"]
+  eval --> prose["prose updates<br/>outputs flash"]
 
   classDef p fill:#2450e6,stroke:#7b96ff,color:#ffffff
   classDef e fill:#b91c1c,stroke:#f87171,color:#ffffff
   classDef io fill:#18181b,stroke:#52525b,color:#f3f3f4
-  class tok,pratt,refs,dag,scc,kahn,eval p
+  class parse,dag,scc,kahn,eval p
   class cyc e
-  class src,ast,prose io
+  class src,prose io
 ```
 
 Below is the document's actual sheet: 13 cells, five of which are inputs you
@@ -863,18 +868,17 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
-  direction LR
   [*] --> Parsing: set(name, source)
   Parsing --> Linked: AST + references
-  Parsing --> Failed: FormulaError(span)
   Linked --> Evaluating: in Kahn order
-  Linked --> Failed: Tarjan SCC · missing name
   Evaluating --> Value: number or text
-  Evaluating --> Failed: bad operand · broken input
   Value --> Evaluating: an input changed
+  Parsing --> Failed: FormulaError(span)
+  Linked --> Failed: Tarjan SCC · missing name
+  Evaluating --> Failed: bad operand · broken input
   Failed --> Linked: healed
   state Failed {
-    direction TB
+    direction LR
     syntax
     reference
     cycle
@@ -895,6 +899,15 @@ the home page, if its JavaScript exceeds 200 KB uncompressed, or if LCP or CLS
 leave their budgets.
 
 ```mermaid
+---
+config:
+  xyChart:
+    width: 760
+    height: 360
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#2450e6"
+---
 xychart-beta
   title "JavaScript a lab page loads beyond the home page (KB, gzip)"
   x-axis ["Holo Cascade", "Flicker Field", "Sonic Orbit", "Glyph Suite", "Sense Grid", "Quantum Docs"]
@@ -910,6 +923,21 @@ Engine code by module, in non-blank lines excluding tests, as the colophon
 counts it:
 
 ```mermaid
+---
+config:
+  themeVariables:
+    pie1: "#2450e6"
+    pie2: "#0e7490"
+    pie3: "#c2410c"
+    pie4: "#6d28d9"
+    pie5: "#15803d"
+    pie6: "#b91c1c"
+    pie7: "#a16207"
+    pie8: "#52525b"
+    pieSectionTextColor: "#ffffff"
+    pieStrokeColor: "#ffffff"
+    pieOuterStrokeColor: "#71717a"
+---
 pie showData
   title Engine source lines by module · 3,295 total
   "audio" : 592
@@ -923,6 +951,12 @@ pie showData
 ```
 
 ```mermaid
+---
+config:
+  sankey:
+    linkColor: source
+    nodeAlignment: left
+---
 sankey-beta
 Engines,GPU simulation,1059
 GPU simulation,fluid,464
@@ -937,17 +971,17 @@ Engines,core,237
 
 **Budgets the code keeps:**
 
-| Technique | Where | What it saves |
-| --- | --- | --- |
-| Sleep when off-screen, hidden or settled | `surface.ts` | Every idle canvas costs zero frames |
-| Coarse velocity grid, fine dye grid | `fluid/scene.ts` | Sharp pictures at a fraction of the solver cost |
-| Warm-started Jacobi | `fluid/scene.ts` | Fewer iterations for the same divergence |
-| Dynamic resolution, one-way | `fluid/scene.ts` | Holds frame rate on weak GPUs without oscillating |
-| Slow-start instancing | `audio/orbit.ts` | A weak GPU never opens on its heaviest frame |
-| Bounded bursts under reduced motion | `reaction/scene.ts` | Patterns still develop, then hold still |
-| OffscreenCanvas worker | `glyph/` | A main thread free of long tasks |
-| One `import()` per lab | `labs/registry.ts` | You download one engine, not six |
-| Static `search.json`, fetched on first ⌘K | `routes/search.json` | Search costs nothing until you use it |
+| Technique                                 | Where                | What it saves                                     |
+| ----------------------------------------- | -------------------- | ------------------------------------------------- |
+| Sleep when off-screen, hidden or settled  | `surface.ts`         | Every idle canvas costs zero frames               |
+| Coarse velocity grid, fine dye grid       | `fluid/scene.ts`     | Sharp pictures at a fraction of the solver cost   |
+| Warm-started Jacobi                       | `fluid/scene.ts`     | Fewer iterations for the same divergence          |
+| Dynamic resolution, one-way               | `fluid/scene.ts`     | Holds frame rate on weak GPUs without oscillating |
+| Slow-start instancing                     | `audio/orbit.ts`     | A weak GPU never opens on its heaviest frame      |
+| Bounded bursts under reduced motion       | `reaction/scene.ts`  | Patterns still develop, then hold still           |
+| OffscreenCanvas worker                    | `glyph/`             | A main thread free of long tasks                  |
+| One `import()` per lab                    | `labs/registry.ts`   | You download one engine, not six                  |
+| Static `search.json`, fetched on first ⌘K | `routes/search.json` | Search costs nothing until you use it             |
 
 <br>
 
@@ -958,26 +992,20 @@ checked the way a visitor meets them: against the production build, on Desktop
 Chrome and an emulated Pixel 7, in both themes.
 
 ```mermaid
-flowchart LR
-  subgraph E2E["🎭 Playwright · 228 runs"]
-    labs["labs.test.ts<br/>stir the fluid, compare frames<br/>partition → heal → converge<br/>edit a formula into a cycle and back"]
-    a11y["a11y.test.ts<br/>axe · WCAG 2.2 AA<br/>every route × light/dark"]
-    perf["performance.test.ts<br/>no engine on home<br/>JS < 200 KB · LCP < 2.5 s · CLS < 0.1"]
-    rest["smoke · seo · interactions · contact"]
+flowchart TB
+  subgraph Static["① Static · every push · seconds"]
+    direction LR
+    check["svelte-check<br/>0 errors · 0 warnings"] ~~~ lint["ESLint + Prettier"] ~~~ build["prerender crawl<br/>a broken link fails the build"]
   end
-  subgraph Unit["⚡ Vitest · 96 tests"]
-    crdt["CRDT<br/>25 seeds × 8 shuffles<br/>with duplicates"]
-    calc["Calc<br/>precedence by printing<br/>cycles · healing"]
-    theory["Theory<br/>Euclid evenness<br/>for every k ≤ n ≤ 32"]
-    hil["Hilbert<br/>adjacency on every cell"]
-    misc["colour · random · gl logs · search"]
+  subgraph Unit["② Vitest · beside the source · 96 tests"]
+    direction LR
+    crdt["CRDT<br/>25 seeds × 8 shuffles<br/>with duplicates"] ~~~ calc["Calc<br/>precedence by printing<br/>cycles · healing"] ~~~ theory["Theory<br/>Euclid evenness<br/>every k ≤ n ≤ 32"] ~~~ hil["Hilbert<br/>adjacency<br/>on every cell"] ~~~ misc["colour · random<br/>gl logs · search"]
   end
-  subgraph Static["🔍 Static · every push"]
-    check["svelte-check<br/>0 errors · 0 warnings"]
-    lint["ESLint + Prettier"]
-    build["prerender crawl<br/>a broken link fails the build"]
+  subgraph E2E["③ Playwright · production build · Desktop Chrome + Pixel 7 · 228 runs"]
+    direction LR
+    labs["labs<br/>stir → frames differ<br/>partition → heal → converge<br/>formula → cycle → back"] ~~~ a11y["a11y<br/>axe · WCAG 2.2 AA<br/>every route × 2 themes"] ~~~ perf["performance<br/>no engine on home<br/>JS < 200 KB<br/>LCP < 2.5 s · CLS < 0.1"] ~~~ rest["smoke · seo<br/>interactions<br/>contact"]
   end
-  Static --> Unit --> E2E
+  Static ~~~ Unit ~~~ E2E
 
   classDef s fill:#3f3f46,stroke:#a1a1aa,color:#ffffff
   classDef u fill:#15803d,stroke:#4ade80,color:#ffffff
@@ -1083,16 +1111,16 @@ requirementDiagram
 journey
   title A keyboard-first visit
   section Arrive
-    Home page paints, LCP never animated: 5: Visitor
-    Theme applied before first paint: 5: Visitor
+    LCP paints at once: 5: Visitor
+    Theme before paint: 5: Visitor
   section Explore
-    Press ⌘K or / to search everything: 5: Visitor
-    Press G to overlay the live 12-column grid: 4: Visitor
-    Press P for this visit's Web Vitals: 4: Visitor
+    ⌘K or / searches: 5: Visitor
+    G shows the grid: 4: Visitor
+    P shows Web Vitals: 4: Visitor
   section Play
-    Tab into a lab, every control is a native input: 5: Visitor
-    Arrow keys scrub numbers in Quantum Docs: 5: Visitor
-    Reduced motion gives still, settled frames: 5: Visitor
+    Native controls: 5: Visitor
+    Arrows scrub numbers: 5: Visitor
+    Still if asked: 5: Visitor
 ```
 
 - **Screen readers.** Canvases are `aria-hidden`, each with a written
@@ -1221,26 +1249,26 @@ npx playwright install chromium     # once, before the first browser test run
 npm test                            # unit first, then the browser suite
 ```
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Production build. A broken internal link fails it. |
-| `npm run preview` | Serves the production build |
-| `npm run check` | Type-checks TypeScript and Svelte |
-| `npm run lint` | Prettier (everything but `.svelte`) and ESLint |
-| `npm run format` | Applies Prettier |
+| Script              | What it does                                                  |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run dev`       | Development server                                            |
+| `npm run build`     | Production build. A broken internal link fails it.            |
+| `npm run preview`   | Serves the production build                                   |
+| `npm run check`     | Type-checks TypeScript and Svelte                             |
+| `npm run lint`      | Prettier (everything but `.svelte`) and ESLint                |
+| `npm run format`    | Applies Prettier                                              |
 | `npm run test:unit` | Vitest: engines and utilities, property-based where it counts |
-| `npm run test:e2e` | Playwright against the production build, desktop and mobile |
-| `npm test` | Both, unit first |
+| `npm run test:e2e`  | Playwright against the production build, desktop and mobile   |
+| `npm test`          | Both, unit first                                              |
 
 ### Keyboard
 
-| Key | Action |
-| --- | --- |
-| <kbd>⌘</kbd> <kbd>K</kbd> / <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> | Search and commands |
-| <kbd>G</kbd> | Overlay the live 12-column grid with its measured values |
-| <kbd>P</kbd> | This visit's Web Vitals: FPS, LCP, CLS and more |
-| <kbd>←</kbd> <kbd>→</kbd> / <kbd>Shift</kbd> | Scrub a Quantum Docs number (Shift for finer steps) |
+| Key                                                                      | Action                                                   |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| <kbd>⌘</kbd> <kbd>K</kbd> / <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd> | Search and commands                                      |
+| <kbd>G</kbd>                                                             | Overlay the live 12-column grid with its measured values |
+| <kbd>P</kbd>                                                             | This visit's Web Vitals: FPS, LCP, CLS and more          |
+| <kbd>←</kbd> <kbd>→</kbd> / <kbd>Shift</kbd>                             | Scrub a Quantum Docs number (Shift for finer steps)      |
 
 ### Where things live
 
