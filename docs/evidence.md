@@ -6,7 +6,7 @@ published work. The repository figures were recomputed from that evidence
 on the date the README's note gives; the others are defined on the page,
 taken from a published source or the GitHub API, or read off a screenshot.
 
-363 claims: 246 recomputed from the repository, 39 defined on the page, 35 published source, 27 measured (see the methods), 9 read from the GitHub API, 5 version in a name, 2 read off the screenshot.
+381 claims: 256 recomputed from the repository, 40 defined on the page, 33 published source, 28 measured (see the methods), 10 read from the GitHub API, 8 read off the screenshot, 6 version in a name.
 
 Each entry quotes the README text that holds the figure, then gives its
 README line and claim id, the kind of evidence, and where to check it. Line
@@ -14,9 +14,10 @@ numbers refer to the README in the same commit as this page.
 
 ## How the measured figures were taken
 
-- **Machine.** macOS on an Apple M4, Node 22.18.0, npm 11.6.0. Two figures
-  depend on it: the browser-suite run and Quantum Docs' recompute time in its
-  screenshot.
+- **Machine.** macOS on an Apple M4, Node 22.18.0, npm 11.6.0. The figures
+  that depend on it are the browser-suite run, the frame rates and step rates
+  in the gallery's readouts, the demo recording, and Quantum Docs' recompute
+  time in its screenshot.
 - **Bytes.** `npm run build`, then `npm run preview`. Playwright opens `/`
   and each lab page and records every `.js` request; each file is gzipped at
   level 9. A file a lab requests and the home page doesn't counts as
@@ -45,680 +46,714 @@ numbers refer to the README in the same commit as this page.
 
 ## Top of the page
 
-- SvelteKit 2 · Svelte 5 runes  
+- SvelteKit 2 · Svelte 5 runes · WebGL2 · Web Audio · Web Workers · CRDT · Pratt parser  
   <sub>line 16 · C001 · version in a name: `package.json` @sveltejs/kit ^2, svelte ^5</sub>
-- badge: Node 22.18+  
+- Node 22.18+  
   <sub>line 19 · C002 · defined on the page: the Node floor for type stripping, see 04 (no engines field in `package.json`)</sub>
-- badge: Svelte 5 runes  
+- Svelte 5 runes  
   <sub>line 20 · C003 · version in a name: `package.json` svelte ^5</sub>
 - Eight figures: 3,295 lines of engine source, comments included; 15 GLSL shaders; up to…  
   <sub>line 43 · C004 · measured (see the methods): colophon count, orbit.ts count, `package.json`, `node docs/tools/measure-bundle.mjs`, `npx vitest run`, `npx playwright test --list`, `tests/routes.ts`</sub>
-- 04 · Quick start runs it locally.  
-  <sub>line 66 · C023 · defined on the page: chapter link</sub>
+- 04 · Quick start runs it locally. MK.01 is the first of  
+  <sub>line 70 · C023 · defined on the page: chapter link</sub>
 - cited work; the last check was on 2026-12-22.  
-  <sub>line 72 · C005 · defined on the page: the date every figure on the page was last recomputed</sub>
-- KB means 1,000 bytes; KiB (1,024 bytes) appears only where  
-  <sub>line 74 · C024 · defined on the page: unit definitions</sub>
+  <sub>line 76 · C005 · defined on the page: the date every figure on the page was last recomputed</sub>
+- where to check it. KB means 1,000 bytes; KiB (1,024 bytes) appears only where  
+  <sub>line 78 · C024 · defined on the page: unit definitions</sub>
 
 ## Demo
 
-- A 22-second walk  
-  <sub>line 79 · C006 · recomputed from the repository: `docs/media/demo.webp` frame durations</sub>
-- Screen recording, 22 s, plays once  
-  <sub>line 82 · C007 · recomputed from the repository: `docs/media/demo.webp` frame durations and loop count 1</sub>
-- 960 × 600, 262 frames, 2.3 MB  
-  <sub>line 92 · C008 · recomputed from the repository: `docs/media/demo.webp` header and size</sub>
+- A 22-second walk through the production build: the ⌘K palette opens four of the labs…  
+  <sub>line 83 · C006 · recomputed from the repository: `docs/media/demo.webp` frame durations</sub>
+- Screen recording, 22 s, plays once: collapse to hide it  
+  <sub>line 86 · C007 · recomputed from the repository: `docs/media/demo.webp` frame durations and loop count 1</sub>
+- Recorded with the DevTools screencast from npm run preview on an Apple M4 (Chrome for…  
+  <sub>line 96 · C008 · recomputed from the repository: `docs/media/demo.webp` header and size</sub>
 
 ## 01 · At a glance
 
-- SvelteKit 2, mostly prerendered  
-  <sub>line 169 · C009 · version in a name: `package.json` @sveltejs/kit ^2</sub>
-- mostly prerendered; Svelte 5 runes;  
-  <sub>line 169 · C010 · version in a name: `package.json` svelte ^5</sub>
-- GPU · 9 fragment shaders  
-  <sub>line 178 · C011 · recomputed from the repository: fluid/scene.ts: one `out vec4` per fragment program</sub>
-- GPU · 3 fragment shaders  
-  <sub>line 179 · C012 · recomputed from the repository: reaction/scene.ts</sub>
-- steers up to 16,384 instanced particles audio clock + GPU · 1 program, 2 shaders  
-  <sub>line 180 · C013 · recomputed from the repository: orbit.ts count default; one createProgram call</sub>
-- A wordmark of 9,000 particles  
-  <sub>line 181 · C014 · recomputed from the repository: glyph/host.ts</sub>
+- Pages · SvelteKit 2, mostly prerendered; Svelte 5 runes; View Transitions; ⌘K command… (figure: 2)  
+  <sub>line 173 · C009 · version in a name: `package.json` @sveltejs/kit ^2</sub>
+- Pages · SvelteKit 2, mostly prerendered; Svelte 5 runes; View Transitions; ⌘K command… (figure: 5)  
+  <sub>line 173 · C010 · version in a name: `package.json` svelte ^5</sub>
+- Holo Cascade `fluid/` · An incompressible fluid you stir with the pointer GPU · 9…  
+  <sub>line 182 · C011 · recomputed from the repository: fluid/scene.ts: one `out vec4` per fragment program</sub>
+- Flicker Field `reaction/` · Gray–Scott reaction–diffusion growing out of the wordmark…  
+  <sub>line 183 · C012 · recomputed from the repository: reaction/scene.ts</sub>
+- Sonic Orbit `audio/` · A generative score whose spectrum steers up to 16,384 instanced…  
+  <sub>line 184 · C013 · recomputed from the repository: orbit.ts count default; one createProgram call</sub>
+- Glyph Suite `glyph/` · A wordmark of 9,000 particles, simulated and drawn in a Web…  
+  <sub>line 185 · C014 · recomputed from the repository: glyph/host.ts</sub>
 
 ## 02 · Why
 
-- ADR 0001, puts the stance  
-  <sub>line 192 · C015 · defined on the page: `docs/adr/0001-no-runtime-dependencies.md`</sub>
-- has only `devDependencies` (20 packages)  
-  <sub>line 198 · C016 · recomputed from the repository: `package.json`</sub>
-- 25 seeds × 8 delivery orders × 60 deltas  
-  <sub>line 202 · C017 · recomputed from the repository: crdt.test.ts</sub>
-- (WCAG 2.2 AA)  
-  <sub>line 203 · C018 · version in a name: `tests/a11y.test.ts` tag wcag22aa</sub>
+- ADR 0001, puts the stance in one  
+  <sub>line 196 · C015 · defined on the page: `docs/adr/0001-no-runtime-dependencies.md`</sub>
+- No npm runtime dependencies; only the Svelte and SvelteKit runtimes and the self-hosted…  
+  <sub>line 202 · C016 · recomputed from the repository: `package.json`</sub>
+- Replicas converge under loss, duplication and reordering · `crdt.test.ts`: 25 seeds × 8…  
+  <sub>line 206 · C017 · recomputed from the repository: crdt.test.ts</sub>
+- No tested route has a serious axe violation (WCAG 2.2 AA) · `a11y.test.ts`, see 13 ·…  
+  <sub>line 207 · C018 · version in a name: `tests/a11y.test.ts` tag wcag22aa</sub>
 
 ## 03 · Gallery
 
+- The corner readouts say Field / Dye and 60 FPS · 34 passes.  
+  <sub>line 221 · C349 · read off the screenshot: `docs/media/holo-cascade-`\*.webp corner readouts</sub>
+- The readouts say Gray–Scott / Mitosis and 60 FPS · 0.8K steps/s.  
+  <sub>line 228 · C350 · read off the screenshot: `docs/media/flicker-field-`\*.webp corner readouts</sub>
+- Flicker Field RG32F ping-pong · 9-point Laplacian · torus  
+  <sub>line 230 · C356 · recomputed from the repository: reaction/scene.ts RG32F target; the 9-point stencil in its shader</sub>
+- The readouts say Bar 4 · step 09 and 60 FPS.  
+  <sub>line 237 · C351 · read off the screenshot: `docs/media/sonic-orbit-`\*.webp corner readouts</sub>
+- The readouts say Render thread / Web Worker and 60 FPS.  
+  <sub>line 244 · C352 · read off the screenshot: `docs/media/glyph-suite-`\*.webp corner readouts</sub>
+- Sense Grid: replica A and replica B, two grids of 20 × 14 cells with identical colours…  
+  <sub>line 253 · C353 · recomputed from the repository: SenseGrid.svelte COLS and ROWS; the digest and the 0 in flight are read off `docs/media/sense-grid-`\*.webp</sub>
 - which reports 7 cells recomputed in 0.10 ms  
-  <sub>line 256 · C180 · read off the screenshot: `docs/media/quantum-docs-`\*.webp</sub>
+  <sub>line 260 · C180 · read off the screenshot: `docs/media/quantum-docs-`\*.webp</sub>
 - the 13-cell formula source  
-  <sub>line 256 · C182 · recomputed from the repository: QuantumDocs sheet</sub>
-- reading time counted at 220 words a minute  
-  <sub>line 306 · C184 · recomputed from the repository: `src/lib/server/content.ts`</sub>
+  <sub>line 260 · C182 · recomputed from the repository: QuantumDocs sheet</sub>
+- The home page: the statement 'Digital matter, engineered.' set large on the 12-column…  
+  <sub>line 269 · C354 · read off the screenshot: `docs/media/home-`\*.webp; tokens.css --columns</sub>
+- Sample article reading time counted at 220 words a minute  
+  <sub>line 310 · C184 · recomputed from the repository: `src/lib/server/content.ts`</sub>
+- a caption reading 12 col, 24px gutter, 51px margin, press G to hide.  
+  <sub>line 349 · C355 · read off the screenshot: `docs/media/grid-overlay-`\*.webp caption</sub>
+- Captured from npm run preview with the system colour scheme emulated: desktop at 1,280 ×…  
+  <sub>line 407 · C357 · defined on the page: capture settings (viewport and device pixel ratio); the stored widths are the files' own (`docs/media/`\*-light.webp)</sub>
 
 ## 04 · Quick start
 
-- Use Node 22.18 or later  
-  <sub>line 414 · C019 · defined on the page: Node 22.18 strips types by default (Node release notes); `svelte.config.ts` is TypeScript</sub>
+- Use Node 22.18 or later (`node --version`). The configuration file is  
+  <sub>line 418 · C019 · defined on the page: Node 22.18 strips types by default (Node release notes); `svelte.config.ts` is TypeScript</sub>
 - types without a flag from 22.18 on.  
-  <sub>line 416 · C020 · published source: Node.js 22.18.0 release notes: type stripping enabled by default</sub>
+  <sub>line 420 · C020 · published source: Node.js 22.18.0 release notes: type stripping enabled by default</sub>
 
 ## 05 · Installation
 
-- 22.18 or later (CI uses Node 22)  
-  <sub>line 436 · C021 · recomputed from the repository: .github/workflows/ci.yml node-version</sub>
-- see the note in 04 · Quick start  
-  <sub>line 436 · C022 · defined on the page: chapter link</sub>
-- \# builds, serves on :4173, runs desktop + Pixel 7  
-  <sub>line 452 · C025 · recomputed from the repository: `playwright.config.ts` webServer port and the Pixel 7 project</sub>
+- Node.js · 22.18 or later (CI uses Node 22); see the note in 04 · Quick start (figure: 22.18 22)  
+  <sub>line 440 · C021 · recomputed from the repository: .github/workflows/ci.yml node-version</sub>
+- Node.js · 22.18 or later (CI uses Node 22); see the note in 04 · Quick start (figure: a chapter number)  
+  <sub>line 440 · C022 · defined on the page: chapter link</sub>
+- npm run test:e2e # builds, serves on :4173, runs desktop + Pixel 7  
+  <sub>line 456 · C025 · recomputed from the repository: `playwright.config.ts` webServer port and the Pixel 7 project</sub>
 
 ## 06 · Usage
 
-- Overlay the column grid (12 columns, 4 on a phone)  
-  <sub>line 477 · C026 · recomputed from the repository: tokens.css --columns; GridOverlay.svelte below 48 rem</sub>
-- (PgUp and PgDn ×10, Home and End to its limits)  
-  <sub>line 480 · C027 · recomputed from the repository: QuantumDocs.svelte key handler</sub>
+- G · Overlay the column grid (12 columns, 4 on a phone) with its gutter and margin  
+  <sub>line 481 · C026 · recomputed from the repository: tokens.css --columns; GridOverlay.svelte below 48 rem</sub>
+- ← → ↑ ↓ PgUp PgDn Home End · Step a focused Quantum Docs number (PgUp and PgDn ×10, Home…  
+  <sub>line 484 · C027 · recomputed from the repository: QuantumDocs.svelte key handler</sub>
 
 ## 07 · Architecture
 
 - placeholder sized like the default stage (16 / 10, or 4 / 3.4 on a phone).  
-  <sub>line 625 · C334 · recomputed from the repository: labs/[slug]/+page.svelte .placeholder-stage; Instrument.svelte defaults</sub>
-- arrives; Sonic Orbit on a desktop (16 / 11), Sense Grid on a phone (4 / 5)  
-  <sub>line 627 · C335 · recomputed from the repository: SonicOrbit.svelte aspect; SenseGrid.svelte aspectMobile</sub>
-- imports the lab chunk, 4.5 KB gzip of its own for Holo Cascade  
-  <sub>line 635 · C029 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: Holo Cascade's own chunk</sub>
-- G-)C: import() its own chunk, 4.5 KB gzip  
-  <sub>line 645 · C028 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: Holo Cascade's own chunk</sub>
+  <sub>line 631 · C338 · recomputed from the repository: labs/[slug]/+page.svelte .placeholder-stage; Instrument.svelte defaults</sub>
+- arrives; Sonic Orbit on a desktop (16 / 11), Sense Grid on a phone (4 / 5) and Quantum…  
+  <sub>line 633 · C339 · recomputed from the repository: SonicOrbit.svelte aspect; SenseGrid.svelte aspectMobile</sub>
+- accDescr: The prerendered page paints first and shows a placeholder of the same aspect…  
+  <sub>line 641 · C029 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: Holo Cascade's own chunk</sub>
+- import() its own chunk, 4.5 KB gzip  
+  <sub>line 651 · C028 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: Holo Cascade's own chunk</sub>
 
 ## 08 · Engines
 
-- core surface, colour, random 237 0 10  
-  <sub>line 671 · C030 · recomputed from the repository: colophon method over the top-level surface.ts, color.ts and random.ts (its 'core' group); Vitest per file</sub>
-- gl shared by the GPU labs 312 1 2  
-  <sub>line 672 · C031 · recomputed from the repository: colophon method over `src/lib/engine/gl`; Vitest per file</sub>
-- fluid Holo Cascade 464 9 —  
-  <sub>line 673 · C032 · recomputed from the repository: colophon method over `src/lib/engine/fluid`; Vitest per file</sub>
-- reaction Flicker Field 283 3 —  
-  <sub>line 674 · C033 · recomputed from the repository: colophon method over `src/lib/engine/reaction`; Vitest per file</sub>
-- audio Sonic Orbit 592 2 13  
-  <sub>line 675 · C034 · recomputed from the repository: colophon method over `src/lib/engine/audio`; Vitest per file</sub>
-- glyph Glyph Suite 556 0 5  
-  <sub>line 676 · C035 · recomputed from the repository: colophon method over `src/lib/engine/glyph`; Vitest per file</sub>
-- crdt Sense Grid 263 0 34  
-  <sub>line 677 · C036 · recomputed from the repository: colophon method over `src/lib/engine/crdt`; Vitest per file</sub>
-- calc Quantum Docs 588 0 28  
-  <sub>line 678 · C037 · recomputed from the repository: colophon method over `src/lib/engine/calc`; Vitest per file</sub>
-- `color.ts` has 6 and `random.ts` 4; the 4 search tests  
-  <sub>line 680 · C038 · recomputed from the repository: Vitest per file</sub>
-- cloc's code-only figure is 2,908  
-  <sub>line 680 · C039 · recomputed from the repository: cloc over `src/lib/engine` without tests</sub>
+- core surface, colour, random · 237 · 0 · 10  
+  <sub>line 677 · C030 · recomputed from the repository: colophon method over the top-level surface.ts, color.ts and random.ts (its 'core' group); Vitest per file</sub>
+- gl shared by the GPU labs · 312 · 1 · 2  
+  <sub>line 678 · C031 · recomputed from the repository: colophon method over `src/lib/engine/gl`; Vitest per file</sub>
+- fluid Holo Cascade · 464 · 9 · —  
+  <sub>line 679 · C032 · recomputed from the repository: colophon method over `src/lib/engine/fluid`; Vitest per file</sub>
+- reaction Flicker Field · 283 · 3 · —  
+  <sub>line 680 · C033 · recomputed from the repository: colophon method over `src/lib/engine/reaction`; Vitest per file</sub>
+- audio Sonic Orbit · 592 · 2 · 13  
+  <sub>line 681 · C034 · recomputed from the repository: colophon method over `src/lib/engine/audio`; Vitest per file</sub>
+- glyph Glyph Suite · 556 · 0 · 5  
+  <sub>line 682 · C035 · recomputed from the repository: colophon method over `src/lib/engine/glyph`; Vitest per file</sub>
+- crdt Sense Grid · 263 · 0 · 34  
+  <sub>line 683 · C036 · recomputed from the repository: colophon method over `src/lib/engine/crdt`; Vitest per file</sub>
+- calc Quantum Docs · 588 · 0 · 28  
+  <sub>line 684 · C037 · recomputed from the repository: colophon method over `src/lib/engine/calc`; Vitest per file</sub>
+- ¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's… (figure: 6 4 4)  
+  <sub>line 686 · C038 · recomputed from the repository: Vitest per file</sub>
+- ¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's… (figure: 2,908)  
+  <sub>line 686 · C039 · recomputed from the repository: cloc over `src/lib/engine` without tests</sub>
 
 ## 8.1 · Surface
 
 - the worker runs its own loop with $`\Delta t`$ clamped to 1/30 s.  
-  <sub>line 691 · C040 · recomputed from the repository: glyph.worker.ts</sub>
-- the formula at this line  
-  <sub>line 701 · C041 · recomputed from the repository: surface.ts MAX_DT and first frame</sub>
+  <sub>line 697 · C040 · recomputed from the repository: glyph.worker.ts</sub>
+- clamped, the first frame after every wake counts as 1/60 s, and animated time  
+  <sub>line 701 · C358 · recomputed from the repository: surface.ts: dt = 1 / 60 on the first frame</sub>
+- $`\Delta t_0 = \tfrac{1}{60}\,\mathrm{s}`$ …  
+  <sub>line 707 · C041 · recomputed from the repository: surface.ts MAX_DT and first frame</sub>
 - `min(devicePixelRatio, maxDpr ?? 2) × scale`, and the frame rate is sampled every 500 ms.  
-  <sub>line 708 · C042 · recomputed from the repository: surface.ts</sub>
+  <sub>line 714 · C042 · recomputed from the repository: surface.ts</sub>
 
 ## 8.2 · GL toolkit
 
 - \+texel: [1/w, 1/h]  
-  <sub>line 782 · C043 · recomputed from the repository: gl/index.ts texel</sub>
+  <sub>line 789 · C043 · recomputed from the repository: gl/index.ts texel</sub>
 
 ## 8.3 · Holo Cascade
 
-- the formula at this line  
-  <sub>line 839 · C044 · defined on the page: incompressibility, the PROJECT pass</sub>
-- the formula at this line  
-  <sub>line 850 · C045 · recomputed from the repository: fluid/scene.ts uValue and JACOBI</sub>
+- $`\nabla\cdot\mathbf{u} = 0`$  
+  <sub>line 847 · C044 · defined on the page: incompressibility, the PROJECT pass</sub>
+- $`p^{(0)} = 0.8\,p_{\text{prev}}`$ …  
+  <sub>line 858 · C045 · recomputed from the repository: fluid/scene.ts uValue and JACOBI</sub>
 - dissipation $`d`$: 0.2 /s for velocity, and the Dissipation control (0.90 /s by  
-  <sub>line 859 · C053 · recomputed from the repository: fluid/scene.ts ADVECT uDissipation; HoloCascade.svelte fade</sub>
-- the formula at this line  
-  <sub>line 863 · C046 · recomputed from the repository: fluid/scene.ts ADVECT</sub>
-- a Lissajous emitter after 2.5 s idle  
-  <sub>line 873 · C047 · recomputed from the repository: fluid/scene.ts idle</sub>
-- Warm start p ← 0.8 p  
-  <sub>line 880 · C048 · recomputed from the repository: fluid/scene.ts</sub>
-- `round(128 · √scale)` cells  
-  <sub>line 903 · C049 · recomputed from the repository: fluid/scene.ts</sub>
-- `min(720, canvas short side) · scale`  
-  <sub>line 907 · C050 · recomputed from the repository: fluid/scene.ts</sub>
+  <sub>line 867 · C053 · recomputed from the repository: fluid/scene.ts ADVECT uDissipation; HoloCascade.svelte fade</sub>
+- $`q^{\,n+1}(\mathbf{x}) = \frac{q^{\,n}\!\left(\mathbf{x} - \Delta t\,\mathbf{u}(\mathbf{x})\right)}{1 + d\,\Delta t}`$  
+  <sub>line 871 · C046 · recomputed from the repository: fluid/scene.ts ADVECT</sub>
+- pointer, or a Lissajous emitter after 2.5 s idle  
+  <sub>line 881 · C047 · recomputed from the repository: fluid/scene.ts idle</sub>
+- Divergence ∇·u · Warm start p ← 0.8 p · Jacobi × n ∇²p = ∇·u · Project u ← u − ∇p  
+  <sub>line 888 · C048 · recomputed from the repository: fluid/scene.ts</sub>
+- velocity · `RG16F` · `round(128 · √scale)` cells  
+  <sub>line 911 · C049 · recomputed from the repository: fluid/scene.ts</sub>
+- dye · `RGBA16F` · `min(720, canvas short side) · scale`  
+  <sub>line 915 · C050 · recomputed from the repository: fluid/scene.ts</sub>
 - rotated in OKLCh by 0°, 38°, −42°, 74°, −86° and 120°  
-  <sub>line 909 · C051 · recomputed from the repository: fluid/scene.ts hue offsets</sub>
+  <sub>line 917 · C051 · recomputed from the repository: fluid/scene.ts hue offsets</sub>
 - A frame costs iterations + 8 passes, plus two for each splat: 32 at the default 24…  
-  <sub>line 913 · C052 · recomputed from the repository: HoloCascade.svelte default and HUD; fluid/scene.ts passes per frame</sub>
-- "1.00 · 128  
-  <sub>line 926 · C054 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
-- "0.70 · 107  
-  <sub>line 926 · C055 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
-- "0.50 · 91  
-  <sub>line 926 · C056 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
-- "0.35 · 76  
-  <sub>line 926 · C057 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
-- One step down after two samples under 40 fps; never back up.  
-  <sub>line 931 · C058 · recomputed from the repository: fluid/scene.ts slow counter: two samples under 40</sub>
+  <sub>line 921 · C052 · recomputed from the repository: HoloCascade.svelte default and corner readout; fluid/scene.ts passes per frame</sub>
+- 1.00 · 128 start · 0.70 · 107 · 0.50 · 91 · 0.35 · 76 floor (figure: 1.00 128)  
+  <sub>line 934 · C054 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
+- 1.00 · 128 start · 0.70 · 107 · 0.50 · 91 · 0.35 · 76 floor (figure: 0.70 107)  
+  <sub>line 934 · C055 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
+- 1.00 · 128 start · 0.70 · 107 · 0.50 · 91 · 0.35 · 76 floor (figure: 0.50 91)  
+  <sub>line 934 · C056 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
+- 1.00 · 128 start · 0.70 · 107 · 0.50 · 91 · 0.35 · 76 floor (figure: 0.35 76)  
+  <sub>line 934 · C057 · recomputed from the repository: fluid/scene.ts QUALITY and round(128·√scale)</sub>
+- Scale · velocity cells. One step down after two samples under 40 fps; never back up.  
+  <sub>line 939 · C058 · recomputed from the repository: fluid/scene.ts slow counter: two samples under 40</sub>
 
 ## 8.4 · Flicker Field
 
 - with $`D_u = 1`$, $`D_v = 0.5`$ and explicit Euler at $`\Delta t = 1`$. Both fields are clamped to $`[0, 1]`$  
-  <sub>line 947 · C059 · recomputed from the repository: reaction/scene.ts STEP shader</sub>
-- the formula at this line  
-  <sub>line 953 · C060 · published source: Gray and Scott (1983); reaction/scene.ts STEP</sub>
-- The Laplacian is a 9-point stencil $`L`$.  
-  <sub>line 958 · C061 · recomputed from the repository: reaction/scene.ts comment and stencil</sub>
+  <sub>line 955 · C059 · recomputed from the repository: reaction/scene.ts STEP shader</sub>
+- $`\frac{\partial u}{\partial t} = D_u\nabla^2 u - uv^2 + F(1-u)`$ …  
+  <sub>line 961 · C060 · published source: Gray and Scott (1983); reaction/scene.ts STEP</sub>
+- The Laplacian is a 9-point stencil $`L`$. Its weights sum to zero and are  
+  <sub>line 966 · C061 · recomputed from the repository: reaction/scene.ts comment and stencil</sub>
 - grid it equals $`0.3\,\nabla^2`$, so the code's $`D_u`$ and $`D_v`$ are in stencil units (0.3 and 0.15 against the…  
-  <sub>line 960 · C062 · recomputed from the repository: stencil applied to x²+y² (∇² = 4) and D_u, D_v times 0.3</sub>
-- the formula at this line  
-  <sub>line 964 · C063 · recomputed from the repository: reaction/scene.ts stencil weights</sub>
-- F ∈ [0.01, 0.10] across and k ∈ [0.045, 0.070] up  
-  <sub>line 975 · C064 · recomputed from the repository: reaction/scene.ts FEED_RANGE, KILL_RANGE</sub>
+  <sub>line 968 · C062 · recomputed from the repository: stencil applied to x²+y² (∇² = 4) and D_u, D_v times 0.3</sub>
+- $`L = \begin{bmatrix} 0.05 & 0.2 & 0.05\\ 0.2 & -1 & 0.2\\ 0.05 & 0.2 & 0.05 \end{bmatrix} \approx 0.3\,\nabla^2`$  
+  <sub>line 972 · C063 · recomputed from the repository: reaction/scene.ts stencil weights</sub>
+- map draws: F ∈ [0.01, 0.10] across and k ∈ [0.045, 0.070] up  
+  <sub>line 983 · C064 · recomputed from the repository: reaction/scene.ts FEED_RANGE, KILL_RANGE</sub>
 - inset by 5% on each side  
-  <sub>line 976 · C065 · defined on the page: the chart's own inset, applied in the quadrant coordinates below</sub>
+  <sub>line 984 · C065 · defined on the page: the chart's own inset, applied in the quadrant coordinates below</sub>
 - Mitosis F 0.0367 k 0.0649, Coral 0.0545 0.0620, Labyrinth 0.0290 0.0570, Solitons 0.0300…  
-  <sub>line 984 · C078 · recomputed from the repository: presets</sub>
+  <sub>line 992 · C078 · recomputed from the repository: presets</sub>
 - Mitosis: [0.32, 0.77]  
-  <sub>line 988 · C066 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+  <sub>line 996 · C066 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
 - Coral: [0.50, 0.66]  
-  <sub>line 989 · C068 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+  <sub>line 997 · C068 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
 - Labyrinth: [0.24, 0.48]  
-  <sub>line 990 · C070 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+  <sub>line 998 · C070 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
 - Solitons: [0.25, 0.66]  
-  <sub>line 991 · C072 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+  <sub>line 999 · C072 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
 - Worms: [0.73, 0.63]  
-  <sub>line 992 · C074 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+  <sub>line 1000 · C074 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
 - Bubbles: [0.93, 0.43]  
-  <sub>line 993 · C076 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
-- Mitosis 0.0367 0.0649  
-  <sub>line 998 · C067 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Coral 0.0545 0.0620  
-  <sub>line 999 · C069 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Labyrinth 0.0290 0.0570  
-  <sub>line 1000 · C071 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Solitons 0.0300 0.0620  
-  <sub>line 1001 · C073 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Worms 0.0780 0.0610  
-  <sub>line 1002 · C075 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Bubbles 0.0980 0.0555  
-  <sub>line 1003 · C077 · recomputed from the repository: reaction/scene.ts presets</sub>
-- Step 9-point L Euler  
-  <sub>line 1015 · C079 · recomputed from the repository: reaction/scene.ts</sub>
+  <sub>line 1001 · C076 · recomputed from the repository: preset (F, k) normalised to the map ranges with a 5% inset</sub>
+- Mitosis · 0.0367 · 0.0649  
+  <sub>line 1006 · C067 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Coral · 0.0545 · 0.0620  
+  <sub>line 1007 · C069 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Labyrinth · 0.0290 · 0.0570  
+  <sub>line 1008 · C071 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Solitons · 0.0300 · 0.0620  
+  <sub>line 1009 · C073 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Worms · 0.0780 · 0.0610  
+  <sub>line 1010 · C075 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Bubbles · 0.0980 · 0.0555  
+  <sub>line 1011 · C077 · recomputed from the repository: reaction/scene.ts presets</sub>
+- Step 9-point L Euler · swap read ⇄ write  
+  <sub>line 1023 · C079 · recomputed from the repository: reaction/scene.ts</sub>
 - pointer brush v → 0.5 u → 0.25  
-  <sub>line 1017 · C080 · recomputed from the repository: reaction/scene.ts brush</sub>
+  <sub>line 1025 · C080 · recomputed from the repository: reaction/scene.ts brush</sub>
 - The state texture is `RG32F` wherever the GPU can render to it, and `RG16F`  
-  <sub>line 1029 · C081 · recomputed from the repository: reaction/scene.ts precision: RG32F or RG16F</sub>
+  <sub>line 1037 · C081 · recomputed from the repository: reaction/scene.ts precision: RG32F or RG16F</sub>
 - Performance. 14 solver steps a frame by default (1–32 on the slider). Under reduced…  
-  <sub>line 1034 · C082 · recomputed from the repository: FlickerField.svelte defaults and range; reaction/scene.ts budget</sub>
+  <sub>line 1042 · C082 · recomputed from the repository: FlickerField.svelte defaults and range; reaction/scene.ts budget</sub>
 
 ## 8.5 · Sonic Orbit
 
 - envelope, $`(1 - t)^{3.5}`$, where $`t`$ runs from 0 to 1 across the 3.2 s  
-  <sub>line 1054 · C083 · recomputed from the repository: audio/engine.ts impulse(ctx, 3.2, 3.5): (1 - i / length) \*\* decay</sub>
-- a sine modulator at 3.5 times the carrier  
-  <sub>line 1058 · C094 · recomputed from the repository: audio/engine.ts</sub>
+  <sub>line 1062 · C083 · recomputed from the repository: audio/engine.ts impulse(ctx, 3.2, 3.5): (1 - i / length) \*\* decay</sub>
+- Voices. The bell is two-operator FM: a sine modulator at 3.5 times the carrier  
+  <sub>line 1066 · C094 · recomputed from the repository: audio/engine.ts</sub>
 - Its depth peaks at $`2.2f`$ after a 2 ms attack and decays over 0.6 s  
-  <sub>line 1059 · C095 · recomputed from the repository: audio/engine.ts envelope(index.gain, time, frequency \* 2.2, 0.002, 0.6)</sub>
-- the formula at this line  
-  <sub>line 1064 · C096 · recomputed from the repository: audio/engine.ts bell</sub>
+  <sub>line 1067 · C095 · recomputed from the repository: audio/engine.ts envelope(index.gain, time, frequency \* 2.2, 0.002, 0.6)</sub>
+- $`f_{\text{inst}}(t) = f + D(t)\,\sin\!\left(2\pi \cdot 3.5f\,t\right)`$ …  
+  <sub>line 1072 · C096 · recomputed from the repository: audio/engine.ts bell</sub>
 - a timer fires every 25 ms. It schedules every step that falls inside the next 120 ms of…  
-  <sub>line 1070 · C097 · recomputed from the repository: audio/engine.ts TICK_MS, LOOKAHEAD</sub>
-- $`\Delta = \tfrac{60}{4\,\mathrm{BPM}}`$  
-  <sub>line 1072 · C098 · recomputed from the repository: audio/engine.ts stepDuration</sub>
+  <sub>line 1078 · C097 · recomputed from the repository: audio/engine.ts TICK_MS, LOOKAHEAD</sub>
+- $`\Delta = \tfrac{60}{4\,\mathrm{BPM}}`$, swing $`\sigma`$ and steps $`i`$ counted from  
+  <sub>line 1080 · C098 · recomputed from the repository: audio/engine.ts stepDuration</sub>
 - swing $`\sigma`$ and steps $`i`$ counted from 0  
-  <sub>line 1073 · C115 · defined on the page: the index the formula uses</sub>
-- the formula at this line  
-  <sub>line 1077 · C099 · recomputed from the repository: audio/engine.ts #schedule</sub>
-- a main-thread stall of up to 95 ms (the 120 ms look-ahead minus one 25 ms tick)  
-  <sub>line 1089 · C104 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
+  <sub>line 1081 · C115 · defined on the page: the index the formula uses</sub>
+- $`\text{schedule step } i \iff t_i < t_{\text{audio}} + 0.12\,\mathrm{s}`$ …  
+  <sub>line 1085 · C099 · recomputed from the repository: audio/engine.ts #schedule</sub>
+- accDescr: A 25 ms timer asks the audio engine which steps fall in the next 120 ms and…  
+  <sub>line 1097 · C104 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
 - participant T as setInterval 25 ms  
-  <sub>line 1090 · C100 · recomputed from the repository: TICK_MS</sub>
+  <sub>line 1098 · C100 · recomputed from the repository: TICK_MS</sub>
 - loop while nextTime < currentTime + 120 ms  
-  <sub>line 1098 · C101 · recomputed from the repository: LOOKAHEAD</sub>
+  <sub>line 1106 · C101 · recomputed from the repository: LOOKAHEAD</sub>
 - nextTime += Δ · (1 ± σ)  
-  <sub>line 1101 · C102 · recomputed from the repository: audio/engine.ts swing</sub>
-- the main thread can stall for up to 95 ms  
-  <sub>line 1108 · C103 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
-- so a tick up to 95 ms late (look-ahead minus one tick)  
-  <sub>line 1111 · C105 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
+  <sub>line 1109 · C102 · recomputed from the repository: audio/engine.ts swing</sub>
+- the main thread can stall for up to 95 ms and the groove still holds  
+  <sub>line 1116 · C103 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
+- The windows overlap, so a tick up to 95 ms late (look-ahead minus one tick)  
+  <sub>line 1119 · C105 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
 - at the default 112 BPM, with swing at 0 so the arithmetic is plain: one sixteenth note…  
-  <sub>line 1113 · C107 · recomputed from the repository: SonicOrbit.svelte tempo; 60/(4·112)</sub>
+  <sub>line 1121 · C107 · recomputed from the repository: SonicOrbit.svelte tempo; 60/(4·112)</sub>
 - `start()` schedules at once, putting the first step ($`i = 0`$) at 60 ms, and the 25 ms timer  
-  <sub>line 1115 · C108 · recomputed from the repository: audio/engine.ts start(): now + 0.06</sub>
-- so a tick up to 95 ms late leaves no gap.  
-  <sub>line 1127 · C106 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
+  <sub>line 1123 · C108 · recomputed from the repository: audio/engine.ts start(): now + 0.06</sub>
+- accDescr: Times from Play. start() opens a 120 ms window at once and schedules step i =… (figure: 95)  
+  <sub>line 1135 · C106 · recomputed from the repository: LOOKAHEAD − TICK_MS</sub>
 - Times from Play. start() opens a 120 ms window at once and schedules step i = 0 at 60 ms  
-  <sub>line 1127 · C112 · recomputed from the repository: same as the gantt</sub>
+  <sub>line 1135 · C112 · recomputed from the repository: same as the gantt</sub>
 - title Look-ahead windows at 112 BPM, swing 0  
-  <sub>line 1128 · C109 · recomputed from the repository: tempo</sub>
+  <sub>line 1136 · C109 · recomputed from the repository: tempo</sub>
 - section Look-ahead windows · 120 ms start() at 0 :t0, 0, 120ms tick at 25 :t1, 25, 120ms…  
-  <sub>line 1132 · C110 · recomputed from the repository: TICK_MS multiples and LOOKAHEAD</sub>
+  <sub>line 1140 · C110 · recomputed from the repository: TICK_MS multiples and LOOKAHEAD</sub>
 - i = 0, scheduled by start() :milestone, 60, 0ms i = 1, scheduled by tick 75 :milestone…  
-  <sub>line 1140 · C111 · recomputed from the repository: first + i·Δ and the first tick whose window covers it</sub>
+  <sub>line 1148 · C111 · recomputed from the repository: first + i·Δ and the first tick whose window covers it</sub>
 - The pad has no pattern: it plays the bar's chord on step 0.  
-  <sub>line 1153 · C114 · recomputed from the repository: audio/engine.ts #play: if (step === 0) this.#pad(...)</sub>
-- The default score, `patternsFor(0.45, 0x2a)`  
-  <sub>line 1155 · C113 · recomputed from the repository: SonicOrbit.svelte defaults</sub>
-- E(4,16)  
-  <sub>line 1159 · C116 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs` prints `patternsFor(0.45, 0x2a)` from `src/lib/engine/audio/engine.ts`</sub>
-- E(9,16) , rotated 2  
-  <sub>line 1160 · C117 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
-- E(5,16) , seeded rotation  
-  <sub>line 1161 · C118 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
-- E(6,16) , seeded rotation  
-  <sub>line 1162 · C119 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
+  <sub>line 1161 · C114 · recomputed from the repository: audio/engine.ts #play: if (step === 0) this.#pad(...)</sub>
+- The default score, `patternsFor(0.45, 0x2a)`, is the one the hero banner draws  
+  <sub>line 1163 · C113 · recomputed from the repository: SonicOrbit.svelte defaults</sub>
+- kick E(4,16) x... x... x... x...  
+  <sub>line 1167 · C116 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs` prints `patternsFor(0.45, 0x2a)` from `src/lib/engine/audio/engine.ts`</sub>
+- hat E(9,16) , rotated 2 x.x. x.xx .x.x .xx.  
+  <sub>line 1168 · C117 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
+- bass E(5,16) , seeded rotation ..x. .x.. x..x ..x.  
+  <sub>line 1169 · C118 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
+- bell E(6,16) , seeded rotation .x.. x..x .x.. x..x  
+  <sub>line 1170 · C119 · recomputed from the repository: `npx vite-node docs/tools/default-score.mjs`</sub>
 - Each particle has four seeds in $`[0, 1]`$: shell $`s = \sqrt{u}`$ for a uniform $`u`$, phase $`\varphi`$, band $`b = \min(0.999,\ 0.8s + 0.2u')`$  
-  <sub>line 1165 · C120 · recomputed from the repository: orbit.ts seeds</sub>
-- $`E`$ the spectrum's energy at position $`0.01 + 0.7\,b^{1.7}`$ and $`P`$ the kick's pulse, which jumps to 1 on every…  
-  <sub>line 1168 · C121 · recomputed from the repository: orbit.ts VERTEX; SonicOrbit pulse</sub>
-- pulse, which jumps to 1 on every kick  
-  <sub>line 1169 · C336 · recomputed from the repository: orbit.ts pulse = 1 on kick</sub>
-- the formula at this line  
-  <sub>line 1175 · C122 · recomputed from the repository: orbit.ts VERTEX</sub>
+  <sub>line 1173 · C120 · recomputed from the repository: orbit.ts seeds</sub>
+- the spectrum's energy at position $`0.01 + 0.7\,b^{1.7}`$. $`P`$ is the kick's pulse: it jumps to 1 on every kick…  
+  <sub>line 1177 · C121 · recomputed from the repository: orbit.ts VERTEX; SonicOrbit pulse</sub>
+- pulse: it jumps to 1 on every kick and decays as $`e^{-7t_k}`$, with $`t_k`$ the  
+  <sub>line 1178 · C340 · recomputed from the repository: orbit.ts pulse = 1 on kick</sub>
+- $`\omega = 0.066\,(0.15 + s)^{-3/2}\,(0.7 + 0.6j)`$ …  
+  <sub>line 1184 · C122 · recomputed from the repository: orbit.ts VERTEX</sub>
 - Kick sine 150 → 42 Hz  
-  <sub>line 1194 · C084 · recomputed from the repository: audio/engine.ts kick</sub>
+  <sub>line 1203 · C084 · recomputed from the repository: audio/engine.ts kick</sub>
 - Hat noise → high-pass 7.8 kHz  
-  <sub>line 1195 · C085 · recomputed from the repository: audio/engine.ts hat</sub>
+  <sub>line 1204 · C085 · recomputed from the repository: audio/engine.ts hat</sub>
 - Bell 2-op FM ratio 3.5  
-  <sub>line 1197 · C086 · recomputed from the repository: audio/engine.ts bell</sub>
+  <sub>line 1206 · C086 · recomputed from the repository: audio/engine.ts bell</sub>
 - Pad triangles ±7 cents  
-  <sub>line 1198 · C087 · recomputed from the repository: audio/engine.ts pad detune</sub>
-- bus(["bus · 0.8"])  
-  <sub>line 1200 · C088 · recomputed from the repository: audio/engine.ts</sub>
-- send(["send · 0.45"])  
-  <sub>line 1201 · C089 · recomputed from the repository: audio/engine.ts</sub>
+  <sub>line 1207 · C087 · recomputed from the repository: audio/engine.ts pad detune</sub>
+- bus · 0.8  
+  <sub>line 1209 · C088 · recomputed from the repository: audio/engine.ts</sub>
+- send · 0.45  
+  <sub>line 1210 · C089 · recomputed from the repository: audio/engine.ts</sub>
 - Convolver procedural IR · 3.2 s  
-  <sub>line 1202 · C090 · recomputed from the repository: audio/engine.ts</sub>
+  <sub>line 1211 · C090 · recomputed from the repository: audio/engine.ts</sub>
 - Compressor −18 dB · 4:1  
-  <sub>line 1203 · C091 · recomputed from the repository: audio/engine.ts compressor</sub>
+  <sub>line 1212 · C091 · recomputed from the repository: audio/engine.ts compressor</sub>
 - Analyser FFT 512  
-  <sub>line 1205 · C092 · recomputed from the repository: audio/engine.ts</sub>
-- gpu[["up to 16,384 particles 256-bin spectrum each frame  
-  <sub>line 1207 · C093 · recomputed from the repository: orbit.ts count; fftSize / 2</sub>
-- so the only per-frame upload is 256  
-  <sub>line 1223 · C126 · recomputed from the repository: fftSize/2</sub>
+  <sub>line 1214 · C092 · recomputed from the repository: audio/engine.ts</sub>
+- up to 16,384 particles 256-bin spectrum each frame  
+  <sub>line 1216 · C093 · recomputed from the repository: orbit.ts count; fftSize / 2</sub>
+- quad's corners come from `gl_VertexID`, so the only per-frame upload is 256  
+  <sub>line 1232 · C126 · recomputed from the repository: fftSize/2</sub>
 - The count starts at 4,096 particles. Two samples at or above 58 fps double it, up to…  
-  <sub>line 1232 · C125 · recomputed from the repository: orbit.ts</sub>
-- 1,024 floor"] n2048["2,048"] n4096["4,096 start"] n8192["8,192"] n16384["16,384 full  
-  <sub>line 1233 · C123 · recomputed from the repository: orbit.ts MIN/START/count, ×2 steps</sub>
-- One step right (×2) after two samples at or above 58 fps; one step left (½) after one…  
-  <sub>line 1238 · C124 · recomputed from the repository: orbit.ts thresholds</sub>
+  <sub>line 1241 · C125 · recomputed from the repository: orbit.ts</sub>
+- 1,024 floor · 2,048 · 4,096 start · 8,192 · 16,384 full  
+  <sub>line 1242 · C123 · recomputed from the repository: orbit.ts MIN/START/count, ×2 steps</sub>
+- Instances. One step right (×2) after two samples at or above 58 fps; one step left (½)…  
+  <sub>line 1247 · C124 · recomputed from the repository: orbit.ts thresholds</sub>
 - On screens up to 48 rem wide the ladder's ceiling is 8,192  
-  <sub>line 1240 · C127 · recomputed from the repository: SonicOrbit.svelte matchMedia</sub>
-- Euclidean evenness for every $`k \le n \le 32`$  
-  <sub>line 1244 · C128 · recomputed from the repository: theory.test.ts</sub>
+  <sub>line 1249 · C127 · recomputed from the repository: SonicOrbit.svelte matchMedia</sub>
+- Euclidean evenness for every $`k \le n \le 32`$, that rotation is a cyclic shift,  
+  <sub>line 1253 · C128 · recomputed from the repository: theory.test.ts</sub>
 
 ## 8.6 · Glyph Suite
 
 - $`a = 0.011x`$, $`b = 0.013y`$ and $`c = 0.023x + 0.017y`$, and $`t`$ is 0.6 × the elapsed seconds  
-  <sub>line 1263 · C129 · recomputed from the repository: glyph/field.ts curl()</sub>
-- the formula at this line  
-  <sub>line 1268 · C130 · recomputed from the repository: glyph/field.ts comment</sub>
-- the formula at this line  
-  <sub>line 1281 · C131 · recomputed from the repository: glyph/field.ts</sub>
-- and it is 0 under reduced motion.  
-  <sub>line 1287 · C132 · recomputed from the repository: glyph field: turbulence × (reduced ? 0 : 1)</sub>
-- W--)M: stats fps, simMs, settled every 500 ms  
-  <sub>line 1317 · C133 · recomputed from the repository: glyph.worker.ts</sub>
-- Performance. 9,000 particles, or 5,000 on screens up to 48 rem wide.  
-  <sub>line 1322 · C134 · recomputed from the repository: glyph/host.ts</sub>
+  <sub>line 1272 · C129 · recomputed from the repository: glyph/field.ts curl()</sub>
+- $`\psi = \sin(a + t)\cos(b - 0.7t)`$ …  
+  <sub>line 1277 · C130 · recomputed from the repository: glyph/field.ts comment</sub>
+- $`\mathbf{a} = k(\mathbf{g} - \mathbf{x}) + 24{,}000\,\tau\,\mathbf{v}_{\text{turb}} + \mathbf{f}_{\text{ptr}}`$  
+  <sub>line 1290 · C131 · recomputed from the repository: glyph/field.ts</sub>
+- Here $`\tau`$ is the "Curl turbulence" slider, and it is 0 under reduced motion.  
+  <sub>line 1296 · C132 · recomputed from the repository: glyph field: turbulence × (reduced ? 0 : 1)</sub>
+- stats fps, simMs, settled every 500 ms  
+  <sub>line 1326 · C133 · recomputed from the repository: glyph.worker.ts</sub>
+- Performance. 9,000 particles, or 5,000 on screens up to 48 rem wide. The  
+  <sub>line 1331 · C134 · recomputed from the repository: glyph/host.ts</sub>
 - unit steps on 2², 4², 16² and 64² grids  
-  <sub>line 1327 · C135 · recomputed from the repository: hilbert.test.ts</sub>
+  <sub>line 1336 · C135 · recomputed from the repository: hilbert.test.ts</sub>
 
 ## 8.7 · Sense Grid
 
-- the formula at this line  
-  <sub>line 1354 · C136 · recomputed from the repository: crdt/hlc.ts tick()</sub>
-- the formula at this line  
-  <sub>line 1361 · C137 · recomputed from the repository: crdt/hlc.ts receive()</sub>
+- $`(p,\ 0) ,\; p > w`$ …  
+  <sub>line 1363 · C136 · recomputed from the repository: crdt/hlc.ts tick()</sub>
+- $`\max(c, c_r) + 1 ,\; w' = w = w_r`$ …  
+  <sub>line 1370 · C137 · recomputed from the repository: crdt/hlc.ts receive()</sub>
 - anti-entropy exchanges full state every 1.5 s  
-  <sub>line 1380 · C146 · recomputed from the repository: GOSSIP_MS</sub>
-- A->>A: write(3,4) = blue, stamp (w₁, 0, A)  
-  <sub>line 1385 · C138 · defined on the page: an illustrative write; the counter starts at 0 (hlc.ts)</sub>
-- A-)N: delta 3,4  
-  <sub>line 1386 · C139 · defined on the page: same cell as the write above</sub>
-- N--xB: lost (loss 10%)  
-  <sub>line 1387 · C142 · recomputed from the repository: SenseGrid.svelte loss default</sub>
-- B->>B: write(3,4) = red, stamp (w₂, 0, B), w₂ > w₁  
-  <sub>line 1388 · C140 · defined on the page: illustrative write</sub>
-- B-)N: delta 3,4  
-  <sub>line 1389 · C141 · defined on the page: same cell</sub>
-- N-)A: delivered twice (duplication 5%)  
-  <sub>line 1390 · C143 · recomputed from the repository: SenseGrid.svelte duplicate default</sub>
-- A->>A: write(0,0) B->>B: write(9,9)  
-  <sub>line 1394 · C144 · defined on the page: illustrative writes during the partition</sub>
+  <sub>line 1389 · C146 · recomputed from the repository: GOSSIP_MS</sub>
+- write(3,4) = blue, stamp (w₁, 0, A)  
+  <sub>line 1394 · C138 · defined on the page: an illustrative write; the counter starts at 0 (hlc.ts)</sub>
+- delta 3,4  
+  <sub>line 1395 · C139 · defined on the page: same cell as the write above</sub>
+- lost (loss 10%)  
+  <sub>line 1396 · C142 · recomputed from the repository: SenseGrid.svelte loss default</sub>
+- write(3,4) = red, stamp (w₂, 0, B), w₂ > w₁  
+  <sub>line 1397 · C140 · defined on the page: illustrative write</sub>
+- delta 3,4  
+  <sub>line 1398 · C141 · defined on the page: same cell</sub>
+- delivered twice (duplication 5%)  
+  <sub>line 1399 · C143 · recomputed from the repository: SenseGrid.svelte duplicate default</sub>
+- write(0,0) · write(9,9)  
+  <sub>line 1403 · C144 · defined on the page: illustrative writes during the partition</sub>
 - loop anti-entropy every 1.5 s  
-  <sub>line 1398 · C145 · recomputed from the repository: SenseGrid.svelte GOSSIP_MS</sub>
+  <sub>line 1407 · C145 · recomputed from the repository: SenseGrid.svelte GOSSIP_MS</sub>
 - `0mxx2qcw0:0003:A` is the fourth event in one millisecond at 2026-12-21 09:30 UTC (the…  
-  <sub>line 1411 · C147 · recomputed from the repository: hlc.ts decode of the example</sub>
+  <sub>line 1420 · C147 · recomputed from the repository: hlc.ts decode of the example</sub>
 - 0-8: "wall · ms since epoch · base 36 · 9 digits" 9: ":" 10-13: "counter · base 36 · 4…  
-  <sub>line 1420 · C148 · recomputed from the repository: hlc.ts encode padStart(9) and padStart(4)</sub>
-- alt="HLC stamp string layout: characters 0 to 8 hold wall time in base 36, character 9 a…  
-  <sub>line 1432 · C149 · recomputed from the repository: same as the packet diagram</sub>
+  <sub>line 1429 · C148 · recomputed from the repository: hlc.ts encode padStart(9) and padStart(4)</sub>
+- HLC stamp string layout: characters 0 to 8 hold wall time in base 36, character 9 a…  
+  <sub>line 1441 · C149 · recomputed from the repository: same as the packet diagram</sub>
 - at most 20 × 14 = 280 entries  
-  <sub>line 1488 · C150 · recomputed from the repository: SenseGrid.svelte COLS, ROWS</sub>
-- `crdt.test.ts` has 34 cases.  
-  <sub>line 1491 · C151 · recomputed from the repository: vitest</sub>
+  <sub>line 1498 · C150 · recomputed from the repository: SenseGrid.svelte COLS, ROWS</sub>
+- Tests. `crdt.test.ts` has 34 cases. The  
+  <sub>line 1501 · C151 · recomputed from the repository: vitest</sub>
 - For each of 25 seeds, 60 conflicting deltas replayed in eight shuffled orders  
-  <sub>line 1493 · C152 · recomputed from the repository: crdt.test.ts</sub>
-- converge after 35% loss, 20% duplication  
-  <sub>line 1496 · C153 · recomputed from the repository: crdt.test.ts three-replica test</sub>
+  <sub>line 1503 · C152 · recomputed from the repository: crdt.test.ts</sub>
+- converge after 35% loss, 20% duplication and a partition, once anti-entropy  
+  <sub>line 1506 · C153 · recomputed from the repository: crdt.test.ts three-replica test</sub>
 
 ## 8.8 · Quantum Docs
 
-- 10 `a ? b : c`  
-  <sub>line 1521 · C154 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 20 `or`  
-  <sub>line 1522 · C155 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 30 `and`  
-  <sub>line 1523 · C156 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 40 `==` `!=`  
-  <sub>line 1524 · C157 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 50 `<` `<=` `>` `>=`  
-  <sub>line 1525 · C158 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 60 `+` `-`  
-  <sub>line 1526 · C159 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 70 `*` `/` `%`  
-  <sub>line 1527 · C160 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 80 unary `-a`, `+a`, `not a`  
-  <sub>line 1528 · C161 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- 90 `^`  
-  <sub>line 1529 · C162 · recomputed from the repository: calc/parser.ts binding powers</sub>
-- \+ parse \* 0.4  
-  <sub>line 1541 · C163 · recomputed from the repository: QuantumDocs.svelte lcp formula</sub>
-- The document's sheet has 13 cells.  
-  <sub>line 1554 · C164 · recomputed from the repository: QuantumDocs.svelte sheet definition</sub>
+- 10 · `a ? b : c` · right  
+  <sub>line 1531 · C154 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 20 · `or` · left  
+  <sub>line 1532 · C155 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 30 · `and` · left  
+  <sub>line 1533 · C156 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 40 · `==` `!=` · left  
+  <sub>line 1534 · C157 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 50 · `<` `<=` `>` `>=` · left  
+  <sub>line 1535 · C158 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 60 · `+` `-` · left  
+  <sub>line 1536 · C159 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 70 · `*` `/` `%` · left  
+  <sub>line 1537 · C160 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 80 · unary `-a`, `+a`, `not a` · prefix  
+  <sub>line 1538 · C161 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- 90 · `^` · right, above unary  
+  <sub>line 1539 · C162 · recomputed from the repository: calc/parser.ts binding powers</sub>
+- lcp = handshake + download + parse \* 0.4 · Tokenise → Pratt parse spans on every node  
+  <sub>line 1551 · C163 · recomputed from the repository: QuantumDocs.svelte lcp formula</sub>
+- The document's sheet has 13 cells. Five are inputs that you drag in the  
+  <sub>line 1564 · C164 · recomputed from the repository: QuantumDocs.svelte sheet definition</sub>
 - Inputs: scripts 180 KB, images 420 KB, fonts 60 KB, bandwidth 9 Mbps, rtt 150 ms, and…  
-  <sub>line 1561 · C176 · recomputed from the repository: QuantumDocs.svelte</sub>
-- scripts(["scripts · 180 KB"])  
-  <sub>line 1562 · C166 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- images(["images · 420 KB"])  
-  <sub>line 1563 · C167 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- fonts(["fonts · 60 KB"])  
-  <sub>line 1564 · C168 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- bandwidth(["bandwidth 9 Mbps"])  
-  <sub>line 1565 · C169 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- rtt(["rtt · 150 ms"])  
-  <sub>line 1566 · C170 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- budget[/constant budget · 2,500 ms/]  
-  <sub>line 1567 · C171 · recomputed from the repository: QuantumDocs.svelte</sub>
+  <sub>line 1571 · C176 · recomputed from the repository: QuantumDocs.svelte</sub>
+- scripts · 180 KB  
+  <sub>line 1572 · C166 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- images · 420 KB  
+  <sub>line 1573 · C167 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- fonts · 60 KB  
+  <sub>line 1574 · C168 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- bandwidth 9 Mbps  
+  <sub>line 1575 · C169 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- rtt · 150 ms  
+  <sub>line 1576 · C170 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- constant budget · 2,500 ms  
+  <sub>line 1577 · C171 · recomputed from the repository: QuantumDocs.svelte</sub>
 - handshake = rtt × 3  
-  <sub>line 1569 · C172 · recomputed from the repository: QuantumDocs.svelte</sub>
+  <sub>line 1579 · C172 · recomputed from the repository: QuantumDocs.svelte</sub>
 - download = weight × 8 / bandwidth  
-  <sub>line 1570 · C173 · recomputed from the repository: QuantumDocs.svelte</sub>
+  <sub>line 1580 · C173 · recomputed from the repository: QuantumDocs.svelte</sub>
 - parse = scripts × 1.2  
-  <sub>line 1571 · C174 · recomputed from the repository: QuantumDocs.svelte</sub>
+  <sub>line 1581 · C174 · recomputed from the repository: QuantumDocs.svelte</sub>
 - lcp = handshake + download + parse × 0.4  
-  <sub>line 1572 · C175 · recomputed from the repository: QuantumDocs.svelte</sub>
-- the formula at this line  
-  <sub>line 1593 · C177 · recomputed from the repository: the sheet's formulas over its defaults</sub>
+  <sub>line 1582 · C175 · recomputed from the repository: QuantumDocs.svelte</sub>
+- $`\text{weight} = 180 + 420 + 60 = 660\ \text{KB}`$ …  
+  <sub>line 1603 · C177 · recomputed from the repository: the sheet's formulas over its defaults</sub>
 - That is the "1.12 s … inside the budget, by 1.38 s" in the Quantum Docs screenshot.  
-  <sub>line 1603 · C178 · recomputed from the repository: lcp and headroom in seconds</sub>
-- 7 cells in 0.10 ms in the Quantum Docs screenshot  
-  <sub>line 1639 · C179 · read off the screenshot: `docs/media/quantum-docs-`\*.webp source panel; time depends on the machine</sub>
+  <sub>line 1613 · C178 · recomputed from the repository: lcp and headroom in seconds</sub>
+- how long it took: 7 cells in 0.10 ms in the Quantum Docs screenshot. Kahn's order is  
+  <sub>line 1649 · C179 · read off the screenshot: `docs/media/quantum-docs-`\*.webp source panel; time depends on the machine</sub>
 - $`V'`$; at 13 cells that doesn't show.  
-  <sub>line 1643 · C165 · recomputed from the repository: QuantumDocs.svelte sheet definition</sub>
-- `calc.test.ts` has 28 cases.  
-  <sub>line 1645 · C181 · recomputed from the repository: vitest</sub>
+  <sub>line 1653 · C165 · recomputed from the repository: QuantumDocs.svelte sheet definition</sub>
+- Tests. `calc.test.ts` has 28 cases.  
+  <sub>line 1655 · C181 · recomputed from the repository: vitest</sub>
 
 ## 09 · Data model and formats
 
 - is words ÷ 220.  
-  <sub>line 1729 · C183 · recomputed from the repository: `src/lib/server/content.ts`</sub>
+  <sub>line 1739 · C183 · recomputed from the repository: `src/lib/server/content.ts`</sub>
 - date: "2026-01-31"  
-  <sub>line 1734 · C185 · defined on the page: an example front matter</sub>
-- 27 entries: 13 pages, 6 labs, 5 journal entries and 3 case studies.  
-  <sub>line 1743 · C186 · measured (see the methods): the search.json that `npm run build` prerenders</sub>
+  <sub>line 1744 · C185 · defined on the page: an example front matter</sub>
+- holds 27 entries: 13 pages, 6 labs, 5 journal entries and 3 case studies. Labs, case…  
+  <sub>line 1753 · C186 · measured (see the methods): the search.json that `npm run build` prerenders</sub>
 - `0mxx2qcw0:0003:A`. It sorts as text in stamp order.  
-  <sub>line 1769 · C187 · recomputed from the repository: same example as 8.7</sub>
+  <sub>line 1779 · C187 · recomputed from the repository: same example as 8.7</sub>
 
 ## 10 · Reference
 
-- `vitest run`: the unit suite, in about 2 s  
-  <sub>line 1787 · C188 · read from the GitHub API: `gh run view 50770573784 --json jobs`, step 'npm run test:unit'</sub>
-- Pressure iterations 24 1–60  
-  <sub>line 1822 · C189 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Pressure iterations"</sub>
-- Vorticity confinement 28 0–60  
-  <sub>line 1823 · C190 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Vorticity confinement"</sub>
-- Dissipation 0.90 /s 0–4, step 0.05  
-  <sub>line 1824 · C191 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Dissipation"</sub>
-- Splat radius 0.22 0.05–0.8  
-  <sub>line 1825 · C192 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Splat radius"</sub>
-- Feed rate F 0.0367 0.01–0.10, step 0.0005  
-  <sub>line 1828 · C193 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Feed rate F"</sub>
-- Kill rate k 0.0649 0.045–0.070, step 0.0005  
-  <sub>line 1829 · C194 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Kill rate k"</sub>
-- Solver steps / frame 14 1–32  
-  <sub>line 1830 · C195 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Solver steps / frame"</sub>
-- Brush radius 9 texels 3–24  
-  <sub>line 1831 · C196 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Brush radius"</sub>
-- Tempo 112 BPM 70–160  
-  <sub>line 1834 · C197 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Tempo"</sub>
-- Density 0.45 0–1, step 0.05  
-  <sub>line 1835 · C198 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Density"</sub>
-- Swing 8% 0–30%  
-  <sub>line 1836 · C199 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Swing"</sub>
-- Weight 720 100–900, step 10  
-  <sub>line 1843 · C200 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Weight"</sub>
-- Spring tension 34 /s² 2–120  
-  <sub>line 1844 · C201 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Spring tension"</sub>
-- Curl turbulence 0.35 0–1.5  
-  <sub>line 1845 · C202 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Curl turbulence"</sub>
-- Velocity kept / s 6% 0.5–60%  
-  <sub>line 1846 · C203 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Velocity kept / s"</sub>
-- Latency 450 ms 0–2,000 ms  
-  <sub>line 1848 · C204 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Latency"</sub>
-- Packet loss 10% 0–60%  
-  <sub>line 1849 · C205 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Packet loss"</sub>
-- Duplication 5% 0–50%  
-  <sub>line 1850 · C206 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Duplication"</sub>
-- `scripts`  
-  <sub>line 1855 · C207 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- `images`  
-  <sub>line 1856 · C208 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- `fonts`  
-  <sub>line 1857 · C209 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- `bandwidth`  
-  <sub>line 1858 · C210 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
-- `rtt`  
-  <sub>line 1859 · C211 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- `npm run test:unit` · `vitest run`: the unit suite, in about 2 s  
+  <sub>line 1797 · C192 · read from the GitHub API: `gh run view 50770573784 --json jobs`, step 'npm run test:unit'</sub>
+- `npm test` · unit, then browser: the unit suite (about 2 s) fails first  
+  <sub>line 1799 · C191 · read from the GitHub API: `gh run view 50770573784 --json jobs`, step 'npm run test:unit'</sub>
+- Pressure iterations · 24 · 1–60  
+  <sub>line 1832 · C193 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Pressure iterations"</sub>
+- Vorticity confinement · 28 · 0–60  
+  <sub>line 1833 · C194 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Vorticity confinement"</sub>
+- Dissipation · 0.90 /s · 0–4, step 0.05  
+  <sub>line 1834 · C195 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Dissipation"</sub>
+- Splat radius · 0.22 · 0.05–0.8  
+  <sub>line 1835 · C196 · recomputed from the repository: HoloCascade.svelte defaults and &lt;Range&gt; for "Splat radius"</sub>
+- Feed rate F · 0.0367 · 0.01–0.10, step 0.0005  
+  <sub>line 1839 · C197 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Feed rate F"</sub>
+- Kill rate k · 0.0649 · 0.045–0.070, step 0.0005  
+  <sub>line 1840 · C198 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Kill rate k"</sub>
+- Solver steps / frame · 14 · 1–32  
+  <sub>line 1841 · C199 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Solver steps / frame"</sub>
+- Brush radius · 9 texels · 3–24  
+  <sub>line 1842 · C200 · recomputed from the repository: FlickerField.svelte defaults and &lt;Range&gt; for "Brush radius"</sub>
+- Tempo · 112 BPM · 70–160  
+  <sub>line 1847 · C201 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Tempo"</sub>
+- Density · 0.45 · 0–1, step 0.05  
+  <sub>line 1848 · C202 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Density"</sub>
+- Swing · 8% · 0–30%  
+  <sub>line 1849 · C203 · recomputed from the repository: SonicOrbit.svelte defaults and &lt;Range&gt; for "Swing"</sub>
+- Step cells · the score · 4 × 16 toggle buttons (kick, hat, bass, bell)  
+  <sub>line 1853 · C359 · recomputed from the repository: audio/engine.ts VOICES; SonicOrbit.svelte one cell per step</sub>
+- Weight · 720 · 100–900, step 10  
+  <sub>line 1856 · C204 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Weight"</sub>
+- Spring tension · 34 /s² · 2–120  
+  <sub>line 1857 · C205 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Spring tension"</sub>
+- Curl turbulence · 0.35 · 0–1.5  
+  <sub>line 1858 · C206 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Curl turbulence"</sub>
+- Velocity kept / s · 6% · 0.5–60%  
+  <sub>line 1859 · C207 · recomputed from the repository: GlyphSuite.svelte defaults and &lt;Range&gt; for "Velocity kept / s"</sub>
+- Latency · 450 ms · 0–2,000 ms  
+  <sub>line 1861 · C208 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Latency"</sub>
+- Packet loss · 10% · 0–60%  
+  <sub>line 1862 · C209 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Packet loss"</sub>
+- Duplication · 5% · 0–50%  
+  <sub>line 1863 · C210 · recomputed from the repository: SenseGrid.svelte defaults and &lt;Range&gt; for "Duplication"</sub>
+- `scripts` · 180 KB · 0–2,000, step 5  
+  <sub>line 1868 · C211 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- `images` · 420 KB · 0–5,000, step 10  
+  <sub>line 1869 · C212 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- `fonts` · 60 KB · 0–400, step 5  
+  <sub>line 1870 · C213 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- `bandwidth` · 9 Mbps · 0.5–100, step 0.5  
+  <sub>line 1871 · C214 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- `rtt` · 150 ms · 5–600, step 5  
+  <sub>line 1872 · C215 · recomputed from the repository: QuantumDocs.svelte inputs</sub>
+- Formulas · 13 cells · a text field per cell, including the five inputs  
+  <sub>line 1873 · C189 · recomputed from the repository: QuantumDocs.svelte definitions (13 cells) and inputs (5)</sub>
 
 ## 11 · Performance
 
-- each lab adds 10.7–16.7 KB gzip  
-  <sub>line 1869 · C212 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: each lab page beyond the home page</sub>
-- Bytes were measured on 2026-12-22  
-  <sub>line 1872 · C213 · defined on the page: date of the bundle measurement</sub>
-- gzips each file at level 9.  
-  <sub>line 1874 · C214 · recomputed from the repository: `docs/tools/measure-bundle.mjs` gzip level</sub>
-- (`#version 300 es`, `new AudioContext`, …) on `/`  
-  <sub>line 1882 · C215 · recomputed from the repository: `tests/performance.test.ts` markers</sub>
-- Home page JavaScript, uncompressed < 200 KiB (204,800 characters)  
-  <sub>line 1883 · C216 · recomputed from the repository: `tests/performance.test.ts`: length &lt; 200 \* 1024</sub>
-- < 2,500 ms  
-  <sub>line 1885 · C217 · recomputed from the repository: `tests/performance.test.ts` LCP</sub>
-- < 0.1  
-  <sub>line 1886 · C218 · recomputed from the repository: `tests/performance.test.ts` CLS</sub>
-- The home page loads 36 files: 166 KB uncompressed (162 KiB), 70.2 KB gzip.  
-  <sub>line 1888 · C219 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: the home page</sub>
+- The home page carries no engine, each lab adds 10.7–16.7 KB gzip, and the browser suite…  
+  <sub>line 1884 · C216 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: each lab page beyond the home page</sub>
+- Bytes were measured on 2026-12-22 from `npm run build` and `npm run preview`  
+  <sub>line 1887 · C217 · defined on the page: date of the bundle measurement</sub>
+- file at level 9; the build's remaining scripts make up "other pages". Bytes don't depend  
+  <sub>line 1890 · C218 · recomputed from the repository: `docs/tools/measure-bundle.mjs` gzip level</sub>
+- Engine markers (`#version 300 es`, `new AudioContext`, …) on `/` · none  
+  <sub>line 1898 · C219 · recomputed from the repository: `tests/performance.test.ts` markers</sub>
+- Home page JavaScript, uncompressed · < 200 KiB (204,800 characters)  
+  <sub>line 1899 · C220 · recomputed from the repository: `tests/performance.test.ts`: length &lt; 200 \* 1024</sub>
+- Largest Contentful Paint on `/` · < 2,500 ms  
+  <sub>line 1901 · C221 · recomputed from the repository: `tests/performance.test.ts` LCP</sub>
+- Cumulative Layout Shift on `/` · < 0.1  
+  <sub>line 1902 · C222 · recomputed from the repository: `tests/performance.test.ts` CLS</sub>
+- The home page loads 36 files: 166 KB uncompressed (162 KiB), 70.2 KB gzip. Each lab page  
+  <sub>line 1904 · C223 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: the home page</sub>
 - Beyond the 70.2 KB gzip of the home page, Holo Cascade loads 12.9 KB, Flicker Field…  
-  <sub>line 1904 · C222 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
+  <sub>line 1920 · C226 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
 - y-axis "KB" 0 --> 20  
-  <sub>line 1907 · C220 · defined on the page: axis range</sub>
+  <sub>line 1923 · C224 · defined on the page: axis range</sub>
 - bar [12.9, 12.9, 16.7, 12.1, 11.9, 10.7]  
-  <sub>line 1908 · C221 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: each lab page beyond the home page</sub>
-- in KB gzip: Holo Cascade 12.9, Flicker Field 12.9, Sonic Orbit 16.7, Glyph Suite 12.1…  
-  <sub>line 1916 · C223 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
+  <sub>line 1924 · C225 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: each lab page beyond the home page</sub>
+- Bar chart of JavaScript each lab loads beyond the home page, in KB gzip: Holo Cascade…  
+  <sub>line 1932 · C227 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
+- Those per-lab figures overlap, because nine chunks, 9.1 KB gzip together, are  
+  <sub>line 1937 · C188 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition (sharedByLabs: 9 files)</sub>
 - 163.3 KB of client JavaScript so that every byte is counted once  
-  <sub>line 1923 · C224 · measured (see the methods): `node docs/tools/measure-bundle.mjs` all</sub>
+  <sub>line 1939 · C228 · measured (see the methods): `node docs/tools/measure-bundle.mjs` all</sub>
 - Sankey diagram of 163.3 KB of client JavaScript, gzip: 70.2 KB for the home page and…  
-  <sub>line 1927 · C225 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- The measured total is 163.3 KB; the parts are rounded to 0.1 KB, so they add to 163.4.  
-  <sub>line 1930 · C236 · measured (see the methods): `node docs/tools/measure-bundle.mjs`; sum of the rounded parts</sub>
-- Home page and runtime 70.2  
-  <sub>line 1937 · C226 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition; same as the sankey</sub>
-- Other pages 47.8  
-  <sub>line 1938 · C227 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Lab chunks 45.4  
-  <sub>line 1939 · C228 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- shared by two or more labs 9.1  
-  <sub>line 1940 · C229 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Sonic Orbit 8.0  
-  <sub>line 1941 · C230 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Quantum Docs 7.0  
-  <sub>line 1942 · C231 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Glyph Suite 6.4  
-  <sub>line 1943 · C232 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Sense Grid 5.5  
-  <sub>line 1944 · C233 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Flicker Field 4.9  
-  <sub>line 1945 · C234 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Holo Cascade 4.5  
-  <sub>line 1946 · C235 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+  <sub>line 1943 · C229 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Drawn with Mermaid sankey-beta and committed as an image, because Mermaid blends sankey…  
+  <sub>line 1946 · C240 · measured (see the methods): `node docs/tools/measure-bundle.mjs`; sum of the rounded parts</sub>
+- Home page and runtime · 70.2  
+  <sub>line 1953 · C230 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition; same as the sankey</sub>
+- Other pages · 47.8  
+  <sub>line 1954 · C231 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Lab chunks · 45.4  
+  <sub>line 1955 · C232 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- shared by two or more labs · 9.1  
+  <sub>line 1956 · C233 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Sonic Orbit · 8.0  
+  <sub>line 1957 · C234 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Quantum Docs · 7.0  
+  <sub>line 1958 · C235 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Glyph Suite · 6.4  
+  <sub>line 1959 · C236 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Sense Grid · 5.5  
+  <sub>line 1960 · C237 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Flicker Field · 4.9  
+  <sub>line 1961 · C238 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
+- Holo Cascade · 4.5  
+  <sub>line 1962 · C239 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
 - `registry.ts` you download one engine, not six  
-  <sub>line 1955 · C248 · defined on the page: six entries in `src/lib/components/labs/registry.ts`, each its own `import()`</sub>
-- Run 50770573784  
-  <sub>line 1958 · C237 · read from the GitHub API: gh run list</sub>
-- on `main` (2026-12-21) took 3 min 40 s.  
-  <sub>line 1959 · C238 · read from the GitHub API: gh run view 50770573784 createdAt/updatedAt</sub>
+  <sub>line 1971 · C252 · defined on the page: six entries in `src/lib/components/labs/registry.ts`, each its own `import()`</sub>
+- CI. Run 50770573784  
+  <sub>line 1974 · C241 · read from the GitHub API: gh run list</sub>
+- on `main` (2026-12-21) took 3 min 40 s. The step times below come from its step  
+  <sub>line 1975 · C242 · read from the GitHub API: gh run view 50770573784 createdAt/updatedAt</sub>
 - Checkout and setup-node take 10 s from 2 s, npm ci 4 s from 12 s, check 5 s from 16 s…  
-  <sub>line 1971 · C243 · read from the GitHub API: `gh run view 50770573784 --json jobs`, the same steps</sub>
+  <sub>line 1987 · C247 · read from the GitHub API: `gh run view 50770573784 --json jobs`, the same steps</sub>
 - title CI job "verify", run 50770573784 (time from job start)  
-  <sub>line 1972 · C239 · read from the GitHub API: gh run view</sub>
+  <sub>line 1988 · C243 · read from the GitHub API: gh run view</sub>
 - checkout + setup-node :done, 00:00:02, 10s npm ci :done, 00:00:12, 4s  
-  <sub>line 1977 · C240 · read from the GitHub API: gh run view steps actions/checkout..npm ci</sub>
+  <sub>line 1993 · C244 · read from the GitHub API: gh run view steps actions/checkout..npm ci</sub>
 - check :s1, 00:00:16, 5s lint :s2, 00:00:21, 5s  
-  <sub>line 1980 · C241 · read from the GitHub API: gh run view steps</sub>
+  <sub>line 1996 · C245 · read from the GitHub API: gh run view steps</sub>
 - unit tests :u, 00:00:26, 2s playwright install :done, 00:00:28, 37s browser suite ·…  
-  <sub>line 1983 · C242 · read from the GitHub API: gh run view steps</sub>
-- Unit tests finish 28 s into the job  
-  <sub>line 1988 · C244 · read from the GitHub API: `gh run view 50770573784 --json jobs`: unit step start + duration</sub>
+  <sub>line 1999 · C246 · read from the GitHub API: gh run view steps</sub>
+- Unit tests finish 28 s into the job, before the browser is installed.  
+  <sub>line 2004 · C248 · read from the GitHub API: `gh run view 50770573784 --json jobs`: unit step start + duration</sub>
 - npm run preview # serves the build on :4173  
-  <sub>line 1998 · C245 · recomputed from the repository: vite preview default port</sub>
+  <sub>line 2014 · C249 · recomputed from the repository: vite preview default port</sub>
 - node docs/tools/measure-bundle.mjs # in a second terminal: bytes per page, gzip level 9  
-  <sub>line 1999 · C247 · recomputed from the repository: measure-bundle.mjs</sub>
+  <sub>line 2015 · C251 · recomputed from the repository: measure-bundle.mjs</sub>
 - gh run view 50770573784 -R 667700996/Mk.01-SvelteKit-WebStudio --json jobs  
-  <sub>line 2002 · C246 · recomputed from the repository: repository owner</sub>
+  <sub>line 2018 · C250 · recomputed from the repository: repository owner</sub>
 
 ## 12 · Quality and correctness
 
 - Then Vitest beside the source, 96 tests.  
-  <sub>line 2021 · C253 · recomputed from the repository: vitest</sub>
-- subgraph Unit["② Vitest · beside the source · 96 tests  
-  <sub>line 2026 · C249 · recomputed from the repository: vitest</sub>
-- CRDT 25 seeds × 8 orders  
-  <sub>line 2028 · C250 · recomputed from the repository: crdt.test.ts</sub>
-- Theory Euclid for k ≤ n ≤ 32  
-  <sub>line 2028 · C251 · recomputed from the repository: theory.test.ts</sub>
-- smoke 200, one h1, no overflow  
-  <sub>line 2032 · C252 · recomputed from the repository: `tests/smoke.test.ts`</sub>
-- a11y axe on 27 routes  
-  <sub>line 2032 · C310 · recomputed from the repository: `tests/routes.ts`</sub>
-- The browser suite runs every file on desktop Chrome and on Pixel 7.  
-  <sub>line 2044 · C254 · recomputed from the repository: `playwright.config.ts` projects</sub>
+  <sub>line 2037 · C257 · recomputed from the repository: vitest</sub>
+- ② Vitest · beside the source · 96 tests  
+  <sub>line 2042 · C253 · recomputed from the repository: vitest</sub>
+- CRDT 25 seeds × 8 orders · Calc precedence, cycles · Theory Euclid for k ≤ n ≤ 32 ·… (figure: 25 8)  
+  <sub>line 2044 · C254 · recomputed from the repository: crdt.test.ts</sub>
+- CRDT 25 seeds × 8 orders · Calc precedence, cycles · Theory Euclid for k ≤ n ≤ 32 ·… (figure: 32)  
+  <sub>line 2044 · C255 · recomputed from the repository: theory.test.ts</sub>
+- vite build prerender crawl fails on a broken page link · a11y axe on 27 routes · smoke… (figure: 200)  
+  <sub>line 2048 · C256 · recomputed from the repository: `tests/smoke.test.ts`</sub>
+- vite build prerender crawl fails on a broken page link · a11y axe on 27 routes · smoke… (figure: 27)  
+  <sub>line 2048 · C314 · recomputed from the repository: `tests/routes.ts`</sub>
+- The browser suite runs every file on desktop Chrome and on Pixel 7. A full  
+  <sub>line 2060 · C258 · recomputed from the repository: `playwright.config.ts` projects</sub>
 - local run on 2026-12-22 gave 218 passed and 10 skipped; its duration depends on the…  
-  <sub>line 2045 · C255 · measured (see the methods): `npx playwright test` on 2026-12-22 (Apple M4); CI run 50770573784, e2e step</sub>
+  <sub>line 2061 · C259 · measured (see the methods): `npx playwright test` on 2026-12-22 (Apple M4); CI run 50770573784, e2e step</sub>
 - eight keyboard or audio tests don't run on Pixel 7, and two mobile-menu tests don't run…  
-  <sub>line 2047 · C256 · recomputed from the repository: the Pixel 7 device in `playwright.config.ts`; the eight and two are the `test.skip` calls in `tests/interactions.test.ts` and `tests/labs.test.ts`:101, and `npx playwright test` reports 10 skipped</sub>
-- `a11y.test.ts` 108  
-  <sub>line 2052 · C257 · recomputed from the repository: npx playwright test --list</sub>
-- `smoke.test.ts` 58  
-  <sub>line 2053 · C258 · recomputed from the repository: npx playwright test --list</sub>
-- `interactions.test.ts` 30  
-  <sub>line 2054 · C259 · recomputed from the repository: npx playwright test --list</sub>
-- `labs.test.ts` 16  
-  <sub>line 2055 · C260 · recomputed from the repository: npx playwright test --list</sub>
-- `performance.test.ts` 6  
-  <sub>line 2056 · C261 · recomputed from the repository: npx playwright test --list</sub>
-- `seo.test.ts` 6  
-  <sub>line 2057 · C262 · recomputed from the repository: npx playwright test --list</sub>
-- `contact.test.ts` 4  
-  <sub>line 2058 · C263 · recomputed from the repository: npx playwright test --list</sub>
-- All, on both devices 228  
-  <sub>line 2059 · C264 · recomputed from the repository: npx playwright test --list</sub>
+  <sub>line 2063 · C260 · recomputed from the repository: the Pixel 7 device in `playwright.config.ts`; the eight and two are the `test.skip` calls in `tests/interactions.test.ts` and `tests/labs.test.ts`:101, and `npx playwright test` reports 10 skipped</sub>
+- `a11y.test.ts` · 108  
+  <sub>line 2068 · C261 · recomputed from the repository: npx playwright test --list</sub>
+- `smoke.test.ts` · 58  
+  <sub>line 2069 · C262 · recomputed from the repository: npx playwright test --list</sub>
+- `interactions.test.ts` · 30  
+  <sub>line 2070 · C263 · recomputed from the repository: npx playwright test --list</sub>
+- `labs.test.ts` · 16  
+  <sub>line 2071 · C264 · recomputed from the repository: npx playwright test --list</sub>
+- `performance.test.ts` · 6  
+  <sub>line 2072 · C265 · recomputed from the repository: npx playwright test --list</sub>
+- `seo.test.ts` · 6  
+  <sub>line 2073 · C266 · recomputed from the repository: npx playwright test --list</sub>
+- `contact.test.ts` · 4  
+  <sub>line 2074 · C267 · recomputed from the repository: npx playwright test --list</sub>
+- All, on both devices · 228  
+  <sub>line 2075 · C268 · recomputed from the repository: npx playwright test --list</sub>
 - each of the 27 routes in `tests/routes.ts` returns 200  
-  <sub>line 2063 · C265 · recomputed from the repository: `tests/routes.ts`; smoke status</sub>
-- Unknown routes return the 404 page.  
-  <sub>line 2065 · C266 · recomputed from the repository: `tests/smoke.test.ts`</sub>
+  <sub>line 2079 · C269 · recomputed from the repository: `tests/routes.ts`; smoke status</sub>
+- sideways, and logs no error. Unknown routes return the 404 page. The RSS  
+  <sub>line 2081 · C270 · recomputed from the repository: `tests/smoke.test.ts`</sub>
 
 ## 13 · Accessibility
 
+- The 27 routes in `tests/routes.ts` are checked by axe in both themes, every control is a…  
+  <sub>line 2102 · C360 · recomputed from the repository: `tests/routes.ts`</sub>
 - on the 27 routes of `tests/routes.ts`, in light and dark, on desktop and Pixel 7: 108…  
-  <sub>line 2089 · C268 · recomputed from the repository: routes × 2 themes × 2 devices</sub>
+  <sub>line 2105 · C272 · recomputed from the repository: routes × 2 themes × 2 devices</sub>
 - The list covers every page type of the 32 pages; three of the five journal entries and…  
-  <sub>line 2092 · C309 · measured (see the methods): `npm run build` pages against `tests/routes.ts`</sub>
-- surface (8.1 · Surface)  
-  <sub>line 2102 · C269 · defined on the page: chapter link</sub>
-- text needs 4.5:1, and controls need 3:1 (WCAG 1.4.11)  
-  <sub>line 2107 · C275 · defined on the page: WCAG 2.2 SC 1.4.3 and 1.4.11</sub>
-- `--fg` `#0b0b0c` `#f3f3f4`  
-  <sub>line 2111 · C270 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
-- `--fg-2` `#4b4c52` `#a6a7ad`  
-  <sub>line 2112 · C271 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
-- `--fg-3` `#6e6f76` `#86878e`  
-  <sub>line 2113 · C272 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
-- `--accent` `#2450e6` `#7b96ff`  
-  <sub>line 2114 · C273 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
-- `--line-control` `#8b8c93` `#6a6b72` 3.3 / 3.7, controls only  
-  <sub>line 2115 · C274 · recomputed from the repository: tokens.css</sub>
+  <sub>line 2108 · C313 · measured (see the methods): `npm run build` pages against `tests/routes.ts`</sub>
+- surface (8.1 · Surface), and the smoke and accessibility tests run that  
+  <sub>line 2120 · C273 · defined on the page: chapter link</sub>
+- (`--fg` on `--bg` in each theme) and checks that the light accent clears 4.5:1 on white.… (figure: 4.5 1 3 1 1.4 11)  
+  <sub>line 2125 · C279 · defined on the page: WCAG 2.2 SC 1.4.3 and 1.4.11</sub>
+- (`--fg` on `--bg` in each theme) and checks that the light accent clears 4.5:1 on white.… (figure: 4.5 1 1)  
+  <sub>line 2125 · C361 · recomputed from the repository: color.test.ts: contrast('#2450e6', '#ffffff') &gt; 4.5</sub>
+- `--fg` · `#0b0b0c` `#f3f3f4` · 19.7 / 17.7  
+  <sub>line 2129 · C274 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
+- `--fg-2` · `#4b4c52` `#a6a7ad` · 8.6 / 8.2  
+  <sub>line 2130 · C275 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
+- `--fg-3` · `#6e6f76` `#86878e` · 5.0 / 5.5  
+  <sub>line 2131 · C276 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
+- `--accent` · `#2450e6` `#7b96ff` · 6.2 / 7.2  
+  <sub>line 2132 · C277 · recomputed from the repository: tokens.css; WCAG relative luminance against --bg</sub>
+- `--line-control` · `#8b8c93` `#6a6b72` · 3.3 / 3.7, controls only  
+  <sub>line 2133 · C278 · recomputed from the repository: tokens.css</sub>
 
 ## 14 · Design decisions
 
-- ADR 0001  
-  <sub>line 2125 · C276 · defined on the page: `docs/adr/0001-`\*.md</sub>
-- ADR 0002  
-  <sub>line 2126 · C277 · defined on the page: `docs/adr/0002-`\*.md</sub>
-- ADR 0003  
-  <sub>line 2127 · C278 · defined on the page: `docs/adr/0003-`\*.md</sub>
-- ADR 0004  
-  <sub>line 2128 · C279 · defined on the page: `docs/adr/0004-`\*.md</sub>
-- ADR 0005  
-  <sub>line 2129 · C280 · defined on the page: `docs/adr/0005-`\*.md</sub>
+- ADR 0001 The client ships no npm runtime dependencies; fonts are self-hosted · every…  
+  <sub>line 2143 · C280 · defined on the page: `docs/adr/0001-`\*.md</sub>
+- ADR 0002 Every live canvas goes through `createSurface` (Glyph Suite's worker mirrors…  
+  <sub>line 2144 · C281 · defined on the page: `docs/adr/0002-`\*.md</sub>
+- ADR 0003 `registry.ts` maps each slug to a dynamic `import()` · the home page carries no…  
+  <sub>line 2145 · C282 · defined on the page: `docs/adr/0003-`\*.md</sub>
+- ADR 0004 A state-based LWW-Map keyed by cell, stamped with hybrid logical clocks ·…  
+  <sub>line 2146 · C283 · defined on the page: `docs/adr/0004-`\*.md</sub>
+- ADR 0005 Vitest beside pure modules; Playwright against the production build ·…  
+  <sub>line 2147 · C284 · defined on the page: `docs/adr/0005-`\*.md</sub>
 - ADR 0001, no runtime dependencies, is satisfied by the colophon's dependency count read…  
-  <sub>line 2213 · C267 · defined on the page: `docs/adr/0001`…0005</sub>
-- one column grid (12 columns, 4 below 48 rem)  
-  <sub>line 2219 · C281 · recomputed from the repository: tokens.css --columns; GridOverlay.svelte @media (max-width: 47.99rem)</sub>
+  <sub>line 2231 · C271 · defined on the page: `docs/adr/0001`…0005</sub>
+- sans (Inter), one mono (IBM Plex Mono) and one column grid (12 columns, 4 below 48 rem).…  
+  <sub>line 2237 · C285 · recomputed from the repository: tokens.css --columns; GridOverlay.svelte @media (max-width: 47.99rem)</sub>
+- still hold literal pixel sizes (borders, offsets and radii such as a 2 px  
+  <sub>line 2239 · C362 · recomputed from the repository: component styles, e.g. QuantumDocs.svelte border-radius: 2px</sub>
 
 ## 15 · Lineage
 
-- 1891 · Hilbert  
-  <sub>line 2233 · C282 · published source: footnote `[^hilbert]`</sub>
-- 1962 · Kahn  
-  <sub>line 2234 · C283 · published source: footnote `[^kahn]`</sub>
-- 1972 · Tarjan  
-  <sub>line 2235 · C284 · published source: footnote `[^tarjan]`</sub>
-- 1973 · Pratt  
-  <sub>line 2236 · C285 · published source: footnote `[^pratt]`</sub>
-- 1973 · Chowning  
-  <sub>line 2237 · C286 · published source: footnote `[^chowning]`</sub>
-- 1983 · Gray  
-  <sub>line 2238 · C287 · published source: footnote `[^grayscott]`</sub>
-- 1993 · Pearson  
-  <sub>line 2239 · C288 · published source: footnote `[^pearson]`</sub>
-- 1999 · Stam  
-  <sub>line 2240 · C289 · published source: footnote `[^stam]`</sub>
-- 2001 · Fedkiw  
-  <sub>line 2241 · C290 · published source: footnote `[^fedkiw]`</sub>
-- 2003 · Bjorklund  
-  <sub>line 2242 · C291 · published source: footnote `[^bjorklund]`</sub>
-- 2005 · Toussaint  
-  <sub>line 2243 · C292 · published source: footnote `[^toussaint]`</sub>
-- 2011 · Shapiro  
-  <sub>line 2244 · C293 · published source: footnote `[^shapiro]`</sub>
-- 2013 · Wilson  
-  <sub>line 2245 · C294 · published source: footnote `[^wilson]`</sub>
-- 2014 · Kulkarni  
-  <sub>line 2246 · C295 · published source: footnote `[^kulkarni]`</sub>
-- 2020 · Ottosson, OKLab  
-  <sub>line 2247 · C296 · published source: footnote `[^ottosson]`</sub>
+- 1891 · Hilbert, space-filling curve · pairing old and new particles by curve rank (8.6 ·…  
+  <sub>line 2252 · C286 · published source: footnote `[^hilbert]`</sub>
+- 1962 · Kahn, topological sort · recomputing only the affected cells, in order (8.8 ·…  
+  <sub>line 2253 · C287 · published source: footnote `[^kahn]`</sub>
+- 1972 · Tarjan, strongly connected components · reporting a cycle with its path (8.8 ·…  
+  <sub>line 2254 · C288 · published source: footnote `[^tarjan]`</sub>
+- 1973 · Pratt, top-down operator precedence · the formula parser and its binding powers…  
+  <sub>line 2255 · C289 · published source: footnote `[^pratt]`</sub>
+- 1973 · Chowning, FM synthesis · the bell voice (8.5 · Sonic Orbit)  
+  <sub>line 2256 · C290 · published source: footnote `[^chowning]`</sub>
+- 1983 · Gray & Scott, autocatalysis · the autocatalytic reaction terms; the diffusion…  
+  <sub>line 2257 · C291 · published source: footnote `[^grayscott]`</sub>
+- 1993 · Pearson, complex patterns · the (F, k) preset map (8.4 · Flicker Field)  
+  <sub>line 2258 · C292 · published source: footnote `[^pearson]`</sub>
+- 1999 · Stam, Stable Fluids · the unconditionally stable fluid solver (8.3 · Holo Cascade)  
+  <sub>line 2259 · C293 · published source: footnote `[^stam]`</sub>
+- 2001 · Fedkiw, Stam & Jensen, vorticity confinement · the force that restores small…  
+  <sub>line 2260 · C294 · published source: footnote `[^fedkiw]`</sub>
+- 2003 · Bjorklund, even timing · the necklaces the closed-form rhythm reproduces (8.5 ·…  
+  <sub>line 2261 · C295 · published source: footnote `[^bjorklund]`</sub>
+- 2005 · Toussaint, Euclidean rhythms · the four voices' patterns (8.5 · Sonic Orbit)  
+  <sub>line 2262 · C296 · published source: footnote `[^toussaint]`</sub>
+- 2011 · Shapiro et al., CRDTs · the LWW-Map as a join-semilattice (8.7 · Sense Grid)  
+  <sub>line 2263 · C297 · published source: footnote `[^shapiro]`</sub>
+- 2013 · Wilson, A Tale of Two Clocks · look-ahead scheduling on the audio clock (8.5 ·…  
+  <sub>line 2264 · C298 · published source: footnote `[^wilson]`</sub>
+- 2014 · Kulkarni et al., hybrid logical clocks · wall time plus a counter, so stamps stay…  
+  <sub>line 2265 · C299 · published source: footnote `[^kulkarni]`</sub>
+- 2020 · Ottosson, OKLab · the engines' colour ramps and dye hues (8.1 · Surface, 8.3 ·…  
+  <sub>line 2266 · C300 · published source: footnote `[^ottosson]`</sub>
 
 ## 16 · Codebase
 
@@ -737,147 +772,149 @@ blank and comment lines are here, per language.
 - Browser tests and route list (`tests/`): 8 files, 74 blank, 14 comment, 481 code
 
 - About 15,000 lines of code in 127 files, of which 2,908 lines of code (3,295 non-blank…  
-  <sub>line 2253 · C297 · recomputed from the repository: cloc</sub>
-- Counted with cloc 2.12 over git-tracked files.  
-  <sub>line 2255 · C298 · recomputed from the repository: cloc --version</sub>
-- `src/` without tests 127 14,969  
-  <sub>line 2260 · C299 · recomputed from the repository: cloc</sub>
-- ↳ Svelte 48 9,556  
-  <sub>line 2261 · C300 · recomputed from the repository: cloc</sub>
-- ↳ TypeScript 61 4,414  
-  <sub>line 2262 · C301 · recomputed from the repository: cloc</sub>
-- ↳ CSS 3 585  
-  <sub>line 2263 · C302 · recomputed from the repository: cloc</sub>
-- ↳ JSON, Markdown, HTML 15 414  
-  <sub>line 2264 · C303 · recomputed from the repository: cloc</sub>
-- ↳ of which `src/lib/engine` 19 2,908  
-  <sub>line 2265 · C304 · recomputed from the repository: cloc</sub>
-- Unit tests 8 510  
-  <sub>line 2266 · C305 · recomputed from the repository: cloc</sub>
-- Browser tests and route list (`tests/`) 8 481  
-  <sub>line 2267 · C306 · recomputed from the repository: cloc</sub>
+  <sub>line 2272 · C301 · recomputed from the repository: cloc</sub>
+- Counted with cloc 2.12 over git-tracked files. Tests are separated by file  
+  <sub>line 2274 · C302 · recomputed from the repository: cloc --version</sub>
+- `src/` without tests · 127 · 14,969  
+  <sub>line 2279 · C303 · recomputed from the repository: cloc</sub>
+- ↳ Svelte · 48 · 9,556  
+  <sub>line 2280 · C304 · recomputed from the repository: cloc</sub>
+- ↳ TypeScript · 61 · 4,414  
+  <sub>line 2281 · C305 · recomputed from the repository: cloc</sub>
+- ↳ CSS · 3 · 585  
+  <sub>line 2282 · C306 · recomputed from the repository: cloc</sub>
+- ↳ JSON, Markdown, HTML · 15 · 414  
+  <sub>line 2283 · C307 · recomputed from the repository: cloc</sub>
+- ↳ of which `src/lib/engine` · 19 · 2,908  
+  <sub>line 2284 · C308 · recomputed from the repository: cloc</sub>
+- Unit tests · 8 · 510  
+  <sub>line 2285 · C309 · recomputed from the repository: cloc</sub>
+- Browser tests and route list (`tests/`) · 8 · 481  
+  <sub>line 2286 · C310 · recomputed from the repository: cloc</sub>
 - On top of the code, cloc counts 2,028 blank and 699 comment lines in `src/` (322 and 387…  
-  <sub>line 2269 · C307 · recomputed from the repository: cloc</sub>
-- ├── routes/ 32 pages  
-  <sub>line 2279 · C308 · measured (see the methods): `npm run build`: 30 prerendered pages, plus the server-rendered /blog and /contact</sub>
-- 32 pages (6 still template copy)  
-  <sub>line 2279 · C337 · measured (see the methods): `npm run build` pages; the six template routes in `src/routes`</sub>
+  <sub>line 2288 · C311 · recomputed from the repository: cloc</sub>
+- ├── routes/ 32 pages (figure: 32)  
+  <sub>line 2298 · C312 · measured (see the methods): `npm run build`: 30 prerendered pages, plus the server-rendered /blog and /contact</sub>
+- ├── routes/ 32 pages: 8 template or placeholder, 8 samples · rss.xml · sitemap.xml ·… (figure: 32 8 8)  
+  <sub>line 2298 · C341 · measured (see the methods): `npm run build` pages; the six template routes plus /privacy and /terms; samples: the journal entries (`src/posts`, `src/content/articles`) and sampleProjects</sub>
 
 ## 17 · Development
 
-- 1 · Engine  
-  <sub>line 2336 · C311 · defined on the page: step label</sub>
-- 2 · Drive the canvas  
-  <sub>line 2336 · C312 · defined on the page: step label</sub>
-- 3 · Catalogue  
-  <sub>line 2336 · C313 · defined on the page: step label</sub>
-- 4 · Component  
-  <sub>line 2340 · C314 · defined on the page: step label</sub>
-- 5 · Register  
-  <sub>line 2340 · C315 · defined on the page: step label</sub>
-- 6 · Prove it  
-  <sub>line 2340 · C316 · defined on the page: step label</sub>
+- 1 · Engine src/lib/engine/name/ pure parts + tests · 2 · Drive the canvas through… (figure: 1)  
+  <sub>line 2355 · C315 · defined on the page: step label</sub>
+- 1 · Engine src/lib/engine/name/ pure parts + tests · 2 · Drive the canvas through… (figure: 2)  
+  <sub>line 2355 · C316 · defined on the page: step label</sub>
+- 1 · Engine src/lib/engine/name/ pure parts + tests · 2 · Drive the canvas through… (figure: 3)  
+  <sub>line 2355 · C317 · defined on the page: step label</sub>
+- 4 · Component labs/experiments/Name.svelte Instrument · Range · Toggle · 5 · Register… (figure: 4)  
+  <sub>line 2359 · C318 · defined on the page: step label</sub>
+- 4 · Component labs/experiments/Name.svelte Instrument · Range · Toggle · 5 · Register… (figure: 5)  
+  <sub>line 2359 · C319 · defined on the page: step label</sub>
+- 4 · Component labs/experiments/Name.svelte Instrument · Range · Toggle · 5 · Register… (figure: 6)  
+  <sub>line 2359 · C320 · defined on the page: step label</sub>
 
 ## 18 · History
 
 - From a first commit with 15 page routes to six lab engines on a shared core, in 285…  
-  <sub>line 2396 · C317 · recomputed from the repository: git ls-tree of the first commit; git rev-list --count ac42e1f</sub>
+  <sub>line 2415 · C321 · recomputed from the repository: git ls-tree of the first commit; git rev-list --count ac42e1f; git log -1 --date=short ac42e1f</sub>
 - 2025-11-22 first commit 75601bf with routes for work, labs and blog, and planning docs.…  
-  <sub>line 2405 · C325 · recomputed from the repository: git</sub>
+  <sub>line 2424 · C329 · recomputed from the repository: git</sub>
 - 2025-11-22 : First commit · 75601bf  
-  <sub>line 2407 · C318 · recomputed from the repository: git rev-list --max-parents=0</sub>
+  <sub>line 2426 · C322 · recomputed from the repository: git rev-list --max-parents=0</sub>
 - 2025-12-12 : svelte.config.ts : 12–16 Dec · 185 commits  
-  <sub>line 2410 · C319 · recomputed from the repository: git log --diff-filter=A; commits per day</sub>
-- 2025-12-12 : svelte.config.ts  
-  <sub>line 2410 · C320 · recomputed from the repository: git log --diff-filter=A</sub>
+  <sub>line 2429 · C323 · recomputed from the repository: git log --diff-filter=A; commits per day</sub>
+- 2025-12-12 : svelte.config.ts (figure: 2025 12 12)  
+  <sub>line 2429 · C324 · recomputed from the repository: git log --diff-filter=A</sub>
 - 12–16 Dec · 185 commits  
-  <sub>line 2411 · C321 · recomputed from the repository: commits per day</sub>
+  <sub>line 2430 · C325 · recomputed from the repository: commits per day</sub>
 - 2026-10-08 : design tokens  
-  <sub>line 2412 · C322 · recomputed from the repository: tokens.css first added</sub>
+  <sub>line 2431 · C326 · recomputed from the repository: tokens.css first added</sub>
 - 2026-12-16 : CI workflow  
-  <sub>line 2415 · C323 · recomputed from the repository: ci.yml first added</sub>
+  <sub>line 2434 · C327 · recomputed from the repository: ci.yml first added</sub>
 - 2026-12-18 : src/lib/engine · Vitest  
-  <sub>line 2416 · C324 · recomputed from the repository: surface.ts first added</sub>
+  <sub>line 2435 · C328 · recomputed from the repository: surface.ts first added</sub>
 - Commits per month, from `git log --date=format:%Y-%m` at `ac42e1f` (2026-12-21)  
-  <sub>line 2420 · C326 · recomputed from the repository: commit date of ac42e1f</sub>
+  <sub>line 2439 · C330 · recomputed from the repository: commit date of ac42e1f</sub>
 - 28 in November 2025 and 205 in December 2025, none from January to June 2026, 17 in…  
-  <sub>line 2435 · C331 · recomputed from the repository: git</sub>
+  <sub>line 2454 · C335 · recomputed from the repository: git</sub>
 - title "Commits per month, Nov 2025 – Dec 2026"  
-  <sub>line 2436 · C327 · defined on the page: chart range</sub>
+  <sub>line 2455 · C331 · defined on the page: chart range</sub>
 - x-axis ["Nov 25", "Dec 25", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"…  
-  <sub>line 2437 · C328 · defined on the page: month labels</sub>
+  <sub>line 2456 · C332 · defined on the page: month labels</sub>
 - y-axis "commits" 0 --> 220  
-  <sub>line 2438 · C329 · defined on the page: axis range</sub>
+  <sub>line 2457 · C333 · defined on the page: axis range</sub>
 - line [28, 205, 0, 0, 0, 0, 0, 0, 17, 0, 0, 19, 0, 16]  
-  <sub>line 2439 · C330 · recomputed from the repository: git log --date=format:%Y-%m at ac42e1f</sub>
+  <sub>line 2458 · C334 · recomputed from the repository: git log --date=format:%Y-%m at ac42e1f</sub>
 - Line chart of commits per month: 28 in November 2025, 205 in December 2025, none from…  
-  <sub>line 2447 · C332 · recomputed from the repository: git</sub>
+  <sub>line 2466 · C336 · recomputed from the repository: git</sub>
 
 ## 19 · Roadmap
 
 - real domain. `mk1.studio` did not answer on 2026-12-22.  
-  <sub>line 2459 · C340 · measured (see the methods): `curl -L https://mk1.studio` got no answer (000) on 2026-12-22</sub>
-- commissions / 2026", [`+page.svelte`]  
-  <sub>line 2471 · C345 · published source: `src/routes/+page.svelte`: 'Open to exceptional teams and selected commissions / 2026'</sub>
-- studio hours and 24-hour reply  
-  <sub>line 2475 · C346 · published source: `src/routes/contact/+page.svelte`: 'Usually within 24 hours'</sub>
+  <sub>line 2478 · C344 · measured (see the methods): `curl -L https://mk1.studio` got no answer (000) on 2026-12-22</sub>
+- contact block ("selected commissions / 2026")  
+  <sub>line 2494 · C363 · recomputed from the repository: `src/routes/+page.svelte`: 'Open to exceptional teams and selected commissions / 2026'</sub>
+- \- the contact page's kickoff promise, studio hours and 24-hour reply  
+  <sub>line 2500 · C364 · recomputed from the repository: `src/routes/contact/+page.svelte`: 'Usually within 24 hours'</sub>
+- \- the work index's "Selected systems / 2024—2026" and its closing "Have  
+  <sub>line 2502 · C190 · version in a name: `src/routes/work/+page.svelte`:11, quoted</sub>
 - `docs/audit.md` targets ≥ 95 in every category.  
-  <sub>line 2493 · C339 · recomputed from the repository: `docs/audit.md`</sub>
+  <sub>line 2527 · C343 · recomputed from the repository: `docs/audit.md`</sub>
 
 ## 20 · FAQ and troubleshooting
 
-- (8.2 · GL toolkit)  
-  <sub>line 2543 · C341 · defined on the page: chapter link</sub>
+- colour buffer, and the lab names the missing one (8.2 · GL toolkit). Try a current…  
+  <sub>line 2577 · C345 · defined on the page: chapter link</sub>
 
 ## 21 · Glossary
 
-- Digest A 32-bit FNV-1a hash  
-  <sub>line 2585 · C338 · recomputed from the repository: lww.ts digest: Math.imul FNV-1a over 32 bits</sub>
-- the analyser turns the last 512 samples into 256 frequency bins  
-  <sub>line 2589 · C342 · recomputed from the repository: engine.ts fftSize</sub>
-- KB, KiB 1,000 bytes; 1,024 bytes  
-  <sub>line 2602 · C343 · defined on the page: unit definitions</sub>
-- Laplacian The sum of second derivatives, $`\nabla^2`$  
-  <sub>line 2604 · C333 · defined on the page: notation</sub>
-- the tests check level AA of version 2.2  
-  <sub>line 2626 · C344 · recomputed from the repository: `tests/a11y.test.ts` wcag22aa</sub>
+- Digest · A 32-bit FNV-1a hash of a replica's visible entries; the lab compares digests…  
+  <sub>line 2619 · C342 · recomputed from the repository: lww.ts digest: Math.imul FNV-1a over 32 bits</sub>
+- FFT · Fast Fourier transform: the analyser turns the last 512 samples into 256 frequency…  
+  <sub>line 2623 · C346 · recomputed from the repository: engine.ts fftSize</sub>
+- KB, KiB · 1,000 bytes; 1,024 bytes  
+  <sub>line 2636 · C347 · defined on the page: unit definitions</sub>
+- Laplacian · The sum of second derivatives, $`\nabla^2`$; on a grid, a weighted difference between a…  
+  <sub>line 2638 · C337 · defined on the page: notation</sub>
+- WCAG · Web Content Accessibility Guidelines; the tests check level AA of version 2.2  
+  <sub>line 2660 · C348 · recomputed from the repository: `tests/a11y.test.ts` wcag22aa</sub>
 
 ## 22 · The Mk series
 
-- where one exists, to the test or measurement that checks it.  
-  <sub>line 2638 · C347 · published source: github.com/667700996/Mk.02-React-WebStudio README tagline (line 14, commit 8d1c8973)</sub>
+- whose every claim links to its code and, where one exists, to its test or measurement.  
+  <sub>line 2672 · C365 · published source: github.com/667700996/Mk.02-React-WebStudio README tagline (line 14, commit e3fb7fbe)</sub>
 
 ## Licence and credits
 
-- © 2025 Hwan.  
-  <sub>line 2647 · C348 · recomputed from the repository: `LICENSE`</sub>
+- Released under the MIT License, © 2025 Hwan.  
+  <sub>line 2681 · C366 · recomputed from the repository: `LICENSE`</sub>
 - D. Hilbert, "Über die stetige Abbildung einer Linie auf ein Flächenstück," Mathematische…  
-  <sub>line 2664 · C349 · published source: the published work itself (hilbert)</sub>
+  <sub>line 2698 · C367 · published source: the published work itself (hilbert)</sub>
 - A. B. Kahn, "Topological sorting of large networks," Communications of the ACM 5(11)…  
-  <sub>line 2666 · C350 · published source: the published work itself (kahn)</sub>
+  <sub>line 2700 · C368 · published source: the published work itself (kahn)</sub>
 - R. Tarjan, "Depth-first search and linear graph algorithms," SIAM Journal on Computing…  
-  <sub>line 2668 · C351 · published source: the published work itself (tarjan)</sub>
+  <sub>line 2702 · C369 · published source: the published work itself (tarjan)</sub>
 - V. R. Pratt, "Top Down Operator Precedence," POPL, 1973. Cited in `parser.ts`.  
-  <sub>line 2670 · C352 · published source: the published work itself (pratt)</sub>
+  <sub>line 2704 · C370 · published source: the published work itself (pratt)</sub>
 - P. Gray and S. K. Scott, "Autocatalytic reactions in the isothermal, continuous stirred…  
-  <sub>line 2672 · C353 · published source: the published work itself (grayscott)</sub>
+  <sub>line 2706 · C371 · published source: the published work itself (grayscott)</sub>
 - J. E. Pearson, "Complex Patterns in a Simple System," Science 261, 1993. The presets are…  
-  <sub>line 2674 · C354 · published source: the published work itself (pearson)</sub>
+  <sub>line 2708 · C372 · published source: the published work itself (pearson)</sub>
 - J. Stam, "Stable Fluids," SIGGRAPH, 1999. Cited in `fluid/scene.ts`.  
-  <sub>line 2676 · C355 · published source: the published work itself (stam)</sub>
+  <sub>line 2710 · C373 · published source: the published work itself (stam)</sub>
 - R. Fedkiw, J. Stam and H. W. Jensen, "Visual Simulation of Smoke," SIGGRAPH, 2001. Cited…  
-  <sub>line 2678 · C356 · published source: the published work itself (fedkiw)</sub>
+  <sub>line 2712 · C374 · published source: the published work itself (fedkiw)</sub>
 - E. Bjorklund, "The Theory of Rep-Rate Pattern Generation in the SNS Timing System," SNS…  
-  <sub>line 2680 · C357 · published source: the published work itself (bjorklund)</sub>
+  <sub>line 2714 · C375 · published source: the published work itself (bjorklund)</sub>
 - G. Toussaint, "The Euclidean Algorithm Generates Traditional Musical Rhythms," BRIDGES…  
-  <sub>line 2682 · C358 · published source: the published work itself (toussaint)</sub>
+  <sub>line 2716 · C376 · published source: the published work itself (toussaint)</sub>
 - M. Shapiro, N. Preguiça, C. Baquero and M. Zawirski, "Conflict-free Replicated Data…  
-  <sub>line 2684 · C359 · published source: the published work itself (shapiro)</sub>
+  <sub>line 2718 · C377 · published source: the published work itself (shapiro)</sub>
 - C. Wilson, "A Tale of Two Clocks: Scheduling Web Audio with Precision," HTML5 Rocks…  
-  <sub>line 2686 · C360 · published source: the published work itself (wilson)</sub>
+  <sub>line 2720 · C378 · published source: the published work itself (wilson)</sub>
 - J. Chowning, "The Synthesis of Complex Audio Spectra by Means of Frequency Modulation,"…  
-  <sub>line 2688 · C361 · published source: the published work itself (chowning)</sub>
+  <sub>line 2722 · C379 · published source: the published work itself (chowning)</sub>
 - B. Ottosson, "A perceptual color space for image processing," 2020. Cited in `color.ts`.  
-  <sub>line 2690 · C362 · published source: the published work itself (ottosson)</sub>
+  <sub>line 2724 · C380 · published source: the published work itself (ottosson)</sub>
 - S. Kulkarni, M. Demirbas, D. Madappa, B. Avva and M. Leone, "Logical Physical Clocks,"…  
-  <sub>line 2692 · C363 · published source: the published work itself (kulkarni)</sub>
+  <sub>line 2726 · C381 · published source: the published work itself (kulkarni)</sub>
