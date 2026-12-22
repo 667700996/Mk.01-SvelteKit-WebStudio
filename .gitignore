@@ -12,3 +12,5 @@ yarn-error.log*
 pnpm-debug.log*
 test-results/
 playwright-report/
+
+.readme-work/

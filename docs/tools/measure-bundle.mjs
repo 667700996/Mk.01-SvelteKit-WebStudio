@@ -1,0 +1,77 @@
+// Measures the client JavaScript each page loads, from the production build.
+// The README's byte figures (11 · Performance) come from this script.
+//
+//   npm run build
+//   npm run preview                     # serves the build on :4173; leave it running
+//   node docs/tools/measure-bundle.mjs  # in a second terminal
+//
+// It opens / and each lab in Playwright's Chromium, records every .js request,
+// gzips each file at level 9 and prints one JSON object. Chunk names hash
+// differently per build, so totals move by a few bytes between builds.
+import { chromium } from "@playwright/test";
+import { gzipSync } from "node:zlib";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const client = ROOT + ".svelte-kit/output/client";
+const raw = (s) => readFileSync(client + s).length;
+const gz = (s) => gzipSync(readFileSync(client + s), { level: 9 }).length;
+const sum = (fs, f = gz) => fs.reduce((a, x) => a + f(x), 0);
+const LABS = [
+  "holo-cascade",
+  "flicker-field",
+  "sonic-orbit",
+  "glyph-suite",
+  "sense-grid",
+  "quantum-docs",
+];
+const b = await chromium.launch();
+async function visit(path) {
+  const p = await b.newPage();
+  const seen = new Set();
+  p.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname.endsWith(".js")) seen.add(u.pathname);
+  });
+  await p.goto("http://localhost:4173" + path, { waitUntil: "networkidle" });
+  await p.waitForTimeout(800);
+  await p.close();
+  return seen;
+}
+const home = await visit("/");
+const labs = {};
+for (const s of LABS) labs[s] = [...(await visit("/labs/" + s))].filter((x) => !home.has(x));
+await b.close();
+const uses = new Map();
+for (const l of Object.values(labs)) for (const f of l) uses.set(f, (uses.get(f) ?? 0) + 1);
+const all = [];
+const walk = (d) => {
+  for (const n of readdirSync(client + d)) {
+    const p = d + "/" + n;
+    if (statSync(client + p).isDirectory()) walk(p);
+    else if (p.endsWith(".js")) all.push(p);
+  }
+};
+walk("/_app");
+const used = new Set([...home, ...Object.values(labs).flat()]);
+const rest = all.filter((f) => !used.has(f));
+const worker = rest.filter((f) => f.includes("worker"));
+const shared = [...uses].filter(([, c]) => c > 1).map(([f]) => f);
+const out = {
+  measured: new Date().toISOString(),
+  home: { files: home.size, raw: sum([...home], raw), gzip: sum([...home]) },
+  beyondHome: Object.fromEntries(
+    LABS.map((s) => [s, { files: labs[s].length, gzip: sum(labs[s]) }]),
+  ),
+  own: Object.fromEntries(
+    LABS.map((s) => {
+      const own = labs[s].filter((f) => uses.get(f) === 1);
+      const extra = s === "glyph-suite" ? worker : [];
+      return [s, { files: own.length + extra.length, gzip: sum(own) + sum(extra) }];
+    }),
+  ),
+  sharedByLabs: { files: shared.length, gzip: sum(shared) },
+  otherPages: { files: rest.length - worker.length, gzip: sum(rest) - sum(worker) },
+  all: { files: all.length, gzip: sum(all) },
+};
+console.log(JSON.stringify(out, null, 1));

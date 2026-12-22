@@ -6,7 +6,9 @@
 Every word is converted to outlines with the site's own fonts (Inter and
 IBM Plex Mono from node_modules), because GitHub shows SVGs as images and
 images cannot load web fonts. Every animation starts from the finished frame,
-so a renderer without CSS animation still shows the whole picture.
+so a renderer without CSS animation still shows the whole picture, and every
+animation stops within 5 s (WCAG 2.2.2): the playhead turns once, the cursor
+blinks four times and each orbit drifts for 4.8 s.
 """
 
 import io
@@ -123,28 +125,92 @@ DEFAULT_SCORE = {
 W, H = 1280, 440
 CX, CY = 1004, 220
 BAR = 4.0  # seconds per bar: the playhead's revolution
+DRIFT = 4.8  # seconds each orbit drifts before it holds still
 
 
-def hero(theme):
+def score(t, cx, cy, k=1.0):
+    """Orbital shells and the default score's rings around (cx, cy), scaled by k."""
+    o = []
+    # Orbital shells: dashed ellipses whose dots drift, like the instanced particles.
+    rnd = mulberry32(0x4D4B01)
+    for s in range(7):
+        rx = (70 + s * 17) * k
+        ry = rx * (0.5 + 0.12 * math.sin(s * 1.7))
+        rot = -32 + s * 9
+        hue = t["hues"][s % 4]
+        dash = 2 + int(rnd() * 9)
+        dur = 16 + s * 4 + rnd() * 6
+        op = 0.35 + 0.4 * rnd()
+        rev = "animation-direction:reverse;" if s % 2 else ""
+        o.append(f'<ellipse class="orbit" cx="{cx}" cy="{cy}" rx="{rx:.1f}" ry="{ry:.1f}" '
+                 f'transform="rotate({rot:.1f} {cx} {cy})" fill="none" stroke="{hue}" stroke-opacity="{op:.2f}" '
+                 f'stroke-width="{2.2 * k:.1f}" stroke-linecap="round" stroke-dasharray="0 {dash * k:.1f}" '
+                 f'style="animation-duration:{dur:.1f}s;animation-iteration-count:{DRIFT / round(dur, 1):.3f};{rev}"/>')
+
+    # Sonic Orbit's default score: patternsFor(0.45, 0x2a) in src/lib/engine/audio/engine.ts.
+    rings = [(DEFAULT_SCORE["kick"], 190, t["fg"]), (DEFAULT_SCORE["hat"], 172, t["hues"][1]),
+             (DEFAULT_SCORE["bass"], 154, t["hues"][2]), (DEFAULT_SCORE["bell"], 136, t["accent"])]
+    for pattern, radius, color in rings:
+        radius *= k
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="{radius:.1f}" fill="none" stroke="{t["line"]}"/>')
+        for i, on in enumerate(c == "x" for c in pattern.split()):
+            a = -math.pi / 2 + i / 16 * 2 * math.pi
+            x, y = cx + radius * math.cos(a), cy + radius * math.sin(a)
+            if on:
+                o.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="{3.6 * k:.1f}" fill="{color}" '
+                         f'style="animation-delay:{i / 16 * BAR:.3f}s"/>')
+            else:
+                o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{1.6 * k:.1f}" fill="{t["fg3"]}" opacity=".5"/>')
+    o.append(f'<g class="head" style="transform-origin:{cx}px {cy}px"><line x1="{cx}" y1="{cy}" x2="{cx}" '
+             f'y2="{cy - 194 * k:.1f}" stroke="{t["accent"]}" stroke-width="{1.5 * k:.1f}" stroke-linecap="round"/>'
+             f'<circle cx="{cx}" cy="{cy - 194 * k:.1f}" r="{3 * k:.1f}" fill="{t["accent"]}"/></g>')
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="{4 * k:.1f}" fill="{t["accent"]}"/>')
+    return o
+
+
+def hero(theme, narrow=False):
     t = THEMES[theme]
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
+    w, h = (640, 540) if narrow else (W, H)
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
          f'aria-labelledby="title"><title id="title">MK.01 · Digital matter, engineered. Six labs. Every engine '
          f'hand-written. Zero runtime dependencies.</title>']
     o.append(f"""<style>
 .rise {{ animation: rise .9s cubic-bezier(.2,.7,.2,1) backwards; }}
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(14px); }} }}
-.head {{ transform-origin: {CX}px {CY}px; animation: spin {BAR}s linear infinite; }}
+.head {{ animation: spin {BAR}s linear 1; }}
 @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
-.hit {{ transform-box: fill-box; transform-origin: center; animation: hit {BAR}s linear infinite; }}
-@keyframes hit {{ 0% {{ transform: scale(1.9); }} 12%, 100% {{ transform: scale(1); }} }}
-.orbit {{ animation: drift linear infinite; }}
+.hit {{ transform-box: fill-box; transform-origin: center; animation: hit {BAR * 0.12:.2f}s linear 1; }}
+@keyframes hit {{ from {{ transform: scale(1.9); }} to {{ transform: scale(1); }} }}
+.orbit {{ animation: drift linear 1 forwards; }}
 @keyframes drift {{ to {{ stroke-dashoffset: -600; }} }}
-.blink {{ animation: blink 1.2s steps(1) infinite; }}
+.blink {{ animation: blink 1.2s steps(1) 4; }}
 @keyframes blink {{ 50% {{ opacity: 0; }} }}
 {MOTION_OFF}
 </style>""")
-    o.append(f'<rect width="{W}" height="{H}" rx="20" fill="{t["bg"]}"/>')
-    o.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="{t["line"]}"/>')
+    o.append(f'<rect width="{w}" height="{h}" rx="20" fill="{t["bg"]}"/>')
+    o.append(f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="19.5" fill="none" stroke="{t["line"]}"/>')
+
+    def rise(delay, body):
+        return f'<g class="rise" style="animation-delay:{delay}s">{body}</g>'
+
+    if narrow:
+        # Shown at about 324 px wide on a phone, so every size here is about twice what it reads as.
+        margin = 44
+        for x in (margin, w / 2, w - margin):
+            o.append(f'<line x1="{x:.1f}" y1="0" x2="{x:.1f}" y2="{h}" stroke="{t["line"]}"/>')
+        o.append(rise(.05, text(MONO, "MK.01 · DESIGN-ENGINEERING", margin, 76, 22, t["fg3"], 1.2)
+                      + text(MONO, "PORTFOLIO · SVELTEKIT", margin, 110, 22, t["fg3"], 1.2)))
+        o.append(rise(.15, text(SANS_BOLD, "Digital", margin - 3, 214, 92, t["fg"], -3.6)))
+        o.append(rise(.22, text(SANS_BOLD, "matter,", margin - 3, 300, 92, t["fg"], -3.6)))
+        eng = "engineered"
+        o.append(rise(.3, text(SANS_BOLD, eng, margin - 3, 386, 92, t["fg"], -3.6)
+                      + text(SANS_BOLD, ".", margin - 3 + SANS_BOLD.width(eng, 92, -3.6) - 3.6, 386, 92, t["accent"])))
+        o.append(rise(.5, text(SANS, "Six labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
+                      + text(SANS, "Zero runtime dependencies.", margin, 490, 30, t["fg2"])))
+        # The score sits beside the short first lines of the headline.
+        o += score(t, 506, 212, 0.52)
+        o.append("</svg>")
+        return "\n".join(o)
 
     # The 12-column grid the site draws under G: 64 px margins, 24 px gutters.
     margin, gutter = 64, 24
@@ -153,54 +219,18 @@ def hero(theme):
     for x in xs:
         o.append(f'<line x1="{x:.1f}" y1="0" x2="{x:.1f}" y2="{H}" stroke="{t["line"]}"/>')
 
-    def rise(delay, body):
-        return f'<g class="rise" style="animation-delay:{delay}s">{body}</g>'
-
-    o.append(rise(.05, text(MONO, "MK.01 · DESIGN ENGINEERING STUDIO · SVELTEKIT", margin, 70, 12, t["fg3"], 1.0)))
+    o.append(rise(.05, text(MONO, "MK.01 · DESIGN-ENGINEERING PORTFOLIO · SVELTEKIT", margin, 74, 16, t["fg3"], 1.2)))
     o.append(rise(.15, text(SANS_BOLD, "Digital matter,", margin - 4, 196, 104, t["fg"], -4.2)))
     eng = "engineered"
     o.append(rise(.3, text(SANS_BOLD, eng, margin - 4, 296, 104, t["fg"], -4.2)
                   + text(SANS_BOLD, ".", margin - 4 + SANS_BOLD.width(eng, 104, -4.2) - 4.2, 296, 104, t["accent"])))
-    o.append(rise(.5, text(SANS, "Six labs. Every engine hand-written. Zero runtime dependencies.", margin, 352, 20, t["fg2"])))
-    tech = "WEBGL2 · GLSL ES 3.0 · WEB AUDIO · OFFSCREENCANVAS · CRDT · PRATT PARSER · SVELTE 5 RUNES"
-    tw = MONO.width(tech, 11.5, 0.9)
-    o.append(rise(.65, text(MONO, tech, margin, 392, 11.5, t["fg3"], 0.9)
-                  + f'<rect class="blink" x="{margin + tw + 8:.1f}" y="382" width="6" height="12" fill="{t["accent"]}"/>'))
-
-    # Orbital shells: dashed ellipses whose dots drift, like the instanced particles.
-    rnd = mulberry32(0x4D4B01)
-    for s in range(7):
-        rx = 70 + s * 17
-        ry = rx * (0.5 + 0.12 * math.sin(s * 1.7))
-        rot = -32 + s * 9
-        hue = t["hues"][s % 4]
-        dash = 2 + int(rnd() * 9)
-        dur = 16 + s * 4 + rnd() * 6
-        op = 0.35 + 0.4 * rnd()
-        rev = "animation-direction:reverse;" if s % 2 else ""
-        o.append(f'<ellipse class="orbit" cx="{CX}" cy="{CY}" rx="{rx}" ry="{ry:.1f}" '
-                 f'transform="rotate({rot:.1f} {CX} {CY})" fill="none" stroke="{hue}" stroke-opacity="{op:.2f}" '
-                 f'stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0 {dash}" '
-                 f'style="animation-duration:{dur:.1f}s;{rev}"/>')
-
-    # Sonic Orbit's default score: patternsFor(0.45, 0x2a) in src/lib/engine/audio/engine.ts.
-    rings = [(DEFAULT_SCORE["kick"], 190, t["fg"]), (DEFAULT_SCORE["hat"], 172, t["hues"][1]),
-             (DEFAULT_SCORE["bass"], 154, t["hues"][2]), (DEFAULT_SCORE["bell"], 136, t["accent"])]
-    for pattern, radius, color in rings:
-        o.append(f'<circle cx="{CX}" cy="{CY}" r="{radius}" fill="none" stroke="{t["line"]}"/>')
-        for i, on in enumerate(c == "x" for c in pattern.split()):
-            a = -math.pi / 2 + i / 16 * 2 * math.pi
-            x, y = CX + radius * math.cos(a), CY + radius * math.sin(a)
-            if on:
-                o.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{color}" '
-                         f'style="animation-delay:{i / 16 * BAR:.3f}s"/>')
-            else:
-                o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.6" fill="{t["fg3"]}" opacity=".5"/>')
-    o.append(f'<g class="head"><line x1="{CX}" y1="{CY}" x2="{CX}" y2="{CY - 194}" stroke="{t["accent"]}" '
-             f'stroke-width="1.5" stroke-linecap="round"/><circle cx="{CX}" cy="{CY - 194}" r="3" '
-             f'fill="{t["accent"]}"/></g>')
-    o.append(f'<circle cx="{CX}" cy="{CY}" r="4" fill="{t["accent"]}"/>')
-    o.append(text(MONO, "SONIC ORBIT · DEFAULT SCORE · KICK · HAT · BASS · BELL", CX, H - 10, 10, t["fg3"], 0.6, "middle"))
+    sub = "Six labs. Every engine hand-written. Zero runtime dependencies."
+    sw = SANS.width(sub, 22)
+    # The stack is listed in text right under the banner, so the banner doesn't repeat it.
+    o.append(rise(.5, text(SANS, sub, margin, 360, 22, t["fg2"])
+                  + f'<rect class="blink" x="{margin + sw + 8:.1f}" y="343" width="7" height="20" fill="{t["accent"]}"/>'))
+    o += score(t, CX, CY)
+    o.append(text(MONO, "THE RINGS: SONIC ORBIT'S DEFAULT SCORE", margin, H - 30, 14, t["fg3"], 0.8))
     o.append("</svg>")
     return "\n".join(o)
 
@@ -208,8 +238,8 @@ def hero(theme):
 # ── Metric wall ─────────────────────────────────────────────────────────────
 
 METRICS = [
-    ("3,295", "lines of engine code", "non-blank, tests excluded", "src/lib/engine"),
-    ("15", "GLSL shader stages", "written by hand", "fluid 9 · reaction 3 · orbit 2 · gl 1"),
+    ("3,295", "lines of engine source", "non-blank, with comments", "src/lib/engine"),
+    ("15", "GLSL shaders", "hand-written", "fluid, reaction, audio, gl"),
     ("16,384", "instanced particles", "at most, in one draw call", "audio/orbit.ts"),
     ("0", "runtime dependencies", "devDependencies only", "package.json"),
     ("70 KB", "home page JavaScript", "gzip, 36 files", "production build"),
@@ -219,11 +249,21 @@ METRICS = [
 ]
 
 
-def metrics(theme):
+def metrics(theme, narrow=False):
+    """Eight cards: four across for the desktop column, two across for phones.
+
+    The narrow wall is drawn at 600 px and shown at about 324 px, so its type
+    is set larger to stay legible."""
     t = THEMES[theme]
-    w, h, gap, cols = 1280, 360, 16, 4
+    if narrow:
+        w, gap, cols, ch = 600, 12, 2, 190
+        size = dict(value=50, label=21, note=17, source=17, pad=22)
+    else:
+        w, gap, cols, ch = 1280, 16, 4, (400 - 16) / 2
+        size = dict(value=44, label=20, note=17, source=15, pad=24)
+    rows = len(METRICS) // cols
+    h = round(rows * ch + (rows - 1) * gap)
     cw = (w - gap * (cols - 1)) / cols
-    ch = (h - gap) / 2
     alt = "; ".join(f"{v} {a}" for v, a, _, _ in METRICS)
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
          f'aria-labelledby="title"><title id="title">{alt}</title>',
@@ -236,11 +276,13 @@ def metrics(theme):
         o.append(f'<g class="card" style="animation-delay:{i * 0.06:.2f}s">')
         o.append(f'<rect x="{x + .5:.1f}" y="{y + .5:.1f}" width="{cw - 1:.1f}" height="{ch - 1:.1f}" rx="14" '
                  f'fill="{t["raised"]}" stroke="{t["line"]}"/>')
-        o.append(f'<rect x="{x + 24:.1f}" y="{y + 26:.1f}" width="20" height="3" rx="1.5" fill="{hue}"/>')
-        o.append(text(SANS_BOLD, value, x + 22, y + 82, 44, t["fg"], -1.4))
-        o.append(text(SANS_MED, label, x + 24, y + 108, 15, t["fg"]))
-        o.append(text(SANS, note, x + 24, y + 128, 13, t["fg2"]))
-        o.append(text(MONO, source, x + 24, y + ch - 20, 10.5, t["fg3"], 0.2))
+        p, k = size["pad"], size["value"] / 44
+        o.append(f'<rect x="{x + p:.1f}" y="{y + 26:.1f}" width="20" height="3" rx="1.5" fill="{hue}"/>')
+        o.append(text(SANS_BOLD, value, x + p - 2, y + 26 + 56 * k, size["value"], t["fg"], -1.4 * k))
+        o.append(text(SANS_MED, label, x + p, y + 26 + 56 * k + 11 + size["label"], size["label"], t["fg"]))
+        o.append(text(SANS, note, x + p, y + 26 + 56 * k + 18 + size["label"] + size["note"], size["note"], t["fg2"]))
+        fit = (cw - 2 * p - 0.2 * (len(source) - 1)) / MONO.width(source, 1)
+        o.append(text(MONO, source, x + p, y + ch - 20, min(size["source"], fit), t["fg2"], 0.2))
         o.append("</g>")
     o.append("</svg>")
     return "\n".join(o)
@@ -325,7 +367,9 @@ def write(rel, body):
 if __name__ == "__main__":
     for theme in THEMES:
         write(f"hero-{theme}.svg", hero(theme))
+        write(f"hero-narrow-{theme}.svg", hero(theme, narrow=True))
         write(f"metrics-{theme}.svg", metrics(theme))
+        write(f"metrics-narrow-{theme}.svg", metrics(theme, narrow=True))
         write(f"divider-{theme}.svg", divider(theme))
     for name in ICONS:
         write(f"icons/{name}.svg", icon(name))
