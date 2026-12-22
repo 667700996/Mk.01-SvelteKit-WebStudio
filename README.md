@@ -13,10 +13,10 @@
 
 <p><b>A design-engineering portfolio whose every lab runs on an engine written from scratch.</b></p>
 
-<p>SvelteKit 2 · Svelte 5 runes · WebGL2 · Web Audio · Web Workers · CRDT · Pratt parser</p>
+<p>SvelteKit&nbsp;2 · Svelte&nbsp;5 runes · WebGL2 · Web&nbsp;Audio · Web&nbsp;Workers · CRDT · Pratt&nbsp;parser</p>
 
 [![CI status](https://github.com/667700996/Mk.01-SvelteKit-WebStudio/actions/workflows/ci.yml/badge.svg)](https://github.com/667700996/Mk.01-SvelteKit-WebStudio/actions/workflows/ci.yml)
-[![Node 22.18+](https://img.shields.io/badge/node-22.18%2B-2450e6?logo=nodedotjs&logoColor=white)](#04--quick-start)
+[![Node 22.18+ or 23.6+](https://img.shields.io/badge/node-22.18%2B%20%7C%2023.6%2B-2450e6?logo=nodedotjs&logoColor=white)](#04--quick-start)
 [![Svelte 5 runes](https://img.shields.io/badge/Svelte_5-runes-FF3E00?logo=svelte&logoColor=white)](package.json)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![axe: no serious violations](https://img.shields.io/badge/axe-no_serious_violations-2450e6)](tests/a11y.test.ts)
@@ -25,7 +25,7 @@
 <br>
 
 <a href="#contents"><b>Contents</b></a>&nbsp;·
-<a href="#demo"><b>Demo</b></a>&nbsp;·
+<a href="#02--why"><b>Why</b></a>&nbsp;·
 <a href="#03--gallery"><b>Gallery</b></a>&nbsp;·
 <a href="#04--quick-start"><b>Quick&nbsp;start</b></a>&nbsp;·
 <a href="#07--architecture"><b>Architecture</b></a>&nbsp;·
@@ -42,6 +42,8 @@
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics-dark.svg">
   <img src="docs/media/metrics-light.svg" width="100%" alt="Eight figures: 3,295 lines of engine source, comments included; 15 GLSL shaders; up to 16,384 instanced particles in one draw call; 0 runtime dependencies; 70 KB of home page JavaScript, gzip; 96 unit tests; 228 browser tests on desktop and Pixel 7; 27 routes checked by axe in light and dark.">
 </picture>
+
+<p><sub>Where each figure comes from: <a href="#08--engines">08&nbsp;·&nbsp;Engines</a>&nbsp;(lines,&nbsp;shaders)&nbsp;· <a href="#85--sonic-orbit">8.5&nbsp;·&nbsp;Sonic&nbsp;Orbit</a>&nbsp;(particles)&nbsp;· <a href="#02--why">02&nbsp;·&nbsp;Why</a>&nbsp;(dependencies)&nbsp;· <a href="#11--performance">11&nbsp;·&nbsp;Performance</a>&nbsp;(JavaScript)&nbsp;· <a href="#12--quality-and-correctness">12&nbsp;·&nbsp;Quality&nbsp;and&nbsp;correctness</a>&nbsp;(tests)&nbsp;· <a href="#13--accessibility">13&nbsp;·&nbsp;Accessibility</a>&nbsp;(routes)</sub></p>
 
 <br>
 
@@ -60,11 +62,11 @@ that the compiler bundles, every line of browser code is written here (the
 fonts are self-hosted from Fontsource). Each claim below links to the source,
 test or measurement behind it.
 
-The site isn't deployed yet, and parts of it are still template copy. Six pages
-(team, open source, portfolio, services, capabilities and stack) still carry
-studio-template copy with placeholder people and figures, the privacy and
-terms pages are one-line placeholders, and the journal entries are template
-samples. The home page, the labs index, the work index, the journal, the
+The site isn't deployed yet, and parts of it are template copy. Six pages
+(team, open source, portfolio, services, capabilities and stack) carry a
+studio template's copy, with placeholder people, awards and star counts on the
+team and open-source pages. The privacy and terms pages are one-line
+placeholders, and the journal entries are template samples. The home page, the labs index, the work index, the journal, the
 contact page and the footer keep a studio's voice; [19 · Roadmap](#19--roadmap) lists each
 place.
 
@@ -74,8 +76,8 @@ the three-part [Mk series](#22--the-mk-series).
 > [!NOTE]
 > Every figure on this page was counted from the source, measured on the
 > production build, read from a test run or the GitHub API, or taken from the
-> cited work; the last check was on 2026-12-22.
-> [docs/evidence.md](docs/evidence.md) lists each figure with its method and
+> cited work, apart from a few examples and definitions; the last check was on 2026-12-23.
+> [docs/evidence.md](docs/evidence.md) lists each figure written in digits with its method and
 > where to check it. KB means 1,000 bytes; KiB (1,024 bytes) appears only where
 > a figure meets a browser test's own budget.
 
@@ -183,7 +185,7 @@ The six labs, each with the engine it runs on:
 | [Holo Cascade](#83--holo-cascade)<br>[`fluid/`](src/lib/engine/fluid/scene.ts)         | An incompressible fluid you stir with the pointer<br><sub>GPU · 9 fragment shaders</sub>                                         |
 | [Flicker Field](#84--flicker-field)<br>[`reaction/`](src/lib/engine/reaction/scene.ts) | Gray–Scott reaction–diffusion growing out of the wordmark<br><sub>GPU · 3 fragment shaders</sub>                                 |
 | [Sonic Orbit](#85--sonic-orbit)<br>[`audio/`](src/lib/engine/audio/engine.ts)          | A generative score whose spectrum steers up to 16,384 instanced particles<br><sub>audio clock + GPU · 1 program, 2 shaders</sub> |
-| [Glyph Suite](#86--glyph-suite)<br>[`glyph/`](src/lib/engine/glyph/field.ts)           | A wordmark of 9,000 particles, simulated and drawn in a Web Worker<br><sub>Web Worker · OffscreenCanvas</sub>                    |
+| [Glyph Suite](#86--glyph-suite)<br>[`glyph/`](src/lib/engine/glyph/field.ts)           | A wordmark of up to 9,000 particles, simulated and drawn in a Web Worker<br><sub>Web Worker · OffscreenCanvas</sub>              |
 | [Sense Grid](#87--sense-grid)<br>[`crdt/`](src/lib/engine/crdt/lww.ts)                 | Two replicas of a canvas converging over a lossy, partitionable network<br><sub>main thread · Canvas 2D · BroadcastChannel</sub> |
 | [Quantum Docs](#88--quantum-docs)<br>[`calc/`](src/lib/engine/calc/sheet.ts)           | A document whose numbers are formulas, recomputed through a dependency graph<br><sub>DOM, no canvas</sub>                        |
 
@@ -198,10 +200,10 @@ The first architecture decision record,
 line: _"a WebGL fluid built on a library shows that the author can install
 it."_ So every lab runs on code written for it:
 
-| Claim                                                                                                     | Where it is proven                                                                                                                                |
+| Claim                                                                                                     | Where it is checked                                                                                                                               |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No npm runtime dependencies; only the Svelte and SvelteKit runtimes and the self-hosted fonts are bundled | [`package.json`](package.json) has only `devDependencies` (20 packages)                                                                           |
-| The colophon's engine statistics are real                                                                 | counted from source at build time by the colophon's [server load](src/routes/colophon/+page.server.ts)                                            |
+| The colophon's engine statistics are real (the colophon is the site's how-it-is-built page)               | counted from source at build time by the colophon's [server load](src/routes/colophon/+page.server.ts)                                            |
 | The home page loads no engine                                                                             | the [performance test](tests/performance.test.ts) fails on any of four engine markers (GLSL, `AudioContext`, the formula sheet, the glyph worker) |
 | Each GPU lab renders live frames                                                                          | [`labs.test.ts`](tests/labs.test.ts) stirs the stage and requires the frame to change                                                             |
 | Replicas converge under loss, duplication and reordering                                                  | [`crdt.test.ts`](src/lib/engine/crdt/crdt.test.ts): 25 seeds × 8 delivery orders × 60 deltas, and three replicas over a lossy network             |
@@ -258,7 +260,7 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 <td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/quantum-docs-dark.webp">
-  <img src="docs/media/quantum-docs-light.webp" width="100%" alt="Quantum Docs: a paragraph whose blue numbers can be dragged, beside the 13-cell formula source, which reports 7 cells recomputed in 0.10 ms, and the dependency graph.">
+  <img src="docs/media/quantum-docs-light.webp" width="100%" alt="Quantum Docs: a paragraph whose blue numbers can be dragged, beside the 13-cell formula source, which reports 7 cells recomputed in 0.10 ms, and the dependency graph; the paragraph under the numbers reads 1.12 s, inside the budget by 1.38 s.">
 </picture>
 <b>Quantum Docs</b><br><sub>Pratt parser · Kahn order · Tarjan SCC</sub>
 </td>
@@ -267,7 +269,7 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 <td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp">
-  <img src="docs/media/home-light.webp" width="100%" alt="The home page: the statement 'Digital matter, engineered.' set large on the 12-column grid.">
+  <img src="docs/media/home-light.webp" width="100%" alt="The home page: the statement 'Digital matter, engineered.' set large on the 12-column grid, under the kicker 'We make technology feel inevitable.'">
 </picture>
 <b>Home</b><br><sub>the largest paint is never animated in; the kicker is in a studio's voice</sub>
 </td>
@@ -290,7 +292,7 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 <td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/case-study-dark.webp">
-  <img src="docs/media/case-study-light.webp" width="100%" alt="The Kinesis case study: the title, a one-line summary and a live plate where orbits circle a central body over a dot grid.">
+  <img src="docs/media/case-study-light.webp" width="100%" alt="The Kinesis case study: the title, a one-line summary and a hero plate where orbits circle a central body over a dot grid.">
 </picture>
 <b>Sample case study</b><br><sub>the hero plate is a working system, not a picture</sub>
 </td>
@@ -333,7 +335,7 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp">
   <img src="docs/media/contact-light.webp" width="100%" alt="The contact page with name, email, project type and brief fields.">
 </picture>
-<b>Contact (in a studio's voice)</b><br><sub>validated on the server, with or without JavaScript</sub>
+<b>Contact</b><br><sub>validated on the server, with or without JavaScript; the copy is in a studio's voice</sub>
 </td>
 <td valign="top">
 <picture>
@@ -360,19 +362,19 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 </td>
 </tr>
 <tr>
-<td valign="top" align="center">
+<td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/mobile-home-dark.webp">
-  <img src="docs/media/mobile-home-light.webp" width="72%" alt="The home page on a Pixel 7.">
+  <img src="docs/media/mobile-home-light.webp" width="72%" alt="The home page on a Pixel 7: the kicker 'We make technology feel inevitable.' above the statement 'Digital matter, engineered.'">
 </picture>
-<br><b>Pixel 7 · home</b>
+<br><b>Pixel 7 · home</b><br><sub>the same studio-voice kicker</sub>
 </td>
-<td valign="top" align="center">
+<td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/mobile-flicker-field-dark.webp">
   <img src="docs/media/mobile-flicker-field-light.webp" width="72%" alt="Flicker Field on a Pixel 7, the stage above its controls.">
 </picture>
-<br><b>Pixel 7 · Flicker Field</b>
+<br><b>Pixel 7 · Flicker Field</b><br><sub>the stage above its controls</sub>
 </td>
 </tr>
 </table>
@@ -384,18 +386,18 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 
 | Light                                                                                                          | Dark                                                                                                         |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| <img src="docs/media/home-light.webp" alt="Home, light theme">                                                 | <img src="docs/media/home-dark.webp" alt="Home, dark theme">                                                 |
 | <img src="docs/media/holo-cascade-light.webp" alt="Holo Cascade, light theme">                                 | <img src="docs/media/holo-cascade-dark.webp" alt="Holo Cascade, dark theme">                                 |
 | <img src="docs/media/flicker-field-light.webp" alt="Flicker Field, light theme">                               | <img src="docs/media/flicker-field-dark.webp" alt="Flicker Field, dark theme">                               |
 | <img src="docs/media/sonic-orbit-light.webp" alt="Sonic Orbit, light theme">                                   | <img src="docs/media/sonic-orbit-dark.webp" alt="Sonic Orbit, dark theme">                                   |
 | <img src="docs/media/glyph-suite-light.webp" alt="Glyph Suite, light theme">                                   | <img src="docs/media/glyph-suite-dark.webp" alt="Glyph Suite, dark theme">                                   |
 | <img src="docs/media/sense-grid-light.webp" alt="Sense Grid, light theme">                                     | <img src="docs/media/sense-grid-dark.webp" alt="Sense Grid, dark theme">                                     |
 | <img src="docs/media/quantum-docs-light.webp" alt="Quantum Docs, light theme">                                 | <img src="docs/media/quantum-docs-dark.webp" alt="Quantum Docs, dark theme">                                 |
+| <img src="docs/media/home-light.webp" alt="Home, light theme">                                                 | <img src="docs/media/home-dark.webp" alt="Home, dark theme">                                                 |
 | <img src="docs/media/labs-light.webp" alt="Labs index, light theme">                                           | <img src="docs/media/labs-dark.webp" alt="Labs index, dark theme">                                           |
 | <img src="docs/media/work-light.webp" alt="Work, light theme">                                                 | <img src="docs/media/work-dark.webp" alt="Work, dark theme">                                                 |
 | <img src="docs/media/case-study-light.webp" alt="Sample case study, light theme">                              | <img src="docs/media/case-study-dark.webp" alt="Sample case study, dark theme">                              |
-| <img src="docs/media/journal-light.webp" alt="Journal, light theme">                                           | <img src="docs/media/journal-dark.webp" alt="Journal, dark theme">                                           |
-| <img src="docs/media/article-light.webp" alt="Article, light theme">                                           | <img src="docs/media/article-dark.webp" alt="Article, dark theme">                                           |
+| <img src="docs/media/journal-light.webp" alt="Journal (sample entries), light theme">                          | <img src="docs/media/journal-dark.webp" alt="Journal (sample entries), dark theme">                          |
+| <img src="docs/media/article-light.webp" alt="Sample article, light theme">                                    | <img src="docs/media/article-dark.webp" alt="Sample article, dark theme">                                    |
 | <img src="docs/media/about-light.webp" alt="About, light theme">                                               | <img src="docs/media/about-dark.webp" alt="About, dark theme">                                               |
 | <img src="docs/media/colophon-light.webp" alt="Colophon, light theme">                                         | <img src="docs/media/colophon-dark.webp" alt="Colophon, dark theme">                                         |
 | <img src="docs/media/contact-light.webp" alt="Contact, light theme">                                           | <img src="docs/media/contact-dark.webp" alt="Contact, dark theme">                                           |
@@ -416,9 +418,11 @@ _Twenty screens of the production build. Each image follows your GitHub theme, a
 _Four commands from clone to a running site._
 
 > [!IMPORTANT]
-> Use **Node 22.18 or later** (`node --version`). The configuration file is
-> TypeScript ([`svelte.config.ts`](svelte.config.ts)), and Node strips its
-> types without a flag from 22.18 on.
+> Use **Node 22.18 or later on the 22 line, or 23.6 or later**; check with
+> `node --version`. The configuration file is TypeScript
+> ([`svelte.config.ts`](svelte.config.ts)), and Node strips its types without a
+> flag from 23.6 on, and on the 22 line from 22.18; 23.0 to 23.5 still need the
+> flag.
 
 ```sh
 git clone https://github.com/667700996/Mk.01-SvelteKit-WebStudio.git
@@ -438,7 +442,7 @@ _What you need, and how to run every check that CI runs._
 
 | Requirement | Version and why                                                                                           |
 | ----------- | --------------------------------------------------------------------------------------------------------- |
-| Node.js     | 22.18 or later (CI uses Node 22); see the note in [04 · Quick start](#04--quick-start)                    |
+| Node.js     | 22.18+ on the 22 line, or 23.6+ (CI uses Node 22); see the note in [04 · Quick start](#04--quick-start)   |
 | npm         | ships with Node; the lockfile is `package-lock.json`                                                      |
 | A browser   | WebGL2, with float render targets for Holo Cascade and Flicker Field; the rest of the site works anywhere |
 | Chromium    | installed by Playwright, only for `npm run test:e2e`                                                      |
@@ -474,11 +478,11 @@ npm run preview    # http://localhost:4173
 
 ## 06 · Usage
 
-_The site is keyboard-first: one shortcut reaches every lab and the main pages, and every lab is played with ordinary controls or keyboard-operable sliders._
+_One shortcut reaches every lab and the main pages, and every lab is played with native controls or ARIA sliders that take the keyboard._
 
 | Keys                                                                                                               | Does                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| <kbd>⌘</kbd> <kbd>K</kbd> · <kbd>Ctrl</kbd> <kbd>K</kbd> · <kbd>/</kbd>                                            | Search pages, case studies, labs and journal entries, and run commands                                                              |
+| <kbd>⌘</kbd> <kbd>K</kbd><br><kbd>Ctrl</kbd> <kbd>K</kbd><br><kbd>/</kbd>                                          | Search pages, case studies, labs and journal entries, and run commands                                                              |
 | <kbd>G</kbd>                                                                                                       | Overlay the column grid (12 columns, 4 on a phone) with its gutter and margin                                                       |
 | <kbd>P</kbd>                                                                                                       | Show this visit's FPS, LCP, CLS, INP, TTFB, last route change, transfer and DOM size                                                |
 | <kbd>Esc</kbd>                                                                                                     | Close the palette or the mobile menu and return focus                                                                               |
@@ -498,7 +502,8 @@ Shortcuts are ignored while you type in a field or hold ⌘, Ctrl or Alt (⌘K a
 Ctrl K still open the palette), and a held key doesn't repeat. The theme (Auto, Light or Dark) is set from the footer or
 the palette, and it is applied before the first paint.
 
-**In a lab**, drag on the stage to stir, paint or repel. The panel beside it
+**In a lab**, drag on the stage to stir, paint or repel; in Sonic Orbit, moving a
+mouse or pen over it tilts the ring. The Parameters panel beside it
 holds the controls ([13 · Accessibility](#13--accessibility)). In Holo Cascade, Flicker
 Field, Sonic Orbit and Glyph Suite, **Reset** restores the defaults listed in
 [10 · Reference](#10--reference); Sonic Orbit keeps its current seed.
@@ -564,7 +569,7 @@ At run time the work spreads over five execution contexts:
 architecture-beta
   accTitle: Five execution contexts at run time
   accDescr: The main thread, which runs the UI, the CRDT and the calculator, talks to the GPU (fluid, reaction, orbits), the audio thread (the Web Audio graph), a module worker (the glyph field) and, over a BroadcastChannel, other tabs.
-  group tab(cloud)[One browser tab]
+  group tab[One browser tab]
   service main(server)[Main thread · UI, CRDT, calc] in tab
   service gpu(server)[GPU · fluid · reaction · orbits] in tab
   service audio(server)[Audio thread · Web Audio graph] in tab
@@ -597,26 +602,28 @@ engine.
 %%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
 flowchart TB
   accTitle: Content at build time, one engine at run time
-  accDescr: At build time, posts and articles become prerendered pages and feed rss.xml, sitemap.xml and search.json; project and experiment JSON become pages, and the experiment JSON gives $modules each lab's links; $modules holds the lab and case-study lists that pages and feeds read, and the team page's data. In the browser, the command palette reads search.json, and a lab page imports one engine through registry.ts.
+  accDescr: At build time, posts and articles become prerendered pages and feed rss.xml, sitemap.xml and search.json; project and experiment JSON become pages, and the experiment JSON gives $modules each lab's links; $modules holds the lab, case-study and team lists that pages, the sitemap and search.json read. In the browser, the command palette reads search.json, and a lab page imports one engine through registry.ts.
   subgraph Content["Content · build time"]
     md["posts and articles<br/>src/posts · src/content/articles"]:::ink
     json["projects and experiments<br/>src/content/projects · experiments"]:::ink
   end
   subgraph Kit["SvelteKit"]
-    modules["$modules<br/>lab and case-study lists"]:::soft
+    modules["$modules<br/>lab, case-study<br/>and team lists"]:::soft
     pages["prerendered pages"]:::soft
-    feeds["rss.xml · sitemap.xml<br/>search.json"]:::soft
+    rss["rss.xml"]:::soft
+    sitemap["sitemap.xml"]:::soft
+    search["search.json"]:::soft
   end
   subgraph Client["In the browser"]
     palette["⌘K palette"]:::accent
     chunk["registry.ts<br/>one import() per lab"]:::accent
     engine["src/lib/engine"]:::violet
   end
+  md --> rss & pages & sitemap & search
   json --> pages
   json -. "lab links" .-> modules
-  modules --> pages & feeds
-  md --> pages & feeds
-  feeds --> palette
+  modules --> pages & sitemap & search
+  search --> palette
   pages --> chunk --> engine
 
   classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
@@ -636,7 +643,7 @@ a document, change it once. (Layout shift is budgeted only on `/`, in the perfor
 lacks a capability, the lab explains why instead of showing a blank stage.
 
 ```mermaid
-%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30}}}%%
+%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30, "messageAlign": "left"}}}%%
 sequenceDiagram
   accTitle: Opening a lab page
   accDescr: The prerendered page paints first and shows a placeholder of the same aspect ratio while registry.ts imports the lab chunk, 4.5 KB gzip of its own for Holo Cascade. The chunk probes WebGL2. If a capability is missing it shows a written explanation; otherwise createSurface observes size, visibility, theme and motion and calls the scene's frame every visible frame.
@@ -657,7 +664,7 @@ sequenceDiagram
     C-->>V: GLUnsupportedError,<br/>shown as a written<br/>explanation
   else supported
     C->>S: createSurface(<br/>canvas, scene)
-    S->>S: observe size,<br/>visibility, theme<br/>and motion
+    Note over S: observes size,<br/>theme, motion<br/>and visibility
     loop every frame while visible
       S->>C: frame({ dt, elapsed,<br/>reduced })
       C->>C: splat → curl<br/>→ … → display
@@ -684,11 +691,11 @@ _Six lab engines on one shared core, each told the same way: motivation, princip
 | [crdt](#87--sense-grid)<br><sub>Sense Grid</sub>           |    263 |       0 |          34 |
 | [calc](#88--quantum-docs)<br><sub>Quantum Docs</sub>       |    588 |       0 |          28 |
 
-<sub>¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's code-only figure is 2,908 (see [16 · Codebase](#16--codebase)). ² Vitest cases after parameterised tests expand: `color.ts` has 6 and `random.ts` 4; the 4 search tests sit outside `src/lib/engine`. Each engine's browser tests are under its own Tests heading.</sub>
+<sub>¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's code-only figure is 2,908 (see [16 · Codebase](#16--codebase)).<br>² Vitest cases after parameterised tests expand: `color.ts` has 6 and `random.ts` 4; the 4 search tests sit outside `src/lib/engine`. A dash means the module has no unit tests and is checked in the browser; each engine's browser tests are under its own Tests heading.</sub>
 
 ### 8.1 · Surface
 
-**Motivation.** Six live canvases (the home page's signal field and the five
+**Motivation.** Six live canvases (the home page's pointer-driven lattice, under "Live experiment", and the five
 labs that draw) need the same sizing, scheduling, sleeping and preference
 handling. Written six times, they would drift apart, so
 [ADR 0002](docs/adr/0002-one-canvas-lifecycle.md) puts all of it in
@@ -699,7 +706,8 @@ the page, and the worker runs its own loop with $\Delta t$ clamped to 1/30 s.
 Only its main-thread fallback calls `createSurface`.
 
 **Principle.** One `requestAnimationFrame` loop per canvas. The time step is
-clamped, the first frame after every wake counts as 1/60 s, and animated time
+clamped to 1/20 s, the first frame after a sleep counts as 1/60 s (a scene that was
+running when the tab was hidden takes the clamp on its first frame back), and animated time
 stops while reduced motion is requested. A scene
 that animates from `elapsed` therefore honours the preference without a branch:
 
@@ -714,13 +722,13 @@ m &= \begin{cases}1 & \text{motion allowed}\\ 0 & \text{reduced motion}\end{case
 
 The backing store is sized at `min(devicePixelRatio, maxDpr ?? 2) × scale`,
 and the frame rate is sampled every 500 ms. Here $\Delta t_0$ is the step
-of the first frame after each wake, not only of the page's first frame.
+of the first frame after each sleep, not only of the page's first frame.
 
 **Structure.** A surface sleeps until something wakes it. It runs while
 visible and pauses when it leaves the viewport or the tab is hidden.
 
 ```mermaid
-%%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "stateBkg": "#2450e6", "stateBorder": "#7b96ff", "stateLabelColor": "#ffffff", "nodeTextColor": "#ffffff", "compositeBackground": "#8b8c931a", "compositeTitleBackground": "#2450e6", "compositeBorder": "#8b8c93", "altBackground": "#8b8c931a", "lineColor": "#8b8c93", "transitionColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteTextColor": "#ffffff", "noteBorderColor": "#8b8c93", "specialStateColor": "#8b8c93", "innerEndBackground": "#8b8c93"}}}%%
+%%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "stateBkg": "#2450e6", "stateBorder": "#7b96ff", "stateLabelColor": "#ffffff", "nodeTextColor": "#ffffff", "compositeBackground": "#5b5c63", "compositeTitleBackground": "#2450e6", "compositeBorder": "#8b8c93", "altBackground": "#8b8c931a", "lineColor": "#8b8c93", "transitionColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteTextColor": "#ffffff", "noteBorderColor": "#8b8c93", "specialStateColor": "#8b8c93", "innerEndBackground": "#8b8c93"}}}%%
 stateDiagram-v2
   accTitle: States of a surface
   accDescr: createSurface starts Asleep. Wake, resize, theme, motion preference or pointer moves it to Running, where it alternates between Scheduled and Drawing on requestAnimationFrame until frame returns false, which puts it back to sleep. Going off-screen or hiding the tab pauses it, and becoming visible again resumes it; destroy releases every observer.
@@ -735,7 +743,7 @@ stateDiagram-v2
   Running --> Asleep: frame() returns false
   Running --> Paused: off-screen · tab hidden
   Paused --> Running: visible again
-  Running --> [*]: destroy() releases every observer
+  Running --> [*]: destroy(), from any state, releases every observer
 ```
 
 **Performance.** A settled, hidden or off-screen canvas costs no frames.
@@ -803,11 +811,12 @@ classDiagram
   class GLUnsupportedError {
     <<Error>>
   }
-  GLContext ..> GLUnsupportedError
-  GLContext --> Program
-  Pass --> Program
-  Swap *-- Target
-  Pass ..> Target
+  GLContext ..> GLUnsupportedError : raises
+  GLContext --> Program : tracks
+  GLContext --> Target : tracks
+  Pass --> Program : uses
+  Swap *-- Target : holds two
+  Pass ..> Target : draws into
 ```
 
 - **No vertex buffers.** One oversized triangle takes its corners from
@@ -824,7 +833,7 @@ frame. A pass binds one attribute-less vertex array and draws three vertices.
 
 **Tests.** [`gl.test.ts`](src/lib/engine/gl/gl.test.ts) checks that the log
 quotes the failing line, and that logs it cannot parse pass through unchanged.
-Context creation needs a GPU, so the Holo Cascade, Flicker Field and Sonic
+Context creation needs a real WebGL2 context (in CI, SwiftShader's), so the Holo Cascade, Flicker Field and Sonic
 Orbit scene tests in [`tests/labs.test.ts`](tests/labs.test.ts) cover it.
 
 **Source.** [`gl/index.ts`](src/lib/engine/gl/index.ts)
@@ -987,7 +996,7 @@ each side so that no label touches the edge. The table under it gives the
 exact values.
 
 ```mermaid
-%%{init: {"themeVariables": {"quadrant1Fill": "#8b8c931a", "quadrant2Fill": "#8b8c931a", "quadrant3Fill": "#8b8c931a", "quadrant4Fill": "#8b8c931a", "quadrantInternalBorderStrokeFill": "#8b8c93", "quadrantExternalBorderStrokeFill": "#8b8c93", "quadrantPointFill": "#0070cf"}}}%%
+%%{init: {"themeVariables": {"quadrant1Fill": "#8b8c931a", "quadrant2Fill": "#8b8c931a", "quadrant3Fill": "#8b8c931a", "quadrant4Fill": "#8b8c931a", "quadrantInternalBorderStrokeFill": "#8b8c9366", "quadrantExternalBorderStrokeFill": "#8b8c93", "quadrantPointFill": "#0070cf"}, "quadrantChart": {"pointTextPadding": 10}}}%%
 quadrantChart
   accTitle: The six Gray–Scott presets on the (F, k) map
   accDescr: Mitosis F 0.0367 k 0.0649, Coral 0.0545 0.0620, Labyrinth 0.0290 0.0570, Solitons 0.0300 0.0620, Worms 0.0780 0.0610 and Bubbles 0.0980 0.0555, plotted with F across from 0.01 to 0.10 and k up from 0.045 to 0.070.
@@ -1060,7 +1069,7 @@ a generative score whose rhythm holds even when the main thread stalls.
 
 **Principle.** Every sound is synthesised at run time. Nothing is sampled, and
 the reverb's impulse response is seeded stereo noise under a power-law
-envelope, $(1 - t)^{3.5}$, where $t$ runs from 0 to 1 across the 3.2 s
+envelope, $(1 - x)^{3.5}$, where $x$ runs from 0 to 1 across the 3.2 s
 buffer. Four pieces of arithmetic carry the lab: the voices, two clocks, the
 rhythms and the orbits.
 
@@ -1083,7 +1092,7 @@ $`\Delta = \tfrac{60}{4\,\mathrm{BPM}}`$, swing $\sigma$ and steps $i$ counted f
 
 ```math
 \begin{gathered}
-\text{schedule step } i \iff t_i < t_{\text{audio}} + 0.12\,\mathrm{s}\\
+\text{schedule step } i \iff t_i < t_{\text{audio}} + 120\,\mathrm{ms}\\
 t_{i+1} = t_i + \Delta\left(1 + (-1)^i \sigma\right)
 \end{gathered}
 ```
@@ -1092,7 +1101,7 @@ The interface hears about a step only once `currentTime` has reached it, so
 what you see matches what you hear.
 
 ```mermaid
-%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30}}}%%
+%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30, "messageAlign": "left"}}}%%
 sequenceDiagram
   accTitle: Two clocks, one groove
   accDescr: A 25 ms timer asks the audio engine which steps fall in the next 120 ms and schedules them at exact audio times. The interface is told about a step only when currentTime reaches it, so a main-thread stall of up to 95 ms (the 120 ms look-ahead minus one 25 ms tick) does not break the groove.
@@ -1112,7 +1121,7 @@ sequenceDiagram
   end
   loop each frame
     F->>Q: drain events with<br/>time ≤ currentTime
-    Q-->>F: onStep() lights<br/>the sequencer cell
+    Q-->>F: onStep() lights<br/>the step cell
   end
   Note over T,A: the main thread can stall for up to 95 ms<br/>and the groove still holds
 ```
@@ -1130,7 +1139,7 @@ config:
   gantt:
     useWidth: 800
 ---
-%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d", "sectionBkgColor": "#8b8c931a", "altSectionBkgColor": "#8b8c930d", "sectionBkgColor2": "#8b8c931a"}, "gantt": {"barHeight": 24, "fontSize": 13, "sectionFontSize": 13, "leftPadding": 120}}}%%
+%%{init: {"themeVariables": {"taskBkgColor": "#2450e6", "taskBorderColor": "#7b96ff", "taskTextColor": "#ffffff", "taskTextLightColor": "#ffffff", "taskTextDarkColor": "#ffffff", "activeTaskBkgColor": "#832acd", "activeTaskBorderColor": "#bb80e7", "doneTaskBkgColor": "#0070cf", "doneTaskBorderColor": "#00aaf2", "critBkgColor": "#c4271d", "critBorderColor": "#ff6b5e", "gridColor": "#8b8c93", "todayLineColor": "#c4271d", "sectionBkgColor": "#8b8c931a", "altSectionBkgColor": "#8b8c930d", "sectionBkgColor2": "#8b8c931a"}, "gantt": {"barHeight": 24, "fontSize": 13, "sectionFontSize": 13, "leftPadding": 180}}}%%
 gantt
   accTitle: Look-ahead windows at 112 BPM, swing 0
   accDescr: Times from Play. start() opens a 120 ms window at once and schedules step i = 0 at 60 ms; a timer then opens a new window every 25 ms. Step i = 1 at 194 ms is scheduled by the tick at 75 and step i = 2 at 328 ms by the tick at 225. The windows overlap, so a tick up to 95 ms late leaves no gap.
@@ -1138,7 +1147,7 @@ gantt
   dateFormat x
   axisFormat %-L ms
   todayMarker off
-  section Look-ahead windows · 120 ms
+  section Windows · 120 ms
     start() at 0  :t0, 0, 120ms
     tick at 25    :t1, 25, 120ms
     tick at 50    :t2, 50, 120ms
@@ -1161,7 +1170,7 @@ gives the same necklaces as Bjorklund's algorithm[^bjorklund]:
 
 The pad has no pattern: it plays the bar's chord on step 0.
 
-The default score, `patternsFor(0.45, 0x2a)`, is the one the hero banner draws:
+The default score, `patternsFor(0.45, 0x2a)`, is the one the banner at the top of this page draws:
 
 <table>
 <tr><th align="left">Voice</th><th align="left">Pattern</th><th align="left">Steps</th></tr>
@@ -1230,8 +1239,8 @@ flowchart TB
 ```
 
 **Performance.** One `drawArraysInstanced` call draws every particle; the
-quad's corners come from `gl_VertexID`, so the only per-frame upload is 256
-bytes of spectrum. The instance count adapts to the device, and because the
+quad's corners come from `gl_VertexID`, so the only per-frame buffer or texture
+upload is the 256-byte spectrum. The instance count adapts to the device, and because the
 seeds are independent and identically distributed, the first _n_ instances are
 always a uniform subsample:
 
@@ -1247,13 +1256,13 @@ flowchart LR
 
 <sub>Instances. One step right (×2) after two samples at or above 58 fps; one step left (½) after one sample below 45 fps.</sub>
 
-On screens up to 48 rem wide the ladder's ceiling is 8,192
+On a phone the ladder's ceiling is 8,192
 ([`SonicOrbit.svelte`](src/lib/components/labs/experiments/SonicOrbit.svelte)).
 
 **Tests.** [`theory.test.ts`](src/lib/engine/audio/theory.test.ts) checks
-Euclidean evenness for every $k \le n \le 32$, that rotation is a cyclic shift,
+Euclidean evenness for every $1 \le k \le n \le 32$, that rotation is a cyclic shift,
 equal temperament around A440, and melodies that stay in register. The browser
-test presses Play, waits for the bar and step readout and toggles a sequencer
+test presses **Play generative score**, waits for the bar and step readout and toggles a step
 cell ([`tests/labs.test.ts`](tests/labs.test.ts)).
 
 **Source.** [`audio/engine.ts`](src/lib/engine/audio/engine.ts) ·
@@ -1282,7 +1291,7 @@ $c = 0.023x + 0.017y$, and $t$ is 0.6 × the elapsed seconds:
 ```
 
 Each particle is a damped spring towards its target $\mathbf{g}$, with tension
-$k$, the "velocity kept per second" $\kappa$ and the pointer's repulsion
+$k$, the velocity kept per second $\kappa$ ("Velocity kept / s") and the pointer's repulsion
 $\mathbf{f}_{\text{ptr}}$, integrated semi-implicitly
 ([`field.ts`](src/lib/engine/glyph/field.ts) `step`):
 
@@ -1306,7 +1315,7 @@ neighbouring points in the next.
 **Structure.** The worker protocol (message names as in the code):
 
 ```mermaid
-%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30}}}%%
+%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30, "messageAlign": "left"}}}%%
 sequenceDiagram
   accTitle: The Glyph Suite worker protocol
   accDescr: The main thread transfers the canvas to the worker in an init message, sends colours and parameters, then samples the text and sends target points. The worker Hilbert-sorts old and new points, pairs them by rank and, every frame, integrates springs, curl turbulence and pointer repulsion and draws two fillRect passes. It reports fps every 500 ms; the page keeps sending pointer, resize, parameter, colour and running messages. Without transferControlToOffscreen, the same GlyphField runs on the main thread.
@@ -1319,7 +1328,7 @@ sequenceDiagram
   M->>W: colors · params
   M->>M: sampleText()<br/>one jittered<br/>sample per cell
   M->>W: targets { points: Float32Array }
-  W->>W: Hilbert-sort old and new,<br/>pair by rank scaled<br/>to the target count
+  W->>W: Hilbert-sort<br/>old and new,<br/>pair by rank,<br/>scale to count
   loop every frame, in the worker
     W->>W: spring + curl(ψ)<br/>+ pointer repulsion
     W->>O: background, then<br/>two fillRect passes
@@ -1329,14 +1338,15 @@ sequenceDiagram
   Note over M,W: without transferControlToOffscreen,<br/>the same GlyphField<br/>runs on the main thread
 ```
 
-**Performance.** 9,000 particles, or 5,000 on screens up to 48 rem wide. The
+**Performance.** 9,000 particles, or 5,000 on a phone. The
 lab watches for main-thread long tasks while it runs and reports them.
 Particles are drawn as squares with `fillRect`, one call per particle. Slow particles are drawn in ink and fast ones in the accent.
 
 **Tests.** [`hilbert.test.ts`](src/lib/engine/glyph/hilbert.test.ts) checks
 that the curve is a bijection with unit steps on 2², 4², 16² and 64² grids,
-and that rank order keeps neighbours close. The browser test requires the lab
-to report the Web Worker render thread, and checks that typing "Signal" into
+and that rank order keeps neighbours close. Like the GPU labs, Glyph Suite is in the
+browser test that stirs the stage and requires the frame to change; another
+browser test requires the lab to report the Web Worker render thread, and checks that typing "Signal" into
 the Word field presses the matching preset chip.
 
 **Source.** [`glyph/host.ts`](src/lib/engine/glyph/host.ts) ·
@@ -1384,27 +1394,31 @@ convergence until anti-entropy resends the state.
 **Structure.** Two replicas, a lossy network between them, and a partition:
 
 ```mermaid
-%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}}}%%
+%%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30, "messageAlign": "left"}}}%%
 sequenceDiagram
   accTitle: Sense Grid convergence
-  accDescr: Replica A writes blue at cell 3,4; the delta is lost. Replica B writes red there with a later stamp; its delta is delivered twice and A merges it idempotently to red. During a partition each side writes alone. After heal, anti-entropy exchanges full state every 1.5 s until the digests match.
+  accDescr: Replica A writes blue at cell 3,4; the delta is lost. Replica B writes red there with a later stamp; its delta is delivered twice and A merges it idempotently to red. During a partition the network holds every message that loss spares, so each side writes alone. Heal releases the held deltas, and anti-entropy, a full-state exchange every 1.5 s, repairs what loss dropped until the digests match.
   autonumber
   participant A as Replica A
   participant N as Lossy network
   participant B as Replica B
-  A->>A: write(3,4) = blue, stamp (w₁, 0, A)
+  A->>A: write(3,4) = blue,<br/>stamp (w₁, 0, A)
   A-)N: delta {3,4}
   N--xB: lost (loss 10%)
-  B->>B: write(3,4) = red, stamp (w₂, 0, B), w₂ > w₁
+  B->>B: write(3,4) = red,<br/>stamp (w₂, 0, B),<br/>w₂ > w₁
   B-)N: delta {3,4}
   N-)A: delivered twice (duplication 5%)
   A->>A: merge twice → red (idempotent)
   rect rgba(139, 140, 147, 0.15)
-    Note over A,B: partition: nothing gets through
+    Note over A,B: partition: the network holds every message it doesn't lose
     A->>A: write(0,0)
+    A-)N: delta {0,0}, held
     B->>B: write(9,9)
+    B-)N: delta {9,9}, held
   end
-  Note over N: heal()
+  Note over N: heal(): held<br/>messages resume
+  N-)B: delta {0,0}
+  N-)A: delta {9,9}
   loop anti-entropy every 1.5 s
     A-)N: full state
     N-)B: full state
@@ -1414,8 +1428,9 @@ sequenceDiagram
   Note over A,B: digest(A) = digest(B): converged
 ```
 
-A stamp's string form sorts in the same order as the stamp, so the side panel's
-"HLC" readout of the latest stamp sorts correctly as text; merge itself compares
+A stamp's string form sorts in the same order as the stamp, so stamps compare
+correctly as text (the Telemetry panel's "HLC · A" readout shows replica A's latest
+one, without its node field); merge itself compares
 stamp objects. The layout below counts one cell per
 character, for a single-letter node id; the lab's replicas are named `A-` and
 `B-` plus a random four-character tag, so their node field is six characters. `0mxx2qcw0:0003:A` is the fourth event
@@ -1444,7 +1459,8 @@ packet-beta
 
 </details>
 
-The classes behind the lab:
+The classes behind the lab. Network stands apart: the lab, not a replica,
+holds it, and it carries the replicas' messages:
 
 ```mermaid
 %%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "nodeBorder": "#7b96ff", "classText": "#ffffff", "lineColor": "#8b8c93"}, "class": {"hideEmptyMembersBox": true}}}%%
@@ -1482,10 +1498,10 @@ classDiagram
     +tick(now)
     +heal(now)
   }
-  Replica *-- Clock
-  Replica *-- LWWMap
-  Clock ..> Stamp
-  LWWMap o-- Stamp
+  Replica *-- Clock : owns
+  Replica *-- LWWMap : owns
+  Clock ..> Stamp : issues
+  LWWMap o-- Stamp : holds one per entry
 ```
 
 Replica A also posts to a BroadcastChannel named `mk01-sense-grid`, so every
@@ -1574,14 +1590,14 @@ flowchart TB
   fonts(["fonts · 60 KB"]):::accent
   bandwidth(["bandwidth<br/>9 Mbps"]):::accent
   rtt(["rtt · 150 ms"]):::accent
-  budget[/constant<br/>budget · 2,500 ms/]:::soft
-  weight["weight = scripts + images + fonts"]:::ink
-  handshake["handshake = rtt × 3"]:::ink
-  download["download = weight × 8 / bandwidth"]:::ink
-  parse["parse = scripts × 1.2"]:::ink
-  lcp["lcp = handshake + download + parse × 0.4"]:::ink
+  budget[/constant<br/>budget<br/>2,500 ms/]:::soft
+  weight["weight =<br/>scripts + images + fonts"]:::ink
+  handshake["handshake =<br/>rtt * 3"]:::ink
+  download["download =<br/>weight * 8 / bandwidth"]:::ink
+  parse["parse =<br/>scripts * 1.2"]:::ink
+  lcp["lcp =<br/>handshake + download<br/>+ parse * 0.4"]:::ink
   verdict{{"verdict<br/>inside / over / far over budget"}}:::violet
-  headroom{{"headroom = abs(budget − lcp)"}}:::violet
+  headroom{{"headroom =<br/>abs(budget<br/>- lcp)"}}:::violet
   scripts & images & fonts --> weight
   rtt --> handshake
   weight & bandwidth --> download
@@ -1620,7 +1636,7 @@ That is the "1.12 s … inside the budget, by 1.38 s" in the [Quantum Docs scree
 A cell either reaches a value or fails with one of five typed errors:
 
 ```mermaid
-%%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "stateBkg": "#2450e6", "stateBorder": "#7b96ff", "stateLabelColor": "#ffffff", "nodeTextColor": "#ffffff", "compositeBackground": "#8b8c931a", "compositeTitleBackground": "#2450e6", "compositeBorder": "#8b8c93", "altBackground": "#8b8c931a", "lineColor": "#8b8c93", "transitionColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteTextColor": "#ffffff", "noteBorderColor": "#8b8c93", "specialStateColor": "#8b8c93", "innerEndBackground": "#8b8c93"}}}%%
+%%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "stateBkg": "#2450e6", "stateBorder": "#7b96ff", "stateLabelColor": "#ffffff", "nodeTextColor": "#ffffff", "compositeBackground": "#5b5c63", "compositeTitleBackground": "#2450e6", "compositeBorder": "#8b8c93", "altBackground": "#8b8c931a", "lineColor": "#8b8c93", "transitionColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteTextColor": "#ffffff", "noteBorderColor": "#8b8c93", "specialStateColor": "#8b8c93", "innerEndBackground": "#8b8c93"}}}%%
 stateDiagram-v2
   accTitle: States of a sheet cell
   accDescr: A cell is set, parsed into an AST, linked to its references and evaluated in Kahn order to a number, text or boolean, re-evaluating when an input changes. Parse errors and cycles, then missing names, bad operands and broken inputs during evaluation, lead to Failed, with five kinds: syntax, reference, cycle, type and upstream. A healed cell returns to Linked.
@@ -1630,17 +1646,10 @@ stateDiagram-v2
   Evaluating --> Value: number, text or boolean
   Value --> Evaluating: an input changed
   Parsing --> Failed: FormulaError with span
-  Linked --> Failed: cycle
+  Linked --> Failed: cycle, or downstream
   Evaluating --> Failed: missing name · bad operand · broken input
   Failed --> Linked: healed
-  state Failed {
-    direction LR
-    syntax
-    reference
-    cycle
-    type
-    upstream
-  }
+  state "Failed · syntax, reference, cycle, type or upstream" as Failed
 ```
 
 </details>
@@ -1674,7 +1683,7 @@ _Content is JSON, Markdown and MDX, read at build time with TypeScript types and
 The entities and how they link:
 
 ```mermaid
-%%{init: {"themeVariables": {"lineColor": "#8b8c93", "mainBkg": "#8b8c9326", "nodeBorder": "#8b8c93", "rowOdd": "#8b8c931a", "rowEven": "#8b8c9300"}}}%%
+%%{init: {"themeVariables": {"lineColor": "#8b8c93", "mainBkg": "#8b8c9326", "nodeBorder": "#8b8c93", "rowOdd": "#8b8c931a", "rowEven": "#8b8c9300"}, "er": {"entityPadding": 34}}}%%
 erDiagram
   accTitle: Content entities
   accDescr: A work project has one project-content JSON file and a lab experiment has one experiment JSON file and one component imported by the registry. Posts are filed under a category. Search entries index projects, experiments and posts.
@@ -1710,7 +1719,6 @@ erDiagram
     string highlight
   }
   EXPERIMENT_CONTENT {
-    string summary
     object links "demo, source"
   }
   POST {
@@ -1720,6 +1728,7 @@ erDiagram
     string description
     string category
     string[] tags
+    string author
     boolean draft
   }
   SEARCH_ENTRY {
@@ -1736,15 +1745,20 @@ The four formats, where each lives and what one looks like:
 
 **Journal entry**: `src/posts/*.md` or `src/content/articles/*.mdx`, read by
 [`content.ts`](src/lib/server/content.ts). Drafts are dropped, and reading time
-is words ÷ 220.
+is words ÷ 220, rounded, at least 1 minute. Every key is optional: `title`
+defaults to the slug, `date` to none (the entry then sorts last and shows no
+date), `description` to `excerpt` (which the articles use) and then to nothing,
+`category` to "Uncategorized", `tags` to none, `author` to "Mk.01 Studio" and
+`draft` to false.
 
 ```yaml
 ---
-title: "Title"
+title: "Title" # optional, as is every key
 date: "2026-01-31"
 description: "One sentence for the index, search and feeds."
 category: "Process"
 tags: [motion]
+author: "Name"
 draft: false
 ---
 ```
@@ -1782,28 +1796,35 @@ type SyncMessage<V> = {
 
 ## 10 · Reference
 
-_Every script, site setting and lab parameter, with its default and range; the keys are in [06 · Usage](#06--usage)._
+_Every script, the environment, every site setting and lab parameter, with its default and range; the keys are in [06 · Usage](#06--usage)._
 
-**Scripts** ([`package.json`](package.json)):
+### 10.1 · Scripts
 
-| Script              | Runs · notes                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run dev`       | `vite dev`, at <http://localhost:5173>                                                                 |
-| `npm run build`     | `vite build`: builds and prerenders every page except `/blog` and `/contact`, which render per request |
-| `npm run preview`   | `vite preview`, at <http://localhost:4173>                                                             |
-| `npm run check`     | `svelte-kit sync && svelte-check --tsconfig ./tsconfig.json`: strict TypeScript and Svelte             |
-| `npm run lint`      | `prettier --check . && eslint --ext .ts,.svelte .`; `.svelte` files are left to ESLint                 |
-| `npm run format`    | `prettier --write .`, which rewrites files                                                             |
-| `npm run test:unit` | `vitest run`: the unit suite, in about 2 s                                                             |
-| `npm run test:e2e`  | `playwright test`: builds, then runs both devices                                                      |
-| `npm test`          | unit, then browser: the unit suite (about 2 s) fails first                                             |
+The scripts in [`package.json`](package.json), each run as `npm run <name>`
+(`npm test` for `test`):
 
-**Environment.** The app reads no environment variables. `CI` changes only the
+| Name        | Runs · notes                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `dev`       | `vite dev`, at <http://localhost:5173>                                                                 |
+| `build`     | `vite build`: builds and prerenders every page except `/blog` and `/contact`, which render per request |
+| `preview`   | `vite preview`, at <http://localhost:4173>                                                             |
+| `check`     | `svelte-kit sync`, then `svelte-check` on `tsconfig.json`: strict TypeScript and Svelte                |
+| `lint`      | `prettier --check . && eslint --ext .ts,.svelte .`; `.svelte` files are left to ESLint                 |
+| `format`    | `prettier --write .`, which rewrites files                                                             |
+| `test:unit` | `vitest run`: the unit suite, in about 2 s                                                             |
+| `test:e2e`  | `playwright test`: builds, then runs both devices                                                      |
+| `test`      | unit, then browser: a unit failure stops it after about 2 s, before the browser suite                  |
+
+### 10.2 · Environment
+
+The app reads no environment variables. `CI` changes only the
 browser suite ([`playwright.config.ts`](playwright.config.ts)): it forbids
 `test.only`, retries once, uses the GitHub reporter and never reuses a running
 server.
 
-**Site settings** ([`src/lib/config/site.ts`](src/lib/config/site.ts)):
+### 10.3 · Site settings
+
+The settings in [`src/lib/config/site.ts`](src/lib/config/site.ts):
 
 | Key            | Value                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------- |
@@ -1821,8 +1842,10 @@ Set `url.origin` and [`static/robots.txt`](static/robots.txt) to your own domain
 before deploying. `url.origin` feeds canonical URLs, the sitemap and the RSS
 feed; `robots.txt` names the sitemap.
 
+### 10.4 · Lab parameters
+
 <details>
-<summary><b>Lab parameters: every control, its default and its range</b></summary>
+<summary><b>Every control, its default and its range</b></summary>
 
 <br>
 
@@ -1851,9 +1874,9 @@ feed; `robots.txt` names the sitemap.
 | Swing                          | 8%        | 0–30%                                                                                          |
 | Mode                           | Lydian    | Lydian, Dorian, Aeolian, Penta (pentatonic)                                                    |
 | Seed                           | `0x2a`    | "New seed"                                                                                     |
-| Play / Stop                    | stopped   | button                                                                                         |
+| Play generative score / Stop   | stopped   | button                                                                                         |
 | Step cells                     | the score | 4 × 16 toggle buttons (kick, hat, bass, bell)                                                  |
-| Reset                          | —         | button: restores this lab's defaults                                                           |
+| Reset                          | —         | button: restores this lab's defaults but keeps the seed                                        |
 | **Glyph Suite**                |           |                                                                                                |
 | Word                           | `Mk.01`   | free text or a preset chip                                                                     |
 | Weight                         | 720       | 100–900, step 10                                                                               |
@@ -1947,7 +1970,7 @@ shared by two or more labs. The flow below splits all
   <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 163.3 KB of client JavaScript, gzip: 70.2 KB for the home page and runtime, 47.8 KB for other pages, and 45.4 KB of lab chunks, which split into 9.1 KB shared by labs, then Sonic Orbit 8.0, Quantum Docs 7.0, Glyph Suite 6.4, Sense Grid 5.5, Flicker Field 4.9 and Holo Cascade 4.5.">
 </picture>
 
-<sub>Drawn with Mermaid <code>sankey-beta</code> and committed as an image, because Mermaid blends sankey links with <code>multiply</code>, which turns them black on a dark page. The measured total is 163.3 KB; the parts are rounded to 0.1 KB, so they add to 163.4. Chunk names hash differently per build, so a rebuild moves the total by a few bytes. The source is <a href="docs/media/diagrams/js-flow.mmd"><code>js-flow.mmd</code></a>; its nodes and links were recoloured to the README palette.</sub>
+<sub>Drawn with Mermaid <code>sankey-beta</code> and committed as an image, because Mermaid blends sankey links with <code>multiply</code>, which turns them black on a dark page. The measured total is 163.3 KB; the parts are rounded to 0.1 KB, so they add to 163.4. Chunk names hash differently per build, so a rebuild moves the total by a few bytes. The source is <a href="docs/media/diagrams/js-flow.mmd"><code>js-flow.mmd</code></a>; its nodes and links were recoloured to the README's colours, and its total relabelled with the measured 163.3.</sub>
 
 <details>
 <summary>The same split as a table</summary>
@@ -2043,11 +2066,11 @@ flowchart LR
     direction TB
     check["svelte-check<br/>strict TypeScript"]:::soft ~~~ lint["ESLint + Prettier"]:::soft
   end
-  subgraph Unit["② Vitest · beside the source · 96 tests"]
+  subgraph Unit["② Vitest · 96 tests"]
     direction TB
-    crdt["CRDT<br/>25 seeds × 8 orders"]:::violet ~~~ calc["Calc<br/>precedence, cycles"]:::violet ~~~ theory["Theory<br/>Euclid<br/>for k ≤ n ≤ 32"]:::violet ~~~ hil["Hilbert<br/>bijection, adjacency"]:::violet ~~~ misc["colour · random<br/>search · gl"]:::violet
+    crdt["CRDT<br/>25 seeds × 8 orders"]:::violet ~~~ calc["Calc<br/>precedence, cycles"]:::violet ~~~ theory["Theory<br/>Euclid, every<br/>1 ≤ k ≤ n ≤ 32"]:::violet ~~~ hil["Hilbert<br/>bijection, adjacency"]:::violet ~~~ misc["colour · random<br/>search · gl"]:::violet
   end
-  subgraph E2E["③ Playwright · production build"]
+  subgraph E2E["③ Playwright · the build"]
     direction TB
     build["vite build<br/>prerender crawl fails on a broken page link"]:::soft ~~~ a11y["a11y<br/>axe on 27 routes"]:::accent ~~~ smoke["smoke<br/>200, one h1, no overflow"]:::accent ~~~ inter["interactions<br/>palette, theme, HUD"]:::accent ~~~ labs["labs<br/>frames, CRDT, sheet, audio"]:::accent ~~~ rest["performance · seo<br/>contact"]:::accent
   end
@@ -2078,7 +2101,7 @@ don't run on desktop.
 | [`contact.test.ts`](tests/contact.test.ts)           |       4 |
 | **All, on both devices**                             | **228** |
 
-**What each layer guarantees:**
+**What the other browser tests check:**
 
 - **Smoke** ([`smoke.test.ts`](tests/smoke.test.ts)): each of the 27 routes in `tests/routes.ts`
   returns 200, has exactly one `<h1>` and a visible `<main>`, doesn't scroll
@@ -2094,7 +2117,7 @@ don't run on desktop.
 - **Interactions** ([`interactions.test.ts`](tests/interactions.test.ts)): the
   palette, the theme persisting and setting the browser chrome colour, the
   mobile menu, ARIA tabs, the HUD, the colophon's live contrast figures, and
-  copy failing gracefully when the clipboard is blocked.
+  the copy-email command reporting that the clipboard is blocked.
 
 The five architecture decisions are traced to the tests or inspections that check them in
 [14 · Design decisions](#14--design-decisions).
@@ -2103,7 +2126,7 @@ The five architecture decisions are traced to the tests or inspections that chec
 
 ## 13 · Accessibility
 
-_The 27 routes in `tests/routes.ts` are checked by axe in both themes, every control but one pointer-only map is a native element or an ARIA slider, and every animation has a still equivalent._
+_The 27 routes in `tests/routes.ts` are checked by axe in both themes, every lab control but one pointer-only map is a native element or an ARIA slider, and every animation stops or waits for you under reduced motion._
 
 - **Automated.** [`a11y.test.ts`](tests/a11y.test.ts) runs axe with the tags
   `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` on the 27 routes of
@@ -2111,18 +2134,32 @@ _The 27 routes in `tests/routes.ts` are checked by axe in both themes, every con
   light and dark, on desktop and Pixel 7: 108 tests. Any serious or critical
   violation fails the suite. The list covers every page type of the 32 pages;
   three of the five journal entries and two of the three categories are left out.
-- **Native first.** Lab controls are real range inputs, switches, radio groups
-  and toggle buttons. There are two exceptions. Quantum Docs' inline numbers are `role="slider"`
-  spans with their own pointer and key handlers. Flicker Field's Pearson map is
-  pointer only and hidden from assistive technology; the F and k sliders beside
-  it set the same values. The palette is a native `<dialog>` combobox. The home page's "Engineering lenses" tabs follow
-  the ARIA keyboard pattern, and a test checks it.
+- **Native first.** Lab controls are real range inputs, switches, radio groups,
+  toggle buttons, buttons and text fields. Two lab controls are exceptions.
+  Quantum Docs' inline numbers are `role="slider"` spans with their own pointer
+  and key handlers. Flicker Field's Pearson map is pointer only and hidden from
+  assistive technology; the F and k sliders beside it set the same values. The
+  palette is a native `<dialog>` combobox. The home page's "Engineering record"
+  tabs (labelled "Engineering lenses" for assistive technology) follow the ARIA
+  keyboard pattern, and a test checks it.
+- **Pointer only.** The case studies' hero plate (`role="img"`) answers pointer
+  moves and taps, and on the Mono/R sample case study a tap sets the tempo; it
+  has no keyboard equivalent. Drawing on a lab's stage is pointer only too;
+  buttons stand in for it where the lab needs one (**Burst** in Holo Cascade,
+  **Reseed from wordmark** in Flicker Field, **Concurrent edits on both sides** in Sense
+  Grid). In Sonic Orbit, moving a mouse or pen over the stage tilts the ring, and touch
+  leaves it alone.
 - **Screen readers.** Canvases are `aria-hidden`, each with a written
   description beside it. Sense Grid announces "Replicas converged." or how many
   cells differ through a polite live region.
 - **Motion.** Under `prefers-reduced-motion`, animated time stops in every
-  surface ([8.1 · Surface](#81--surface)), and the smoke and accessibility tests run that
-  way.
+  surface ([8.1 · Surface](#81--surface)); the case studies' hero plate and Glyph
+  Suite settle and then sleep, page transitions are skipped, and CSS animations
+  and transitions end at once. The labs then move only briefly or in answer to
+  you: Flicker Field in bounded bursts (one on opening, then after a stroke or a
+  change), Holo Cascade while it is stirred, and Sonic Orbit's ring, which no longer
+  turns but still pulses with the music while the score plays. The smoke and
+  accessibility tests run that way.
 - **Contrast.** Every text token passes WCAG AA on `--bg` and `--bg-raised` in
   both themes ([`design-system.md`](docs/design-system.md)). The colophon
   computes these ratios from the live tokens. A unit test pins two of them
@@ -2150,13 +2187,16 @@ _Five recorded decisions shape the code; each one names its consequence and a ch
 | [ADR 0004](docs/adr/0004-state-based-crdt.md)<br>A state-based LWW-Map keyed by cell, stamped with hybrid logical clocks              | convergence needs no delivery guarantees; anti-entropy resends the full state                                                                                              |
 | [ADR 0005](docs/adr/0005-tests-beside-code.md)<br>Vitest beside pure modules; Playwright against the production build                 | invariants fail in seconds, pages are tested as visitors meet them                                                                                                         |
 
-Each decision is checked by a test or an inspection. The test elements name
-their test in short. In full, `tests/performance.test.ts` has "the home page
-ships no lab engine, and stays inside its script budget" and "a lab's engine
-arrives only when the lab is opened"; `crdt.test.ts` has the groups "LWW map is
-a join-semilattice" and "replicas over an adversarial network"; and
-`tests/labs.test.ts` has "sense grid replicas diverge under partition and
-converge when healed":
+Each decision is checked by a test or an inspection. The diagram below gives
+each test a short name; in full they are:
+
+- `tests/performance.test.ts`: "the home page ships no lab engine, and stays
+  inside its script budget" and "a lab's engine arrives only when the lab is
+  opened"
+- `crdt.test.ts`: the groups "LWW map is a join-semilattice" and "replicas over
+  an adversarial network"
+- `tests/labs.test.ts`: "sense grid replicas diverge under partition and
+  converge when healed"
 
 ```mermaid
 %%{init: {"themeVariables": {"mainBkg": "#8b8c9326", "nodeBorder": "#8b8c93", "relationColor": "#8b8c93", "relationLabelBackground": "#5b5c63", "relationLabelColor": "#ffffff", "lineColor": "#8b8c93"}}}%%
@@ -2171,7 +2211,7 @@ requirementDiagram
   }
   requirement one_lifecycle {
     id: ADR_0002
-    text: "Every main-thread canvas goes through createSurface"
+    text: "Every live canvas uses createSurface or its worker mirror"
     verifymethod: inspection
   }
   performanceRequirement code_split {
@@ -2186,7 +2226,7 @@ requirementDiagram
   }
   requirement tests_beside {
     id: ADR_0005
-    text: "Pure modules are proven by property tests"
+    text: "Pure modules are checked by property tests"
     verifymethod: test
   }
   element colophon {
@@ -2194,7 +2234,7 @@ requirementDiagram
     docref: "src/routes/colophon/+page.server.ts"
   }
   element surface_users {
-    type: "five canvases and Glyph Suite's fallback"
+    type: "five canvases, Glyph Suite's fallback and its worker"
     docref: "src/lib/engine/surface.ts"
   }
   element home_budget {
@@ -2205,10 +2245,6 @@ requirementDiagram
     type: "browser: engine loads with its lab"
     docref: "tests/performance.test.ts"
   }
-  element semilattice {
-    type: "unit: LWW map is a join-semilattice"
-    docref: "src/lib/engine/crdt/crdt.test.ts"
-  }
   element lossy {
     type: "unit: replicas over an adversarial network"
     docref: "src/lib/engine/crdt/crdt.test.ts"
@@ -2217,14 +2253,18 @@ requirementDiagram
     type: "browser: partition, then heal"
     docref: "tests/labs.test.ts"
   }
+  element semilattice {
+    type: "unit: LWW map is a join-semilattice"
+    docref: "src/lib/engine/crdt/crdt.test.ts"
+  }
   colophon - satisfies -> no_deps
   surface_users - satisfies -> one_lifecycle
   home_budget - verifies -> code_split
   lazy_engine - verifies -> code_split
-  semilattice - verifies -> tests_beside
-  semilattice - verifies -> crdt
   lossy - verifies -> crdt
   partition - verifies -> crdt
+  semilattice - verifies -> crdt
+  semilattice - verifies -> tests_beside
 ```
 
 <details>
@@ -2232,7 +2272,7 @@ requirementDiagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/adr-tests-dark.svg">
-  <img src="docs/media/diagrams/adr-tests-light.svg" width="100%" alt="Requirement diagram. ADR 0001, no runtime dependencies, is satisfied by the colophon's dependency count read from package.json. ADR 0002, one canvas lifecycle, is satisfied by inspection: every main-thread canvas goes through createSurface, five canvases and Glyph Suite's fallback. ADR 0003, code-split labs, is verified by two performance tests: the home page ships no lab engine, and a lab's engine arrives only when the lab is opened. ADR 0004, CRDT convergence, is verified by the unit test LWW map is a join-semilattice, by the unit test in which replicas over an adversarial network converge after loss, duplication, reordering and a partition, and by the browser test in which replicas diverge under partition and converge when healed. ADR 0005, property tests beside the source, is verified by the same semilattice unit test.">
+  <img src="docs/media/diagrams/adr-tests-light.svg" width="100%" alt="Requirement diagram. ADR 0001, no runtime dependencies, is satisfied by the colophon's dependency count read from package.json. ADR 0002, one canvas lifecycle, is satisfied by inspection of its callers: five canvases, Glyph Suite's fallback and its worker, which mirrors createSurface. ADR 0003, code-split labs, is verified by two performance tests: the home page ships no lab engine, and a lab's engine arrives only when the lab is opened. ADR 0004, CRDT convergence, is verified by the unit test LWW map is a join-semilattice, by the unit test in which replicas over an adversarial network converge after loss, duplication, reordering and a partition, and by the browser test in which replicas diverge under partition and converge when healed. ADR 0005, property tests beside the source, is verified by the same semilattice unit test.">
 </picture>
 
 </details>
@@ -2273,7 +2313,7 @@ _The published work each engine implements, in the order it appeared, with what 
 
 ## 16 · Codebase
 
-_About 15,000 lines of code in 127 files, of which 2,908 lines of code (3,295 non-blank lines with comments) are the engines._
+_About 15,000 lines of code in 127 files, of which 2,908 lines of code (3,295 non-blank lines with comments) are engine source._
 
 Counted with cloc 2.12 over git-tracked files. Tests are separated by file
 name (`*.test.ts`).
@@ -2290,7 +2330,7 @@ name (`*.test.ts`).
 | Browser tests and route list (`tests/`) |     8 |        481 |
 
 On top of the code, cloc counts 2,028 blank and 699 comment lines in `src/`
-(322 and 387 of them in the engines); the unit tests are the
+(322 and 387 of them in the engine folder); the unit tests are the
 `src/**/*.test.ts` files. The per-language blank and comment counts are in
 [docs/evidence.md](docs/evidence.md#16--codebase).
 
@@ -2299,7 +2339,8 @@ The tree below says what lives where:
 
 ```text
 src
-├── routes/                 32 pages: 8 template or placeholder, 8 samples · rss.xml · sitemap.xml · search.json
+├── routes/                 32 pages: 8 template or placeholder, 8 samples
+│                           rss.xml · sitemap.xml · search.json
 │   ├── labs/[slug]/        lab page: await the chunk, mount the instrument
 │   ├── contact/            server form action (not prerendered)
 │   └── colophon/           counts engine lines, shaders and tests at build
@@ -2329,8 +2370,10 @@ docs/
 ├── design-system.md        tokens, type, colour, grid, motion
 ├── evidence.md             every README number with its evidence
 ├── adr/                    five architecture decision records
-├── tools/                  measure-bundle.mjs (bytes), default-score.mjs (Sonic Orbit), diagrams.mjs (diagram images)
-└── media/                  README art; tools/svgs.py draws the hero, cards, dividers and icons
+├── tools/                  measure-bundle.mjs (bytes), default-score.mjs
+│                           (Sonic Orbit), diagrams.mjs (diagram images)
+└── media/                  README art; tools/svgs.py draws the banner, cards,
+                            dividers and icons
 tests/                      Playwright: a11y, smoke, interactions, labs,
                             performance, seo, contact
 ```
@@ -2356,16 +2399,15 @@ flowchart TB
   accDescr: Write the engine and its tests under src/lib/engine, drive the canvas through createSurface, catalogue the lab in modules/labs/index.ts with its JSON content, write the component, register its chunk in registry.ts, and add it to tests/routes.ts and labs.test.ts.
   subgraph code["Write it"]
     direction LR
-    e["1 · Engine<br/>src/lib/engine/name/<br/>pure parts + tests"]:::accent --> s["2 · Drive the canvas<br/>through createSurface<br/>surface.ts"]:::accent --> m["3 · Catalogue<br/>modules/labs/index.ts<br/>content/experiments/slug.json"]:::accent
+    e["1 · Engine<br/>src/lib/engine/name/<br/>pure parts + tests"]:::accent --> s["2 · Drive the canvas<br/>createSurface<br/>surface.ts"]:::accent --> m["3 · Catalogue<br/>modules/labs/index.ts<br/>content/experiments/slug.json"]:::accent
   end
   subgraph ship["Wire it and prove it"]
     direction LR
-    c["4 · Component<br/>labs/experiments/Name.svelte<br/>Instrument · Range · Toggle"]:::accent --> r["5 · Register<br/>labs/registry.ts<br/>its own chunk"]:::accent --> t["6 · Prove it<br/>tests/routes.ts · labs.test.ts"]:::violet
+    c["4 · Component<br/>labs/experiments/Name.svelte<br/>Instrument · Range · Toggle"]:::accent --> r["5 · Register<br/>labs/registry.ts<br/>its own chunk"]:::accent --> t["6 · Prove it<br/>tests/routes.ts<br/>labs.test.ts"]:::accent
   end
   code --> ship
 
   classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
-  classDef violet fill:#832acd,stroke:#bb80e7,color:#ffffff
   style code fill:none,stroke:#8b8c93,stroke-dasharray:4 4
   style ship fill:none,stroke:#8b8c93,stroke-dasharray:4 4
 ```
@@ -2404,7 +2446,7 @@ the `/contact` form action.
 
 > [!WARNING]
 > No deployment target is configured. `npm run build` reports that
-> `adapter-auto` "could not detect a supported production environment" and
+> `adapter-auto` "Could not detect a supported production environment" and
 > builds anyway. To deploy, install the adapter for your host and set it in
 > [`svelte.config.ts`](svelte.config.ts).
 
@@ -2422,17 +2464,17 @@ Most commit messages are a dash, so the milestones come from the day each key
 file first appeared:
 
 ```mermaid
-%%{init: {"themeVariables": {"fontSize": "17px", "cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#0070cf", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#0070cf", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
+%%{init: {"themeVariables": {"fontSize": "17px", "cScale0": "#2450e6", "cScale1": "#832acd", "cScale2": "#00589f", "cScale3": "#b0008e", "cScale4": "#2450e6", "cScale5": "#832acd", "cScale6": "#00589f", "cScale7": "#b0008e", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#ffffff", "cScaleLabel4": "#ffffff", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScale8": "#2450e6", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#ffffff"}}}%%
 timeline
   accTitle: Milestones from git history
-  accDescr: 2025-11-22 first commit 75601bf with routes for work, labs and blog, and planning docs. 2025-12-12 svelte.config.ts, then 185 commits from 12 to 16 December. 2026-10-08 design tokens, the layout command palette (an earlier one came with the first commit), HUD, colophon and browser suite. 2026-12-16 CI workflow. 2026-12-18 the engine folder, Vitest, five ADRs and engines.md.
+  accDescr: 2025-11-22 first commit 75601bf with routes for work, labs and blog, and planning docs. 2025-12-12 svelte.config.ts, then 185 commits from 12 to 16 December. 2026-10-08 tokens.css (a TypeScript token set came with the first commit), the layout command palette (an earlier one came with the first commit), HUD, colophon and browser suite. 2026-12-16 CI workflow. 2026-12-18 the engine folder, Vitest, five ADRs and engines.md.
   title Milestones, from git log --diff-filter=A
   2025-11-22 : First commit · 75601bf
              : routes for work, labs, blog
              : planning docs
   2025-12-12 : svelte.config.ts
              : 12–16 Dec · 185 commits
-  2026-10-08 : design tokens
+  2026-10-08 : tokens.css
              : layout/ palette · HUD · colophon
              : browser suite
   2026-12-16 : CI workflow
@@ -2484,25 +2526,37 @@ _Only what is not built yet, from the targets in the historical planning documen
       `/portfolio`, `/services`, `/capabilities` and `/stack` speak for a studio,
       with placeholder people, star counts and awards (for example
       [`src/modules/about/index.ts`](src/modules/about/index.ts) and
-      [`open-source/+page.svelte`](src/routes/open-source/+page.svelte)).
-- [ ] **Real privacy and terms pages.** [`/privacy`](src/routes/privacy/+page.svelte)
-      and [`/terms`](src/routes/terms/+page.svelte), linked from every footer,
-      each say only that they are a placeholder.
+      [`open-source/+page.svelte`](src/routes/open-source/+page.svelte)); the
+      stack, open-source and capabilities pages' titles or descriptions also
+      name "Mk.01 Studio".
+- [ ] **Real privacy and terms pages.** The privacy and terms pages
+      ([`privacy/+page.svelte`](src/routes/privacy/+page.svelte),
+      [`terms/+page.svelte`](src/routes/terms/+page.svelte)), linked from every
+      footer, each say only that they are a placeholder; their meta
+      descriptions name "Mk.01 Studio".
 - [ ] **Real journal entries.** The five entries in [`src/posts`](src/posts)
       and [`src/content/articles`](src/content/articles) are template samples:
       two by "John Doe" and "Jane Smith", one about daisyUI, which the site
       doesn't use, and dates before the first commit.
 - [ ] **Studio voice outside the template pages.** These speak for a studio
       whose work ships, on a site that isn't deployed:
-  - the home page's kicker ("We make technology feel inevitable") and
-    contact block ("selected commissions / 2026"):
+  - the home page's kicker ("We make technology feel inevitable"), its
+    "Selected work" section, which shows the three sample case studies with
+    made-up figures ("60 FPS", "1.1 s", "72 motion tokens"), the "Experiment
+    08 / Elastic topology" caption on a site with six labs, and its contact
+    block ("selected commissions / 2026"):
     [`+page.svelte`](src/routes/+page.svelte)
-  - the labs index's lead, its "Live" labels and its "See launched work"
+  - the labs index's lead, its "Live" labels on four labs (their Status rows
+    say "Live" too; Sense Grid and Quantum Docs say "Prototype") and its "See launched work"
     and "Collaborate on R&D" buttons:
     [`labs/+page.svelte`](src/routes/labs/+page.svelte),
     [`src/modules/labs/index.ts`](src/modules/labs/index.ts)
-  - the contact page's kickoff promise, studio hours and 24-hour reply:
-    [`contact/+page.svelte`](src/routes/contact/+page.svelte)
+  - the contact page's kickoff promise, "Studio time" clock, 24-hour reply,
+    "Selected commissions, 2026" availability and "Tell us about the
+    opportunity…" placeholder, and the form's errors in the same voice ("Tell
+    us who we're talking to."):
+    [`contact/+page.svelte`](src/routes/contact/+page.svelte),
+    [`contact/form.ts`](src/routes/contact/form.ts)
   - the work index's "Selected systems / 2024—2026" and its closing "Have
     a difficult idea? Let's make it tangible.":
     [`work/+page.svelte`](src/routes/work/+page.svelte)
@@ -2521,15 +2575,15 @@ _Only what is not built yet, from the targets in the historical planning documen
     [`blog/[slug]/+page.server.ts`](src/routes/blog/[slug]/+page.server.ts),
     [`blog/category/[category]/+page.server.ts`](src/routes/blog/category/[category]/+page.server.ts)
   - "Mk.01 Studio" as the default journal author:
-    [`content.ts`](src/lib/server/content.ts); the template pages' titles and
-    descriptions say it too
+    [`content.ts`](src/lib/server/content.ts)
 - [ ] **Real social handles.** `social` in
       [`src/lib/config/site.ts`](src/lib/config/site.ts) holds placeholder
       handles; `@mk1studio` goes into every page's `twitter:site` and
       `twitter:creator` tags.
 - [ ] **Real case studies.** Kinesis, Aether and Mono/R are samples
       (`sampleProjects` in [`src/modules/work/index.ts`](src/modules/work/index.ts)); the
-      figures on their pages, such as retention and NPS, are placeholders.
+      figures on their pages, such as retention and NPS, and on the home
+      page are placeholders.
 - [ ] **Real lab links.** Each lab's "Live demo" and "Source code" still point
       to placeholders (`mk1.dev/experiments/*`, a `your-handle` GitHub URL) in
       [`src/content/experiments`](src/content/experiments).
@@ -2624,6 +2678,7 @@ _The terms this page uses, in one line each._
 | BPM                   | Beats per minute; Sonic Orbit counts four sixteenth-note steps to a beat                                                                                                                                 |
 | Case study            | A page under `/work`; in the code and content files, a project                                                                                                                                           |
 | CLS                   | Cumulative Layout Shift: how far visible content jumps while a page loads                                                                                                                                |
+| Colophon              | The site's page on how it is built: its stack, type, grid and engine statistics ([the colophon's source](src/routes/colophon/+page.svelte))                                                              |
 | CRDT                  | Conflict-free replicated data type: replicas that merge without coordination                                                                                                                             |
 | Delta                 | The entries a write changed, sent in a `delta` message; a `state` message carries the whole map for anti-entropy                                                                                         |
 | Digest                | A 32-bit FNV-1a hash of a replica's visible entries; the lab compares digests to show convergence                                                                                                        |
@@ -2632,18 +2687,20 @@ _The terms this page uses, in one line each._
 | Explicit Euler        | Stepping a simulation forward by its current rate of change times the time step                                                                                                                          |
 | FFT                   | Fast Fourier transform: the analyser turns the last 512 samples into 256 frequency bins                                                                                                                  |
 | FM synthesis          | One oscillator modulating another's frequency                                                                                                                                                            |
+| Hero plate            | The live system at the top of each sample case study; it answers pointer moves and taps ([the plate's source](src/lib/components/ui/LivePlate.svelte))                                                   |
 | Hilbert curve         | A path through a grid whose consecutive cells are always neighbours, so cells close in order are close in space                                                                                          |
 | HLC                   | Hybrid logical clock: wall time plus a counter, ordered causally                                                                                                                                         |
 | HUD                   | Heads-up display: the performance overlay toggled with <kbd>P</kbd>                                                                                                                                      |
 | INP                   | Interaction to Next Paint: the delay between an input and the next frame                                                                                                                                 |
 | Instancing            | Drawing many copies of one shape in a single GPU call                                                                                                                                                    |
-| Instrument            | The frame five of the six labs share (Quantum Docs is a document): the stage, its corner readouts and the control panel                                                                                  |
+| Instrument            | The frame five of the six labs share (Quantum Docs is a document): the stage, its corner readouts, the Parameters panel of controls and the Telemetry panel of readouts                                  |
 | IR                    | Impulse response: the recorded (here, generated) echo a convolver applies                                                                                                                                |
 | Jacobi iteration      | Repeatedly averaging neighbours to solve the pressure equation                                                                                                                                           |
 | Join-semilattice      | A set with a merge that is commutative, associative and idempotent, so any delivery order converges                                                                                                      |
 | Journal entry         | A Markdown post in `src/posts` or an MDX article under `src/content`, listed in the journal at `/blog`                                                                                                   |
 | Kahn's algorithm      | Topological sort by repeatedly taking nodes with no remaining inputs                                                                                                                                     |
 | KB, KiB               | 1,000 bytes; 1,024 bytes                                                                                                                                                                                 |
+| Kicker                | The short line set above a page's main heading                                                                                                                                                           |
 | Lab                   | One of the six interactive pages under `/labs`; in the code and content files, an experiment                                                                                                             |
 | Laplacian             | The sum of second derivatives, $`\nabla^2`$; on a grid, a weighted difference between a cell and its neighbours                                                                                          |
 | LCP                   | Largest Contentful Paint: when the biggest element on screen finishes rendering                                                                                                                          |
@@ -2653,6 +2710,7 @@ _The terms this page uses, in one line each._
 | OffscreenCanvas       | A canvas whose drawing context can live in a worker                                                                                                                                                      |
 | OKLab                 | A perceptual colour space, used here for mixing and hue rotation                                                                                                                                         |
 | OKLCh                 | OKLab in polar form (lightness, chroma, hue), used to rotate hues                                                                                                                                        |
+| Phone                 | Here, a viewport up to 48 rem (768 px) wide; the labs and the grid overlay switch to their phone settings there                                                                                          |
 | Ping-pong             | Two textures that swap read and write roles each step                                                                                                                                                    |
 | Pratt parser          | Operator-precedence parsing driven by binding powers                                                                                                                                                     |
 | Prerender             | Rendering a page to HTML at build time                                                                                                                                                                   |
@@ -2663,12 +2721,14 @@ _The terms this page uses, in one line each._
 | Stage                 | A lab's canvas, the area you stir, paint or watch                                                                                                                                                        |
 | Stamp                 | The HLC value attached to each CRDT entry: wall time, counter and node                                                                                                                                   |
 | Surface               | The canvas lifecycle from `createSurface`: sizing, sleeping and reduced motion for one canvas                                                                                                            |
+| Swing                 | Delaying every second step by $\sigma$ of a step, so pairs of steps shuffle ([8.5 · Sonic Orbit](#85--sonic-orbit))                                                                                      |
 | Tarjan's SCC          | Finding strongly connected components (cycles) in one depth-first pass                                                                                                                                   |
 | Texel                 | One cell of a texture, the GPU's grid unit                                                                                                                                                               |
 | TTFB                  | Time to First Byte: how long the first byte of the page takes to arrive                                                                                                                                  |
 | Vorticity confinement | A force that restores small swirls lost to numerical diffusion                                                                                                                                           |
 | WCAG                  | Web Content Accessibility Guidelines; the tests check level AA of version 2.2                                                                                                                            |
 | Web Vitals            | The page-experience metrics LCP, CLS and INP, plus TTFB                                                                                                                                                  |
+| Wordmark              | The site's name set as a graphic: Flicker Field grows from MK.01, and Glyph Suite draws Mk.01 by default                                                                                                 |
 
 <div align="right"><a href="#top">↑ Back to top</a></div>
 
@@ -2697,12 +2757,12 @@ Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667
   axe-core, ESLint and Prettier.
 - **Research.** Each engine stands on published work, cited below and in
   [`docs/engines.md`](docs/engines.md).
-- **README art.** The hero, metric cards, dividers and icons are generated by
+- **README art.** The banner, metric cards, dividers and icons are generated by
   [`docs/media/tools/svgs.py`](docs/media/tools/svgs.py). The folded diagram
   images are this README's Mermaid blocks rendered by
   [`docs/tools/diagrams.mjs`](docs/tools/diagrams.mjs); the bundle sankey was
-  rendered from [`js-flow.mmd`](docs/media/diagrams/js-flow.mmd) and recoloured
-  to the README palette.
+  rendered from [`js-flow.mmd`](docs/media/diagrams/js-flow.mmd), recoloured
+  to the README's colours and given the measured total.
   Screenshots and the recording come from the production build.
 
 [^hilbert]: D. Hilbert, "Über die stetige Abbildung einer Linie auf ein Flächenstück," _Mathematische Annalen_ 38, 1891.
