@@ -208,7 +208,7 @@ def hero(theme, narrow=False):
         o.append(rise(.5, text(SANS, "Six labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
                       + text(SANS, "Zero runtime dependencies.", margin, 490, 30, t["fg2"])))
         # The score sits beside the short first lines of the headline.
-        o += score(t, 506, 212, 0.52)
+        o += score(t, 506, 196, 0.5)
         o.append("</svg>")
         return "\n".join(o)
 
@@ -219,7 +219,7 @@ def hero(theme, narrow=False):
     for x in xs:
         o.append(f'<line x1="{x:.1f}" y1="0" x2="{x:.1f}" y2="{H}" stroke="{t["line"]}"/>')
 
-    o.append(rise(.05, text(MONO, "MK.01 · DESIGN-ENGINEERING PORTFOLIO · SVELTEKIT", margin, 74, 16, t["fg3"], 1.2)))
+    o.append(rise(.05, text(MONO, "MK.01 · DESIGN-ENGINEERING PORTFOLIO · SVELTEKIT", margin, 76, 20, t["fg3"], 1.2)))
     o.append(rise(.15, text(SANS_BOLD, "Digital matter,", margin - 4, 196, 104, t["fg"], -4.2)))
     eng = "engineered"
     o.append(rise(.3, text(SANS_BOLD, eng, margin - 4, 296, 104, t["fg"], -4.2)
@@ -230,7 +230,7 @@ def hero(theme, narrow=False):
     o.append(rise(.5, text(SANS, sub, margin, 360, 22, t["fg2"])
                   + f'<rect class="blink" x="{margin + sw + 8:.1f}" y="343" width="7" height="20" fill="{t["accent"]}"/>'))
     o += score(t, CX, CY)
-    o.append(text(MONO, "THE RINGS: SONIC ORBIT'S DEFAULT SCORE", margin, H - 30, 14, t["fg3"], 0.8))
+    o.append(text(MONO, "THE RINGS: SONIC ORBIT'S DEFAULT SCORE", margin, H - 28, 18, t["fg3"], 0.8))
     o.append("</svg>")
     return "\n".join(o)
 
@@ -245,7 +245,7 @@ METRICS = [
     ("70 KB", "home page JavaScript", "gzip, 36 files", "production build"),
     ("96", "unit tests", "Vitest, 8 files", "npm run test:unit"),
     ("228", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),
-    ("27 × 2", "routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
+    ("27", "routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
 ]
 
 
