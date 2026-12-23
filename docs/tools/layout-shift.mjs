@@ -1,4 +1,4 @@
-// Measures how much each lab page grows when its engine chunk arrives.
+// Measures how much each lab page grows when its engine chunks arrive.
 // The README's layout-shift figures (07 · Architecture) come from this script.
 //
 //   npm run build
@@ -58,8 +58,10 @@ try {
         const grew = tall[true] - tall[false];
         line.push(`${slug} ${grew >= 0 ? "+" : ""}${grew}`);
       } catch (error) {
-        // A lab whose chunk never mounts is reported, and the run goes on.
+        // A lab that fails to load or mount, with JavaScript off or on, is
+        // reported, the run goes on, and the script exits non-zero.
         line.push(`${slug} failed (${error.message.split("\n")[0]})`);
+        process.exitCode = 1;
       }
     }
     console.log(width, line.join(", "));
