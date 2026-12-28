@@ -648,7 +648,12 @@ when its chunks arrive**. Measured on the production build on 2026-12-23:
 | 1,920 × 1,080 |                        +85 to +354 px |
 | 390 px phone  |                     +793 to +1,243 px |
 
-Holo Cascade grows least and Sonic Orbit most at every size.
+Holo Cascade grows least and Sonic Orbit most at every size. Layout shift is budgeted only on `/`, in the performance test.
+
+<details>
+<summary><b>Why each lab grows by a different amount</b></summary>
+
+<br>
 
 The box is 16 / 10 (4 / 3.4 below 48 rem), beside a panel as tall as the box (at least
 24 rem), which is hidden below 64 rem. The Parameters and Telemetry panels are taller
@@ -657,7 +662,9 @@ adds its step cells below the Instrument. In Quantum Docs the source panel is
 taller than the placeholder panel, and below 64 rem it sits under the document.
 Holo Cascade, Flicker Field and Glyph Suite keep the stage size; Sonic Orbit on a desktop (16 / 11) and
 Sense Grid on a phone (4 / 5) change it, and Quantum Docs replaces the stage
-with a document. (Layout shift is budgeted only on `/`, in the performance test.)
+with a document.
+
+</details>
 
 If the device lacks a capability, the lab explains why instead of showing a blank
 stage. Opening Holo Cascade, from the prerendered page to its frame loop:
@@ -752,14 +759,11 @@ labs that draw) need the same sizing, scheduling, sleeping and preference handli
 **Principle.** One `requestAnimationFrame` loop per canvas. The time step is
 clamped to 1/20 s, the first frame after a sleep counts as 1/60 s (a scene that was running when the tab was hidden takes the clamp on its first frame back), and animated time stops while reduced motion is requested. A scene that animates from `elapsed` therefore honours the preference without a branch:
 
-```math
-\begin{aligned}
-\Delta t_0 &= \tfrac{1}{60}\,\mathrm{s}\\
-\Delta t_n &= \min\!\left(t_n - t_{n-1},\ \tfrac{1}{20}\,\mathrm{s}\right)\\
-\text{elapsed}_{n} &= \text{elapsed}_{n-1} + m\,\Delta t_n\\
-m &= \begin{cases}1 & \text{motion allowed}\\ 0 & \text{reduced motion}\end{cases}
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \Delta t_0 &= \tfrac{1}{60}\,\mathrm{s}\\ \Delta t_n &= \min\!\left(t_n - t_{n-1},\ \tfrac{1}{20}\,\mathrm{s}\right)\\ \text{elapsed}_{n} &= \text{elapsed}_{n-1} + m\,\Delta t_n\\ m &= \begin{cases}1 & \text{motion allowed}\\ 0 & \text{reduced motion}\end{cases} \end{aligned}`$
+
+</div>
 
 The backing store is the CSS size × `min(devicePixelRatio, maxDpr ?? 2) × scale`,
 and the frame rate is sampled every 500 ms. Here $\Delta t_0$ is the step
@@ -910,31 +914,27 @@ it must be stable at any time step and cheap enough for a phone.
 **Principle.** Jos Stam's _Stable Fluids_[^stam] solves the incompressible
 Navier–Stokes equations, here in their inviscid (Euler) form: the code has no viscosity term, and numerical diffusion stands in for it. Vorticity confinement[^fedkiw] puts back the small swirls that diffusion removes:
 
-```math
-\begin{aligned}
-\frac{\partial \mathbf{u}}{\partial t} &= -(\mathbf{u}\cdot\nabla)\mathbf{u} - \nabla p\\
-&\quad + \varepsilon\,(\mathbf{N}\times\boldsymbol{\omega}) + \mathbf{f}\\
-\nabla\cdot\mathbf{u} &= 0\\
-\mathbf{N} &= \frac{\nabla|\boldsymbol{\omega}|}{\lVert\nabla|\boldsymbol{\omega}|\rVert}
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \frac{\partial \mathbf{u}}{\partial t} &= -(\mathbf{u}\cdot\nabla)\mathbf{u} - \nabla p\\ &\quad + \varepsilon\,(\mathbf{N}\times\boldsymbol{\omega}) + \mathbf{f}\\ \nabla\cdot\mathbf{u} &= 0\\ \mathbf{N} &= \frac{\nabla|\boldsymbol{\omega}|}{\lVert\nabla|\boldsymbol{\omega}|\rVert} \end{aligned}`$
+
+</div>
 
 Each frame splits that equation into passes. Pressure is the solution of a Poisson equation, which the `JACOBI` shader relaxes on a grid with unit cell size. Its starting guess is last frame's pressure, scaled by `DAMP`:
 
-```math
-\begin{aligned}
-p^{(0)} &= 0.8\,p_{\text{prev}}\\
-p^{(k+1)}_{i,j} &= \tfrac14\big(p^{(k)}_{i-1,j} + p^{(k)}_{i+1,j}\\
-&\qquad + p^{(k)}_{i,j-1} + p^{(k)}_{i,j+1} - (\nabla\cdot\mathbf{u})_{i,j}\big)\\
-\mathbf{u} &\leftarrow \mathbf{u} - \nabla p
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} p^{(0)} &= 0.8\,p_{\text{prev}}\\ p^{(k+1)}_{i,j} &= \tfrac14\big(p^{(k)}_{i-1,j} + p^{(k)}_{i+1,j}\\ &\qquad + p^{(k)}_{i,j-1} + p^{(k)}_{i,j+1} - (\nabla\cdot\mathbf{u})_{i,j}\big)\\ \mathbf{u} &\leftarrow \mathbf{u} - \nabla p \end{aligned}`$
+
+</div>
 
 Advection is semi-Lagrangian: trace back along the flow and sample what was there. That is stable for any $\Delta t$. The `ADVECT` shader also applies a dissipation $d$: 0.2 /s for velocity, and the Dissipation control (0.90 /s by default) for dye:
 
-```math
-q^{\,n+1}(\mathbf{x}) = \frac{q^{\,n}\!\left(\mathbf{x} - \Delta t\,\mathbf{u}(\mathbf{x})\right)}{1 + d\,\Delta t}
-```
+<div align="center">
+
+$`\displaystyle q^{\,n+1}(\mathbf{x}) = \frac{q^{\,n}\!\left(\mathbf{x} - \Delta t\,\mathbf{u}(\mathbf{x})\right)}{1 + d\,\Delta t}`$
+
+</div>
 
 **Structure.** Five fields, with velocity on a coarse grid and dye on a fine one:
 
@@ -1016,27 +1016,22 @@ flowchart TB
 and explicit Euler at $\Delta t = 1$. Both fields are clamped to $[0, 1]$ after
 each step:
 
-```math
-\begin{aligned}
-\frac{\partial u}{\partial t} &= D_u\nabla^2 u - uv^2 + F(1-u)\\
-\frac{\partial v}{\partial t} &= D_v\nabla^2 v + uv^2 - (F+k)\,v
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \frac{\partial u}{\partial t} &= D_u\nabla^2 u - uv^2 + F(1-u)\\ \frac{\partial v}{\partial t} &= D_v\nabla^2 v + uv^2 - (F+k)\,v \end{aligned}`$
+
+</div>
 
 The Laplacian is a 9-point stencil $L$. Its weights sum to zero and are
 isotropic to second order, so patterns don't align with the grid. On the unit
 grid it approximates $`0.3\,\nabla^2`$, so the code's $D_u$ and $D_v$ are in stencil
 units (0.3 and 0.15 against the true Laplacian):
 
-```math
-L =
-\begin{bmatrix}
-0.05 & 0.2 & 0.05\\
-0.2 & -1 & 0.2\\
-0.05 & 0.2 & 0.05
-\end{bmatrix}
-\approx 0.3\,\nabla^2
-```
+<div align="center">
+
+$`\displaystyle L = \begin{bmatrix} 0.05 & 0.2 & 0.05\\ 0.2 & -1 & 0.2\\ 0.05 & 0.2 & 0.05 \end{bmatrix} \approx 0.3\,\nabla^2`$
+
+</div>
 
 **Structure.** The six presets are points in the (F, k) plane that Pearson
 mapped[^pearson]. Karl Sims's tutorial[^sims] gives the same diffusion rates, time step,
@@ -1072,8 +1067,7 @@ quadrantChart
 | Worms     | 0.0780 | 0.0610 |
 | Bubbles   | 0.0980 | 0.0555 |
 
-> [!NOTE]
-> The state texture is `RG32F` wherever the GPU can render to it, and `RG16F`
+> **Note.** The state texture is `RG32F` wherever the GPU can render to it, and `RG16F`
 > elsewhere. Gray–Scott's
 > small per-step changes survive in float32 but blur in float16. The lab
 > reports which format your device granted.
@@ -1139,12 +1133,11 @@ the reverb's impulse response is seeded stereo noise under a power-law envelope,
 frequency swings the carrier. Its depth peaks at $2.2f$ after a 2 ms attack
 and decays over 0.6 s:
 
-```math
-\begin{aligned}
-f_{\text{inst}}(t) &= f + D(t)\,\sin\!\left(2\pi \cdot 3.5f\,t\right)\\
-D(2\,\mathrm{ms}) &= 2.2f
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} f_{\text{inst}}(t) &= f + D(t)\,\sin\!\left(2\pi \cdot 3.5f\,t\right)\\ D(2\,\mathrm{ms}) &= 2.2f \end{aligned}`$
+
+</div>
 
 **Two clocks.** Following Chris Wilson's _A Tale of Two Clocks_[^wilson], a
 timer fires every 25 ms. It schedules every step that falls inside the next
@@ -1152,12 +1145,11 @@ timer fires every 25 ms. It schedules every step that falls inside the next
 $`\Delta = \tfrac{60}{4\,\mathrm{BPM}}`$, swing $\sigma$ and steps $i$ counted from
 0:
 
-```math
-\begin{gathered}
-\text{schedule step } i \iff t_i < t_{\text{audio}} + 120\,\mathrm{ms}\\
-t_{i+1} = t_i + \Delta\left(1 + (-1)^i \sigma\right)
-\end{gathered}
-```
+<div align="center">
+
+$`\displaystyle \begin{gathered} \text{schedule step } i \iff t_i < t_{\text{audio}} + 120\,\mathrm{ms}\\ t_{i+1} = t_i + \Delta\left(1 + (-1)^i \sigma\right) \end{gathered}`$
+
+</div>
 
 The interface hears about a step only once `currentTime` has reached it, so what you see matches what you hear.
 
@@ -1198,9 +1190,11 @@ gantt
 **Rhythm as arithmetic.** Kick, hat, bass and bell each follow a Euclidean rhythm[^toussaint]
 in closed form. It spreads $k$ onsets over $n$ steps as evenly as possible and gives the same necklaces as Bjorklund's algorithm[^bjorklund]:
 
-```math
-\text{onset}(i) \iff \big((i + r)\,k \bmod n\big) < k
-```
+<div align="center">
+
+$`\displaystyle \text{onset}(i) \iff \big((i + r)\,k \bmod n\big) < k`$
+
+</div>
 
 The pad has no pattern: it plays the bar's chord on step 0.
 
@@ -1223,14 +1217,11 @@ pulse: it jumps to 1 on every kick (and when Play starts) and decays as $e^{-7t_
 time since that kick. $t$ is the surface's elapsed time in seconds, which stops
 under reduced motion:
 
-```math
-\begin{aligned}
-\omega &= 0.066\,(0.15 + s)^{-3/2}\,(0.7 + 0.6j)\\
-\theta &= 2\pi\varphi + \omega t\\
-r &= (0.16 + 0.84s)\\
-&\quad \times \bigl(1 + 0.22E + 0.08P(1 - s)\bigr)
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \omega &= 0.066\,(0.15 + s)^{-3/2}\,(0.7 + 0.6j)\\ \theta &= 2\pi\varphi + \omega t\\ r &= (0.16 + 0.84s)\\ &\quad \times \bigl(1 + 0.22E + 0.08P(1 - s)\bigr) \end{aligned}`$
+
+</div>
 
 Inner shells orbit faster, as in Kepler's third law. Each band orbits on its own inclined plane.
 
@@ -1340,26 +1331,22 @@ is divergence-free and swirls without bunching. In
 [`field.ts`](src/lib/engine/glyph/field.ts), $a = 0.011x$, $b = 0.013y$ and
 $c = 0.023x + 0.017y$, and $t$ is 0.6 × the field's simulated time in seconds:
 
-```math
-\begin{aligned}
-\psi &= \sin(a + t)\cos(b - 0.7t)\\
-&\quad + \tfrac{1}{2}\sin(c + 1.3t)\\
-\mathbf{v}_{\text{turb}} &= \left(\frac{\partial \psi}{\partial y},\; -\frac{\partial \psi}{\partial x}\right)
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \psi &= \sin(a + t)\cos(b - 0.7t)\\ &\quad + \tfrac{1}{2}\sin(c + 1.3t)\\ \mathbf{v}_{\text{turb}} &= \left(\frac{\partial \psi}{\partial y},\; -\frac{\partial \psi}{\partial x}\right) \end{aligned}`$
+
+</div>
 
 Each particle is a damped spring towards its target $\mathbf{g}$, with tension
 $k$, the velocity kept per second $\kappa$ ("Velocity kept / s") and the pointer's repulsion
 $\mathbf{f}_{\text{ptr}}$, integrated semi-implicitly
 ([`field.ts`](src/lib/engine/glyph/field.ts) `step`):
 
-```math
-\begin{aligned}
-\mathbf{a} &= k(\mathbf{g} - \mathbf{x}) + 24{,}000\,\tau\,\mathbf{v}_{\text{turb}} + \mathbf{f}_{\text{ptr}}\\
-\mathbf{v} &\leftarrow (\mathbf{v} + \mathbf{a}\,\Delta t)\,\kappa^{\Delta t}\\
-\mathbf{x} &\leftarrow \mathbf{x} + \mathbf{v}\,\Delta t
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \mathbf{a} &= k(\mathbf{g} - \mathbf{x}) + 24{,}000\,\tau\,\mathbf{v}_{\text{turb}} + \mathbf{f}_{\text{ptr}}\\ \mathbf{v} &\leftarrow (\mathbf{v} + \mathbf{a}\,\Delta t)\,\kappa^{\Delta t}\\ \mathbf{x} &\leftarrow \mathbf{x} + \mathbf{v}\,\Delta t \end{aligned}`$
+
+</div>
 
 Here $\tau$ is the "Curl turbulence" slider, and it is 0 under reduced motion. Raising $\kappa$ to the power $\Delta t$ makes the damping independent of the frame rate.
 
@@ -1429,25 +1416,11 @@ sequenceDiagram
 lexicographically. With physical time $p$, a local event and a received stamp
 $r$ update the clock as [`hlc.ts`](src/lib/engine/crdt/hlc.ts) does:
 
-```math
-\begin{aligned}
-&\text{tick:}\\
-(w, c) &\leftarrow
-\begin{cases}
-(p,\ 0) & p > w\\
-(w,\ c+1) & \text{otherwise}
-\end{cases}\\[6pt]
-&\text{receive:}\\
-w' &= \max(p,\ w,\ w_r)\\
-c' &=
-\begin{cases}
-\max(c, c_r) + 1 & w' = w = w_r\\
-c + 1 & w' = w \ne w_r\\
-c_r + 1 & w' = w_r \ne w\\
-0 & \text{otherwise}
-\end{cases}
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} &\text{tick:}\\ (w, c) &\leftarrow \begin{cases} (p,\ 0) & p > w\\ (w,\ c+1) & \text{otherwise} \end{cases}\\[6pt] &\text{receive:}\\ w' &= \max(p,\ w,\ w_r)\\ c' &= \begin{cases} \max(c, c_r) + 1 & w' = w = w_r\\ c + 1 & w' = w \ne w_r\\ c_r + 1 & w' = w_r \ne w\\ 0 & \text{otherwise} \end{cases} \end{aligned}`$
+
+</div>
 
 Merge keeps the entry with the greater stamp for each key. That is a join on a semilattice: commutative, associative and idempotent. Duplication and reordering therefore can't change the result, and a lost delta only delays convergence until anti-entropy resends the state.
 
@@ -1633,17 +1606,11 @@ flowchart TB
 
 With the defaults the sheet gives:
 
-```math
-\begin{aligned}
-\text{weight} &= 180 + 420 + 60 = 660\ \text{KB}\\
-\text{handshake} &= 150 \times 3 = 450\ \text{ms}\\
-\text{download} &= 660 \times 8 / 9 \approx 587\ \text{ms}\\
-\text{parse} &= 180 \times 1.2 = 216\ \text{ms}\\
-\text{lcp} &= 450 + 587 + 216 \times 0.4\\
-&\approx 1{,}123\ \text{ms}\\
-\text{headroom} &= \lvert 2{,}500 - 1{,}123 \rvert \approx 1{,}377\ \text{ms}
-\end{aligned}
-```
+<div align="center">
+
+$`\displaystyle \begin{aligned} \text{weight} &= 180 + 420 + 60 = 660\ \text{KB}\\ \text{handshake} &= 150 \times 3 = 450\ \text{ms}\\ \text{download} &= 660 \times 8 / 9 \approx 587\ \text{ms}\\ \text{parse} &= 180 \times 1.2 = 216\ \text{ms}\\ \text{lcp} &= 450 + 587 + 216 \times 0.4\\ &\approx 1{,}123\ \text{ms}\\ \text{headroom} &= \lvert 2{,}500 - 1{,}123 \rvert \approx 1{,}377\ \text{ms} \end{aligned}`$
+
+</div>
 
 That is the "1.12 s … inside the budget, by 1.38 s" in the [Quantum Docs screenshot](#03--gallery). Its source panel cuts the lcp formula off after `parse`; the cell holds `handshake + download + parse * 0.4`.
 
@@ -2842,7 +2809,7 @@ Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667
 
 [^pearson]: J. E. Pearson, "Complex Patterns in a Simple System," _Science_ 261, 1993. The presets are "points in Pearson's (F, k) map" ([`reaction/scene.ts`](src/lib/engine/reaction/scene.ts)).
 
-[^sims]: K. Sims, "Reaction-Diffusion Tutorial," [karlsims.com](https://www.karlsims.com/rd.html), © 2013–2016. It gives $D_A = 1$ and $D_B = 0.5$ (the lab's $D_u$ and $D_v$), $\Delta t = 1$, the stencil of [8.4 · Flicker Field](#84--flicker-field), a map over F 0.01 to 0.1 and k 0.045 to 0.07, and "mitosis" (0.0367, 0.0649) and "coral growth" (0.0545, 0.062). [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) uses the same values and doesn't cite it.
+[^sims]: K. Sims, "Reaction-Diffusion Tutorial," [karlsims.com](https://www.karlsims.com/rd.html), © 2013–2016. It gives D<sub>A</sub> = 1 and D<sub>B</sub> = 0.5 (the lab's D<sub>u</sub> and D<sub>v</sub>), Δt = 1, the stencil of [8.4 · Flicker Field](#84--flicker-field), a map over F 0.01 to 0.1 and k 0.045 to 0.07, and "mitosis" (0.0367, 0.0649) and "coral growth" (0.0545, 0.062). [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) uses the same values and doesn't cite it.
 
 [^stam]: J. Stam, "Stable Fluids," _SIGGRAPH_, 1999. Cited in [`fluid/scene.ts`](src/lib/engine/fluid/scene.ts).
 
