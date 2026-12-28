@@ -242,7 +242,7 @@ METRICS = [
     ("15", "GLSL shaders", "hand-written", "fluid, reaction, audio, gl"),
     ("16,384", "instanced particles", "at most, in one draw call", "audio/orbit.ts"),
     ("0", "runtime dependencies", "devDependencies only", "package.json"),
-    ("70 KB", "home page JavaScript", "gzip, 36 files", "production build"),
+    ("70 kB", "home page JavaScript", "gzip, 36 files", "production build"),
     ("96", "unit tests", "Vitest, 8 files", "npm run test:unit"),
     ("228", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),
     ("27", "routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
