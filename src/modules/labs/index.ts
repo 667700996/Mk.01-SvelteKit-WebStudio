@@ -46,11 +46,11 @@ export const labExperiments: LabExperiment[] = [
     slug: "glyph-suite",
     title: "Glyph Suite",
     summary:
-      "A wordmark made of thousands of particles, simulated and drawn on an OffscreenCanvas inside a Web Worker.",
+      "A word of thousands of particles, drawn off the main thread. Or a drum: every letter rings with the pitches its own shape allows.",
     status: "production",
-    tech: ["OffscreenCanvas", "Web Workers", "Hilbert curves"],
+    tech: ["Web Workers", "Eigenvalues", "OffscreenCanvas"],
     highlight:
-      "When the word changes, both point clouds are ordered along a Hilbert curve and paired by rank — an O(n log n) assignment that keeps neighbours together as one word melts into the next.",
+      "The page solves the drum equation on the outline of each letter when you stop typing, and a second method counts the pitches, to check that none was missed. Twins are two different shapes with the same pitches.",
     links: getExperiment("glyph-suite")?.links ?? {},
   },
   {

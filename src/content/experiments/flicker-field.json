@@ -5,7 +5,6 @@
   "tech": ["WebGL2", "RG32F ping-pong", "9-point Laplacian"],
   "status": "production",
   "links": {
-    "demo": "https://mk1.dev/experiments/flicker-field",
-    "source": "https://github.com/your-handle/flicker-field"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/reaction"
   }
 }

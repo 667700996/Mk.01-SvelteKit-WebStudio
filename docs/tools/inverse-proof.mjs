@@ -280,8 +280,7 @@ function search(engine, { task, setting, budget }) {
           for (const c of [0, 1]) out[2 * (y * W + x) + c] = fill(k, 2 * (y * W + x) + c);
       return out;
     });
-  const loss = (forces) =>
-    reference.loss(reference.forward(task.ink, forces).ink, task.target).value;
+  const loss = (forces) => reference.loss(reference.forward(task.ink, forces), task.target).value;
   const gaussian = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
   let forces = map(() => 0);
@@ -408,7 +407,7 @@ function descend(engine, { task, attempts }) {
       }
     });
   }
-  const best = reference.loss(reference.forward(task.ink, forces).ink, task.target).value;
+  const best = reference.loss(reference.forward(task.ink, forces), task.target).value;
   return { method: "adjoint", first, best };
 }
 

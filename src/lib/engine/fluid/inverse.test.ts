@@ -82,7 +82,7 @@ describe("the adjoint of the whole flow", () => {
   const problem = { width: W, height: H, ink: blob(6, 7), target: blob(13, 6) };
   const forces = Array.from({ length: params.steps }, () => noise(2 * W * H, 0.6));
   const J = (f: Float64Array[]) =>
-    solver.loss(solver.forward(problem.ink, f).ink, problem.target).value;
+    solver.loss(solver.forward(problem.ink, f), problem.target).value;
 
   it("agrees with finite differences to six digits in twelve random directions", () => {
     const { gradient } = solver.gradient(problem, forces);

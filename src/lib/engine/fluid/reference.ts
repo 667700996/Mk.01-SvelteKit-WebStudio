@@ -17,6 +17,9 @@
  *   λρ  = A(w)ᵀ λρ′
  *   λu  = Tᵀ V P T λw           a projection is its own transpose
  *   ∂J/∂f = S V P T λw          and the gradient falls out half way
+ *
+ * Bilinear reads do not conserve ink, so J also holds every frame's total to
+ * the word's, which adds one constant, drift · (Σρ − Σρ*) / cells, to each λρ.
  */
 import {
   bandwidth,
@@ -163,13 +166,24 @@ export class Reference {
     return { tape, ink: state[2] };
   }
 
-  /** J = ½ Σ weight(q) |ê|², and dJ/dρ. */
-  loss(ink: Float64Array, target: ArrayLike<number>) {
+  /** Ink in a frame beyond what the word needs. */
+  #surplus(ink: ArrayLike<number>, target: ArrayLike<number>) {
+    let sum = 0;
+    for (let i = 0; i < this.size; i++) sum += ink[i] - target[i];
+    return sum;
+  }
+
+  /** J = ½ Σ weight(q) |ê|² + ½ drift Σ_k (Σρ_k − Σρ*)² / cells, and its slope in the last ink. */
+  loss({ tape, ink }: { tape: Field[]; ink: Float64Array }, target: ArrayLike<number>) {
     const { width: W, height: H } = this;
     const error = createField(this.size);
     for (let i = 0; i < this.size; i++) error[2][i] = ink[i] - target[i];
     const hat = this.transform(error);
-    let value = 0;
+    let value = tape.reduce(
+      (sum, flow) =>
+        sum + (0.5 * this.params.drift * this.#surplus(flow[2], target) ** 2) / this.size,
+      0,
+    );
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -184,7 +198,7 @@ export class Reference {
   gradient({ ink, target }: Problem, forces: Float64Array[]) {
     const { width: W, height: H, size } = this;
     const run = this.forward(ink, forces);
-    const { value, slope } = this.loss(run.ink, target);
+    const { value, slope } = this.loss(run, target);
     const gradient = forces.map(() => new Float64Array(2 * size));
     let lambda = createField(size);
     lambda[2] = slope;
@@ -192,6 +206,8 @@ export class Reference {
     for (let k = forces.length - 1; k >= 0; k--) {
       const flow = run.tape[k];
       const pulled = lambda.map((plane) => this.scatter(plane, flow)) as Field;
+      const excess = (this.params.drift * this.#surplus(flow[2], target)) / size;
+      for (let i = 0; i < size; i++) pulled[2][i] += excess;
       for (let i = 0; i < size; i++) {
         const { base, a, b, freeX, freeY } = this.#source(flow, i);
         for (let c = 0; c < 3; c++) {

@@ -238,13 +238,13 @@ def hero(theme, narrow=False):
 # ── Metric wall ─────────────────────────────────────────────────────────────
 
 METRICS = [
-    ("5,348", "lines of engine source", "non-blank, with comments", "src/lib/engine"),
-    ("38", "GLSL shaders", "hand-written", "fluid, reaction, audio, gl"),
+    ("6,864", "lines of engine source", "non-blank, with comments", "src/lib/engine"),
+    ("40", "GLSL shaders", "hand-written", "src/lib/engine"),
     ("16,384", "instanced particles", "at most, in one draw call", "audio/orbit.ts"),
     ("0", "runtime dependencies", "devDependencies only", "package.json"),
     ("70 kB", "home page JavaScript", "gzip, 36 files", "production build"),
-    ("107", "unit tests", "Vitest, 9 files", "npm run test:unit"),
-    ("260", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),
+    ("123", "unit tests", "Vitest, 11 files", "npm run test:unit"),
+    ("276", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),
     ("27", "routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
 ]
 

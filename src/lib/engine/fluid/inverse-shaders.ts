@@ -108,7 +108,11 @@ void main() {
   outColor = sum;
 }`;
 
-/** Multiplies by the kernel, with this step's push added first when there is one. */
+/**
+ * Multiplies by the kernel, with this step's push added first when there is one.
+ * The ink rode along through GATHER, so in the column of mode 0 its sum up the
+ * box is the frame's total, but for the scale of the basis: no pass of its own.
+ */
 export const PROJECT = `${HEADER}
 uniform sampler2D uSource;
 uniform sampler2D uKernel;
@@ -120,18 +124,24 @@ void main() {
   ivec2 tile = ivec2(uTile), at = ivec2(gl_FragCoord.xy);
   if (!uPushed) at -= tile;
   int height = textureSize(uSource, 0).y;
+  float ink = 0.0;
   ivec2 block = ivec2(at.x % int(uColumns), at.x / int(uColumns)) * height + ivec2(0, at.y);
   vec2 sum = vec2(0.0);
   for (int y = 0; y < height; y++) {
-    vec2 value = texelFetch(uSource, ivec2(at.x, y), 0).rg;
+    vec3 source = texelFetch(uSource, ivec2(at.x, y), 0).rgb;
+    vec2 value = source.rg;
+    ink += source.b;
     if (uPushed) value += texelFetch(uPush, tile + ivec2(at.x, y), 0).rg;
     vec4 m = texelFetch(uKernel, block + ivec2(y, 0), 0);
     sum += m.rb * value.x + m.ga * value.y;
   }
-  outColor = vec4(sum, 0.0, 1.0);
+  outColor = vec4(sum, ink, 1.0);
 }`;
 
-/** Tᵀ along x: modes back to cells. The ink never went through the spectrum: it is carried over. */
+/**
+ * Tᵀ along x: modes back to cells. The ink never went through the spectrum: it
+ * is carried over, and the frame's total goes into every cell's alpha.
+ */
 export const SYNTHESISE = `${HEADER}${CARRIED}
 uniform sampler2D uSource;
 uniform sampler2D uBasis;
@@ -147,13 +157,19 @@ void main() {
     sum += texelFetch(uSource, row + ivec2(i, 0), 0).rg * wave.gr
          + texelFetch(uSource, row + ivec2(i + 1, 0), 0).rg * wave.ab;
   }
-  outColor = vec4(sum, uAdvect ? carried(uInk, at).b : texelFetch(uInk, at, 0).b, 1.0);
+  float total = texelFetch(uSource, row, 0).b / texelFetch(uBasis, ivec2(0, at.x), 0).r;
+  outColor = vec4(sum, uAdvect ? carried(uInk, at).b : texelFetch(uInk, at, 0).b, total);
 }`;
 
-/** Half of the pull: how the result would change if the flow read from a little further along. */
+/**
+ * Half of the pull: how the result would change if the flow read from a little
+ * further along. The ink's share is the blame for a total that is not the word's.
+ */
 export const PULL = `${HEADER}${SOURCE}
 uniform sampler2D uFlow;
 uniform sampler2D uBlame;
+uniform float uTotal;
+uniform float uDrift;
 void main() {
   ivec2 size = textureSize(uFlow, 0), cell = ivec2(gl_FragCoord.xy), base;
   vec2 f, free;
@@ -162,7 +178,8 @@ void main() {
   vec3 c = texelFetch(uFlow, base + ivec2(0, 1), 0).rgb, d = texelFetch(uFlow, base + 1, 0).rgb;
   vec3 blame = texelFetch(uBlame, cell, 0).rgb;
   outColor = vec4(-free * vec2(dot(mix(b - a, d - c, f.y), blame),
-                               dot(mix(c - a, d - b, f.x), blame)), 0.0, 1.0);
+                               dot(mix(c - a, d - b, f.x), blame)),
+                  uDrift * (texelFetch(uFlow, cell, 0).a - uTotal), 1.0);
 }`;
 
 /** The other half: every cell hands its blame back to the four it read, as a 2 × 2 point. */

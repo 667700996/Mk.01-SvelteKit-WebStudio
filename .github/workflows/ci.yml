@@ -17,7 +17,8 @@ jobs:
     # Pinned: Playwright's browser builds lag new Ubuntu releases, and
     # ubuntu-latest moving to 26.04 broke `playwright install --with-deps`.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The browser suite solves real fluids on a software renderer: 14 minutes on this runner.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

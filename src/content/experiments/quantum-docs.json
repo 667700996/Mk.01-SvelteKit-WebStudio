@@ -5,7 +5,6 @@
   "tech": ["Pratt parser", "Topological recompute", "Tarjan SCC"],
   "status": "prototype",
   "links": {
-    "demo": "https://mk1.dev/experiments/quantum-docs",
-    "source": "https://github.com/your-handle/quantum-docs"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/calc"
   }
 }

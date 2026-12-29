@@ -114,9 +114,8 @@
 		inset: 0;
 		z-index: -1;
 		border-bottom: var(--hairline) solid transparent;
-		background: var(--veil);
-		-webkit-backdrop-filter: saturate(180%) blur(20px);
-		backdrop-filter: saturate(180%) blur(20px);
+		/* Solid: a large heading scrolling under a veil tangles with the links. */
+		background: var(--bg);
 		transition: border-color var(--duration-3) var(--ease-out);
 	}
 
@@ -125,9 +124,6 @@
 		border-bottom-color: var(--line);
 	}
 
-	.open::before {
-		background: var(--bg);
-	}
 
 	.bar {
 		display: flex;

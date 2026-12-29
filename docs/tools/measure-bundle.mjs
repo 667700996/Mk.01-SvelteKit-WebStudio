@@ -5,7 +5,7 @@
 //   npm run preview                     # serves the build on :4173; leave it running
 //   node docs/tools/measure-bundle.mjs  # in a second terminal
 //
-// It opens / and each lab in Playwright's Chromium, records every .js request,
+// It opens / and each lab, and Glyph Suite's Drum mode, in Playwright's Chromium, records every .js request,
 // gzips each file at level 9 and prints one JSON object. Chunk names hash
 // differently per build, so totals move by a few bytes between builds.
 import { chromium } from "@playwright/test";
@@ -26,21 +26,26 @@ const LABS = [
   "quantum-docs",
 ];
 const b = await chromium.launch();
-async function visit(path) {
+async function visit(path, until = "networkidle") {
   const p = await b.newPage();
   const seen = new Set();
   p.on("request", (r) => {
     const u = new URL(r.url());
     if (u.pathname.endsWith(".js")) seen.add(u.pathname);
   });
-  await p.goto("http://localhost:4173" + path, { waitUntil: "networkidle" });
-  await p.waitForTimeout(800);
+  await p.goto("http://localhost:4173" + path, { waitUntil: until });
+  await p.waitForTimeout(until === "load" ? 3000 : 800);
   await p.close();
   return seen;
 }
 const home = await visit("/");
 const labs = {};
 for (const s of LABS) labs[s] = [...(await visit("/labs/" + s))].filter((x) => !home.has(x));
+// Drum stops the particles' worker while it loads, which Playwright counts as a request without
+// an end, so the network never looks idle.
+const drum = [...(await visit("/labs/glyph-suite#drum", "load"))].filter(
+  (x) => !home.has(x) && !labs["glyph-suite"].includes(x),
+);
 await b.close();
 const uses = new Map();
 for (const l of Object.values(labs)) for (const f of l) uses.set(f, (uses.get(f) ?? 0) + 1);
@@ -55,7 +60,17 @@ const walk = (d) => {
 walk("/_app");
 const used = new Set([...home, ...Object.values(labs).flat()]);
 const rest = all.filter((f) => !used.has(f));
-const worker = rest.filter((f) => f.includes("worker"));
+// Glyph Suite's workers, and what it imports only when it needs it: Drum, and its solver for
+// browsers without workers.
+const manifest = JSON.parse(readFileSync(client + "/.vite/manifest.json", "utf8"));
+const later = new Set();
+const reach = (key) => {
+  if (later.has("/" + manifest[key].file)) return;
+  later.add("/" + manifest[key].file);
+  [...(manifest[key].imports ?? []), ...(manifest[key].dynamicImports ?? [])].forEach(reach);
+};
+reach("src/lib/components/labs/experiments/GlyphSuite.svelte");
+const lazy = rest.filter((f) => f.includes("worker") || later.has(f));
 const shared = [...uses].filter(([, c]) => c > 1).map(([f]) => f);
 const out = {
   measured: new Date().toISOString(),
@@ -63,15 +78,16 @@ const out = {
   beyondHome: Object.fromEntries(
     LABS.map((s) => [s, { files: labs[s].length, gzip: sum(labs[s]) }]),
   ),
+  openingDrum: { files: drum.length, gzip: sum(drum) },
   own: Object.fromEntries(
     LABS.map((s) => {
       const own = labs[s].filter((f) => uses.get(f) === 1);
-      const extra = s === "glyph-suite" ? worker : [];
+      const extra = s === "glyph-suite" ? lazy : [];
       return [s, { files: own.length + extra.length, gzip: sum(own) + sum(extra) }];
     }),
   ),
   sharedByLabs: { files: shared.length, gzip: sum(shared) },
-  otherPages: { files: rest.length - worker.length, gzip: sum(rest) - sum(worker) },
+  otherPages: { files: rest.length - lazy.length, gzip: sum(rest) - sum(lazy) },
   all: { files: all.length, gzip: sum(all) },
 };
 console.log(JSON.stringify(out, null, 1));

@@ -1,11 +1,10 @@
 {
   "slug": "glyph-suite",
   "title": "Glyph Suite",
-  "summary": "A wordmark made of thousands of particles, simulated and drawn on an OffscreenCanvas inside a Web Worker.",
-  "tech": ["OffscreenCanvas", "Web Workers", "Hilbert curves"],
+  "summary": "A word of thousands of particles, drawn off the main thread. Or a drum: every letter rings with the pitches its own shape allows.",
+  "tech": ["Web Workers", "Eigenvalues", "OffscreenCanvas"],
   "status": "production",
   "links": {
-    "demo": "https://mk1.dev/experiments/glyph-suite",
-    "source": "https://github.com/your-handle/glyph-suite"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/glyph"
   }
 }

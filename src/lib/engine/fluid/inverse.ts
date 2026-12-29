@@ -325,7 +325,12 @@ export function createInverseSolver(
   };
 
   const backward = (k: number) => {
-    passes.pull.run(pulled, { uFlow: tape[k], uBlame: blame });
+    passes.pull.run(pulled, {
+      uFlow: tape[k],
+      uBlame: blame,
+      uTotal: wordMass,
+      uDrift: params.drift / (width * height),
+    });
     scatter.use();
     [tape[k], blame].forEach(({ texture }, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -577,9 +582,18 @@ export function createInverseSolver(
           uScales: scales,
         });
         passes.sumColumn.run(single, { uSource: singleRows, uKeep: 0 });
+        // Each frame's total ink is in the alpha of its flow; one texel of each says it.
+        gl.bindTexture(gl.TEXTURE_2D, along.texture);
+        tape.forEach((flow, k) => {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, flow.framebuffer);
+          gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, k, 0, 0, 0, 1, 1);
+        });
         const [value] = await download(single);
+        const totals = await download(along);
         current();
-        return value;
+        let drift = 0;
+        for (let k = 0; k < steps; k++) drift += (totals[k * 4 + 3] - wordMass) ** 2;
+        return value + (0.5 * params.drift * drift) / (width * height);
       };
       try {
         const here = await loss(force.read);

@@ -52,6 +52,8 @@ export interface InverseParams {
   attempts: number;
   /** Fraction of them at full speed, before the run to rest. */
   hold: number;
+  /** How much ink made or lost on the way counts, per step. `TOTAL_WEIGHT` does it for the last frame. */
+  drift: number;
 }
 
 export const inverseDefaults: InverseParams = {
@@ -63,6 +65,7 @@ export const inverseDefaults: InverseParams = {
   rate: 0.05,
   attempts: 100,
   hold: 0.4,
+  drift: 5,
 };
 
 /** How many of the n modes along an axis the flow uses: an even number, for the shaders. */

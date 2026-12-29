@@ -86,8 +86,29 @@
 </article>
 
 <style>
+	/* On a desktop the title and its lead share a row, so the whole stage, and the
+	   play bar at its foot, open above the fold. */
 	.head {
-		padding-block: clamp(3rem, 2rem + 5vw, 7rem) var(--space-8);
+		padding-block: clamp(2.5rem, 1.5rem + 2.5vw, 4rem) var(--space-6);
+	}
+
+	@media (min-width: 64rem) {
+		.head {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+			column-gap: var(--gutter);
+			align-items: end;
+			padding-block: var(--space-6);
+		}
+
+		.head .crumbs {
+			grid-column: 1 / -1;
+		}
+
+		.head .lead {
+			margin: 0 0 0.35em;
+			font-size: 1.0625rem;
+		}
 	}
 
 	.crumbs {

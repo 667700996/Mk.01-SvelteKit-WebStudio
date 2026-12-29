@@ -5,7 +5,6 @@
   "tech": ["LWW-Map CRDT", "Hybrid logical clocks", "BroadcastChannel"],
   "status": "prototype",
   "links": {
-    "demo": "https://mk1.dev/experiments/sense-grid",
-    "source": "https://github.com/your-handle/sense-grid"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/crdt"
   }
 }

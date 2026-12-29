@@ -102,6 +102,14 @@
 		isolation: isolate;
 	}
 
+	/* Beside its panel the stage also has to fit under the page's head: a short
+	   window makes it wider than its aspect, never taller than the screen. */
+	@media (min-width: 64rem) {
+		.stage {
+			max-height: max(26rem, calc(100svh - 17rem));
+		}
+	}
+
 	.stage :global(canvas) {
 		position: absolute;
 		inset: 0;

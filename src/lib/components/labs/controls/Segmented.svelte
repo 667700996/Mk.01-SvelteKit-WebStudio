@@ -36,6 +36,7 @@
 	legend {
 		float: left;
 		width: 100%;
+		padding: 0;
 		margin-bottom: var(--space-3);
 		font-size: var(--text-small);
 		font-weight: 520;
@@ -83,6 +84,15 @@
 		background: var(--bg-raised);
 		box-shadow: inset 0 0 0 var(--hairline) var(--line);
 		color: var(--fg);
+	}
+
+	/* Forced colours drop the background, which is all that marks the choice. */
+	@media (forced-colors: active) {
+		input:checked + span {
+			background: Highlight;
+			color: HighlightText;
+			forced-color-adjust: none;
+		}
 	}
 
 	input:focus-visible + span {

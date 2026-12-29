@@ -15,7 +15,7 @@ src/lib/engine
 ├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
 ├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
 ├── audio/          synthesiser, sequencer, orbits    → /labs/sonic-orbit
-├── glyph/          worker-rendered particle type     → /labs/glyph-suite
+├── glyph/          letters as drums, particle type   → /labs/glyph-suite
 ├── crdt/           HLC, LWW-Map, lossy network       → /labs/sense-grid
 └── calc/           Pratt parser, reactive sheet      → /labs/quantum-docs
 ```
@@ -79,7 +79,8 @@ for this solver.
   own transpose, so the forward passes serve the reverse run. Aᵀ is a bilinear write:
   one two-pixel point sprite per cell, drawn with additive blending.
 - **Loss**: the squared difference between ink and word at three blurs, plus a term for
-  the total. The widest blur tells far-off ink which way to go.
+  the total of every step, which adds one constant a step to λ\*ρ. The widest blur tells
+  far-off ink which way to go.
 - **Optimiser**: momentum with one RMS scale per solver step, held for 40 attempts and
   then decayed. A word with little ink in it learns more slowly.
 - **Schedule** (`writing.ts`): one batch of solver steps is in flight at a time. It
@@ -159,6 +160,41 @@ their budget (down to 1,024), and doubles with sustained headroom up to 16,384. 
 first n instances are always a uniform subsample.
 
 ## Glyph — Glyph Suite
+
+The lab has two modes. **Swarm** draws a word with particles; **Drum** makes every letter
+of it a drum.
+
+### Drum: the pitches of a shape
+
+A skin held along its outline swings in modes: −∇²φ = λφ inside, φ = 0 on the outline, at
+pitches that go as √λ. The question is Mark Kac's, "Can One Hear the Shape of a Drum?"
+(Amer. Math. Monthly 73(4), 1966).
+
+- **Skins** (`skins.ts`): the page draws the word at four pixels to a grid cell. Every
+  connected piece is a skin of its own, and a word shares at most about 13,000 points.
+- **Matrix** (`membrane.ts` `discover`): the five-point Laplacian. Where the outline runs
+  between two points, the matrix knows the exact place and stays symmetric (Gibou, Fedkiw,
+  Cheng and Kang, JCP 176(1), 2002). The error falls with the square of the cell on smooth
+  outlines, and more slowly at corners that point inwards.
+- **Factors**: reverse Cuthill–McKee numbering (1969), then A = LDLᵀ in a skyline.
+- **Modes**: Lanczos (1950) on A⁻¹, whose largest values are the lowest pitches, with every
+  vector kept orthogonal to all the others.
+- **Count**: A − σI has as many negative numbers in D as there are λ below σ (Sylvester's
+  law of inertia). While fewer modes are found than counted, another run looks where the
+  found ones are not. One run can meet only one of two equal pitches.
+- **Sound** (`strike.ts`): a blow pushes each mode by its shape averaged under the mallet.
+  A mode is heard as much as it is pushed and as much as it moves under the mallet, so its
+  gain is that average squared, over its pitch. Each sine is a two-term recurrence.
+- **Picture** (`drum.ts`): a fragment shader adds the same modes, 60 times slower than the
+  sound.
+- **Twins** (`twins.ts`): seven copies of one triangle, unfolded in two orders, make two
+  shapes with one spectrum (Gordon, Webb and Wolpert, Bull. AMS 27(1), 1992; Buser, Conway,
+  Doyle and Semmler, 1994).
+- **Proof**: `node docs/tools/drum-proof.mjs` compares the solver with shapes of known pitch,
+  the twins with Driscoll's published values (SIAM Review 39(1), 1997), the sound with the
+  wave equation stepped through time, and the speed with Lanczos on A itself.
+
+### Swarm: particles off the main thread
 
 The page rasterises the word with the loaded web fonts and takes one jittered
 sample per grid cell inside the glyphs, with the pitch chosen so the sample count

@@ -12,7 +12,7 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
   },
   reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
   audio: { name: "Audio", lab: "sonic-orbit", technique: "Look-ahead scheduler, FM synthesis" },
-  glyph: { name: "Glyph", lab: "glyph-suite", technique: "Worker render thread, Hilbert pairing" },
+  glyph: { name: "Glyph", lab: "glyph-suite", technique: "Drum equation, Hilbert pairing" },
   crdt: { name: "CRDT", lab: "sense-grid", technique: "HLC + LWW-Map, anti-entropy" },
   calc: { name: "Calc", lab: "quantum-docs", technique: "Pratt parser, Kahn + Tarjan" },
   gl: { name: "GL", lab: "", technique: "WebGL2 passes, targets, diagnostics" },
