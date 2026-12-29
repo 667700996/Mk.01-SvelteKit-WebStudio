@@ -1,4 +1,4 @@
-// Measures how much each lab page grows when its engine chunks arrive.
+// Measures how much each lab page grows when its engine starts: +0 is the goal.
 // The README's layout-shift figures (07 · Architecture) come from this script.
 //
 //   npm run build
@@ -6,7 +6,7 @@
 //   node docs/tools/layout-shift.mjs  # in a second terminal
 //
 // For each lab it loads the page twice in Playwright's Chromium with reduced
-// motion: once with JavaScript off, which leaves the prerendered placeholder,
+// motion: once with JavaScript off, which leaves the prerendered page,
 // and once with JavaScript on, after the experiment has mounted (the
 // Instrument, or Quantum Docs' document and source panel) and 2.5 s more.
 // It prints the growth of `article.lab` in CSS pixels, one line per viewport.

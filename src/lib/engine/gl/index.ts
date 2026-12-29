@@ -7,6 +7,7 @@
  *   createTarget   a framebuffer-backed texture
  *   createSwap     two targets that ping-pong (simulation state)
  *   createPass     a full-screen triangle pass: bind inputs, set uniforms, draw
+ *   mountScene     run a scene for its canvas's lifetime, across context losses
  *
  * Every resource is tracked by its owning context and released by `dispose()`.
  */
@@ -74,8 +75,64 @@ export function createGL(
       for (const release of releases) release();
       releases.clear();
       // Free the GPU memory now rather than whenever the page is collected.
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
+  };
+}
+
+// Scenes ---------------------------------------------------------------------
+
+export interface SceneEvents<S> {
+  /** A scene is running: at mount, and again whenever a lost context comes back. */
+  start(scene: S): void;
+  /** The context was lost and the scene destroyed. `start` follows if it comes back. */
+  lost(): void;
+  /** The scene can't run here: no WebGL2, no float targets, a broken shader. */
+  fail(reason: string): void;
+}
+
+/**
+ * Runs a scene on `canvas` until the returned function is called.
+ *
+ * The browser may take a context away at any time (a driver reset, a laptop
+ * switching GPUs, too many contexts), and every texture and program goes with
+ * it. So nothing is repaired in place: the scene is destroyed on loss and
+ * created again on return. Parameters live outside it and survive; the
+ * simulation's state lived on the GPU and starts over.
+ */
+export function mountScene<S extends { destroy(): void }>(
+  canvas: HTMLCanvasElement,
+  create: () => S,
+  on: SceneEvents<S>,
+): () => void {
+  let scene: S | null = null;
+
+  const start = () => {
+    try {
+      scene = create();
+    } catch (error) {
+      on.fail(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    on.start(scene);
+  };
+  const onLost = (event: Event) => {
+    event.preventDefault(); // without this the browser never restores the context
+    if (!scene) return;
+    scene.destroy();
+    scene = null;
+    on.lost();
+  };
+
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", start);
+  start();
+
+  return () => {
+    canvas.removeEventListener("webglcontextlost", onLost);
+    canvas.removeEventListener("webglcontextrestored", start);
+    scene?.destroy();
+    scene = null;
   };
 }
 

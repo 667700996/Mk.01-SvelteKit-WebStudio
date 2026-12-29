@@ -51,6 +51,10 @@ enough to read in a sitting.
 - `createPass` draws one oversized triangle whose corners come from
   `gl_VertexID`. It needs no vertex buffer and leaves no diagonal seam. Target
   uniforms bind to texture units automatically.
+- `mountScene` runs a scene for as long as its canvas lives. When the browser
+  takes the context away (`webglcontextlost`) it destroys the scene, and when the
+  context comes back it creates a new one. Parameters survive; the simulation's
+  state was on the GPU, so it starts over.
 
 ## Fluid — Holo Cascade
 

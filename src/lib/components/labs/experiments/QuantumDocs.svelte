@@ -46,11 +46,11 @@
 	let pulse = $state(0);
 	let draft = $state('');
 	let draftError = $state('');
+	// Open on one edit's worth of work, not the full build, in the prerender and here alike.
+	sheet.set('scripts', definitions.scripts);
 	// Timings are measured in this browser, never shown from the prerender.
 	let measured = $state(false);
 	onMount(() => {
-		sheet.set('scripts', sheet.cells.get('scripts')!.source);
-		version += 1;
 		measured = true;
 	});
 
@@ -252,12 +252,9 @@
 		<div class="panel-head">
 			<h2 id="source-title" class="label">Source — {cells.length} cells</h2>
 			<p class="label tabular">
-				{#if measured}
-					<!-- Always in ms: the label style uppercases, and an uppercased µ reads as M. -->
-					{report.order.length} recomputed · {(report.micros / 1000).toFixed(2)} ms
-				{:else}
-					Idle
-				{/if}
+				<!-- Always in ms: the label style uppercases, and an uppercased µ reads as M.
+				     The unmeasured figure is as wide as a measured one, so the line never rewraps. -->
+				{report.order.length} recomputed · {measured ? (report.micros / 1000).toFixed(2) : '-.--'} ms
 			</p>
 		</div>
 

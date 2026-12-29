@@ -30,7 +30,7 @@ function render(input, output, theme) {
 const md = readFileSync(ROOT + "README.md", "utf8");
 const tmp = mkdtempSync(tmpdir() + "/diagrams-");
 const after =
-  /^\s*(?:<sub>[\s\S]*?<\/sub>\s*)?<details>\s*<summary>[^\n]*<\/summary>\s*<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="([^"]+)">\s*<img src="([^"]+)"/;
+  /^\s*(?:<sub>[\s\S]*?<\/sub>\s*)?<details>\s*<summary><b>Static image of this diagram<\/b><\/summary>(?:(?!<\/details>)[\s\S])*?<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="([^"]+)">\s*<img src="([^"]+)"/;
 let n = 0;
 for (const b of md.matchAll(/```mermaid\n([\s\S]*?)\n```/g)) {
   const m = md.slice(b.index + b[0].length, b.index + b[0].length + 1200).match(after);
@@ -44,3 +44,10 @@ for (const b of md.matchAll(/```mermaid\n([\s\S]*?)\n```/g)) {
 }
 
 console.log(n, "diagram pairs");
+const folds = md.split("<b>Static image of this diagram</b>").length - 1;
+if (n !== folds) {
+  console.error(
+    `README.md has ${folds} folded diagram images; ${folds - n} matched no Mermaid block.`,
+  );
+  process.exitCode = 1;
+}

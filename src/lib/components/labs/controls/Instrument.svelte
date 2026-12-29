@@ -1,7 +1,8 @@
 <!--
 	The frame every lab shares: a stage with a heads-up display, and a panel of
 	controls with optional telemetry. When the stage can't run (no WebGL2, no
-	float targets, no Web Audio) it says so plainly instead of rendering nothing.
+	float targets, no Web Audio) it says so plainly instead of rendering nothing,
+	and when the browser takes the GPU context away it says it is waiting.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -13,6 +14,7 @@
 		hudLeft,
 		hudRight,
 		unsupported = null,
+		paused = false,
 		onreset,
 		resetDisabled = false,
 		aspect = '16 / 10',
@@ -25,6 +27,8 @@
 		hudLeft?: string;
 		hudRight?: string;
 		unsupported?: string | null;
+		/** The GPU context was lost; the scene restarts when the browser restores it. */
+		paused?: boolean;
 		onreset?: () => void;
 		resetDisabled?: boolean;
 		aspect?: string;
@@ -40,6 +44,11 @@
 			<div class="unsupported" role="status">
 				<p class="label">Can’t run here</p>
 				<p>{unsupported}</p>
+			</div>
+		{:else if paused}
+			<div class="unsupported paused" role="status">
+				<p class="label">Paused</p>
+				<p>The browser took the graphics context away. The scene restarts when it comes back.</p>
 			</div>
 		{:else if hudLeft || hudRight}
 			<div class="hud label" aria-hidden="true">
@@ -130,6 +139,12 @@
 		padding: var(--space-6);
 		background: var(--bg-raised);
 		text-align: center;
+	}
+
+	/* The canvas is already blank; whatever else the stage holds stays within reach. */
+	.paused {
+		background: none;
+		pointer-events: none;
 	}
 
 	.unsupported p:last-child {

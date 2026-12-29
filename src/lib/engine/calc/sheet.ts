@@ -281,25 +281,17 @@ export class Sheet {
       const deps = this.cells.get(name)!.deps.filter((d) => affected.has(d) && !settled.has(d));
       inDegree.set(name, deps.length);
     }
-    const ready = [...inDegree].filter(([, d]) => d === 0).map(([name]) => name);
-    const order: string[] = [];
-    while (ready.length) {
-      const name = ready.shift()!;
-      order.push(name);
+    // `order` is its own queue: cells join it as their last dependency settles. With the
+    // cycles taken out the rest is acyclic, so every cell gets in, exactly once.
+    const order = [...inDegree].filter(([, d]) => d === 0).map(([name]) => name);
+    for (const name of order) {
       this.#evaluate(this.cells.get(name)!);
       for (const dependent of this.#dependents.get(name) ?? []) {
         if (!inDegree.has(dependent)) continue;
         const d = inDegree.get(dependent)! - 1;
         inDegree.set(dependent, d);
-        if (d === 0) ready.push(dependent);
+        if (d === 0) order.push(dependent);
       }
-    }
-    // Anything left downstream of a cycle can never become ready: it's broken upstream.
-    for (const [name] of inDegree) {
-      if (order.includes(name)) continue;
-      const cell = this.cells.get(name)!;
-      cell.value = null;
-      cell.error = { kind: "upstream", message: "Depends on a circular reference" };
     }
 
     this.last = { order, micros: (performance.now() - started) * 1000 };

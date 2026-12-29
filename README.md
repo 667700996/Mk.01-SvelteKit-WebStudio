@@ -26,7 +26,7 @@
 
 </div>
 
-**MK.01** solves a fluid on the GPU, keeps a drum pattern steady through main-thread stalls and makes two CRDT replicas agree over a network that loses their messages. It is the portfolio of [Hwan](https://github.com/667700996), a design engineer: six interactive labs, each on an engine written for it from scratch. Together they are 3,295 lines of engine source and 15 GLSL shaders, with no runtime dependency.
+**MK.01** solves a fluid on the GPU, keeps a drum pattern steady through main-thread stalls and makes two CRDT replicas agree over a network that loses their messages. It is the portfolio of [Hwan](https://github.com/667700996), a design engineer: six interactive labs, each on an engine written for it from scratch. Together they are 3,338 lines of engine source and 15 GLSL shaders, with no runtime dependency.
 
 It is for anyone who reviews front-end, graphics or systems work and wants to read the code behind the pictures. [Roadmap](#-roadmap) lists what remains: a deployment, and real content in place of the template copy.
 
@@ -66,7 +66,7 @@ Six takes of `npm run preview`, one for each lab, are cut together at their orig
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/metrics-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/media/metrics-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics-dark.svg">
-  <img src="docs/media/metrics-light.svg" width="100%" alt="Eight figures: 3,295 lines of engine source; 15 hand-written GLSL shaders; up to 16,384 instanced particles in one draw call; 0 runtime dependencies; 70 kB of home page JavaScript, gzip; 96 unit tests; 228 browser tests; 27 routes checked by axe.">
+  <img src="docs/media/metrics-light.svg" width="100%" alt="Eight figures: 3,338 lines of engine source; 15 hand-written GLSL shaders; up to 16,384 instanced particles in one draw call; 0 runtime dependencies; 70 kB of home page JavaScript, gzip; 100 unit tests; 238 browser tests; 27 routes checked by axe.">
 </picture>
 
 <details>
@@ -74,15 +74,15 @@ Six takes of `npm run preview`, one for each lab, are cut together at their orig
 
 <br>
 
-- **3,295 lines of engine source.** The colophon counts them from the source; the table in [Deep dives](#-deep-dives) splits them by module.
+- **3,338 lines of engine source.** The colophon counts them from the source; the table in [Deep dives](#-deep-dives) splits them by module.
 - **15 GLSL shaders.** The colophon counts them too; the same table in [Deep dives](#-deep-dives) splits them by module.
 - **16,384 instanced particles.** This is the top of the instance ladder in [Sonic Orbit](#sonic-orbit).
 - **0 runtime dependencies.** [`package.json`](package.json) has only `devDependencies`; the client source maps and font files of `npx vite build --sourcemap` show only what [Design decisions](#-design-decisions) names.
 - **70&nbsp;kB of home page JavaScript.** The size is measured on the production build, gzip; see [Performance](#-performance).
-- **96 unit tests and 228 browser tests.** [Quality and correctness](#-quality-and-correctness) describes both suites.
+- **100 unit tests and 238 browser tests.** [Quality and correctness](#-quality-and-correctness) describes both suites.
 - **27 routes checked by axe.** [Accessibility](#-accessibility) says how they are checked.
 
-[`evidence.md`](docs/evidence.md) lists each figure on this page that is written in digits, with its method and where to check it. Last checked on 2026-12-28.
+[`evidence.md`](docs/evidence.md) lists each figure on this page that is written in digits, with its method and where to check it. Last checked on 2026-12-29.
 
 kB means 1,000 bytes. KiB (1,024 bytes) appears only where a figure meets a browser test's own budget. KB, also 1,000 bytes, appears only in figures quoted from the Quantum Docs lab.
 
@@ -522,26 +522,9 @@ flowchart LR
   classDef ink fill:#2b2c31,stroke:#8b8c93,color:#f3f3f4
 ```
 
-A lab page knows only a slug. Its engine arrives in separate chunks behind a placeholder box sized like the default stage, so **every lab page grows once when its chunks arrive**. Measured on the production build on 2026-12-23:
+A lab page knows only a slug. Its `load` awaits the lab's own chunk, so the prerendered HTML already holds the whole instrument and **nothing moves when the engine starts**. On 2026-12-29 all six pages kept their height to the pixel at 1,280 × 900, 1,920 × 1,080 and 390 × 844, with JavaScript off and on. A test in [`performance.test.ts`](tests/performance.test.ts) holds them to it.
 
-| Viewport          | Growth, least to most of the six labs |
-| ----------------- | ------------------------------------: |
-| 1,280 × 900       |                  +264 to +527&nbsp;px |
-| 1,920 × 1,080     |                   +85 to +354&nbsp;px |
-| 390&nbsp;px phone |                +793 to +1,243&nbsp;px |
-
-Holo Cascade grows least and Sonic Orbit most at every size. Layout shift is budgeted only on `/`, in the performance test.
-
-<details>
-<summary><b>Why each lab grows by a different amount</b></summary>
-
-<br>
-
-The box is 16 / 10 (4 / 3.4 below 48&nbsp;rem), beside a panel as tall as the box (at least 24&nbsp;rem), which is hidden below 64&nbsp;rem. The Parameters and Telemetry panels are taller than that panel, and below 64&nbsp;rem they sit under the stage; Sonic Orbit also adds its step cells below the Instrument. In Quantum Docs the source panel is taller than the placeholder panel, and below 64&nbsp;rem it sits under the document. Holo Cascade, Flicker Field and Glyph Suite keep the stage size; Sonic Orbit on a desktop (16 / 11) and Sense Grid on a phone (4 / 5) change it, and Quantum Docs replaces the stage with a document.
-
-</details>
-
-If the device lacks a capability, the lab explains why instead of showing a blank stage.
+If the device lacks a capability, the lab explains why instead of showing a blank stage. If the browser takes the GPU context away, the lab says it is paused and starts again when the context returns.
 
 <details>
 <summary><b>What happens when a lab opens</b></summary>
@@ -554,7 +537,7 @@ The sequence diagram opens Holo Cascade, from the prerendered page to its frame 
 %%{init: {"themeVariables": {"actorBkg": "#2450e6", "actorBorder": "#7b96ff", "actorTextColor": "#ffffff", "actorLineColor": "#8b8c93", "signalColor": "#8b8c93", "noteBkgColor": "#5b5c63", "noteBorderColor": "#8b8c93", "noteTextColor": "#ffffff", "labelBoxBkgColor": "#2b2c31", "labelBoxBorderColor": "#8b8c93", "labelTextColor": "#f3f3f4", "sequenceNumberColor": "#0b0b0c", "activationBkgColor": "#7b96ff", "activationBorderColor": "#2450e6"}, "sequence": {"actorMargin": 30, "messageAlign": "left", "mirrorActors": false}}}%%
 sequenceDiagram
   accTitle: Opening a lab page
-  accDescr: The prerendered page paints first and shows a placeholder box of the same aspect ratio while registry.ts imports the lab chunk, 4.5 kB gzip of its own for Holo Cascade. The chunk probes WebGL2. If a capability is missing it shows a written explanation; otherwise createSurface observes size, visibility, theme and motion and calls the scene's frame every visible frame.
+  accDescr: The prerendered page paints first, with the whole instrument in it, while registry.ts imports the lab chunk, 4.5 kB gzip of its own for Holo Cascade. The page hydrates in place at the same height. The chunk probes WebGL2. If a capability is missing it shows a written explanation; otherwise createSurface observes size, visibility, theme and motion and calls the scene's frame every visible frame. If the GPU context is lost, the lab shows that it is paused and builds a new scene when the context returns.
   autonumber
   participant V as Visitor
   participant P as labs/[slug] page
@@ -562,11 +545,11 @@ sequenceDiagram
   participant C as Lab chunk
   participant S as createSurface
   V->>P: open /labs/holo-cascade<br/>prerendered HTML<br/>paints first
-  P->>G: experiments[slug]()
-  Note over P: placeholder box,<br/>same aspect ratio
+  Note over P: the whole<br/>instrument is there
+  P->>G: load() calls<br/>experiments[slug]()
   G-)C: import()<br/>its own chunk,<br/>4.5 kB gzip
   C-->>P: HoloCascade<br/>component
-  P->>C: mount
+  P->>C: hydrate in place,<br/>same height
   C->>C: createGL() probes<br/>WebGL2 and<br/>float render targets
   alt capability missing
     C-->>V: GLUnsupportedError,<br/>shown as a written<br/>explanation
@@ -577,6 +560,10 @@ sequenceDiagram
       S->>C: frame({ now, dt,<br/>elapsed, reduced })
       C->>C: splat → curl<br/>→ … → display
     end
+  end
+  opt GPU context lost
+    C-->>V: "Paused"
+    C->>C: new scene<br/>on return
   end
 ```
 
@@ -600,15 +587,15 @@ _Each lab comes down to one hard problem; each topic shows how its engine solves
 | Module                                                 | Lines¹ | Shaders | Unit tests² |
 | ------------------------------------------------------ | -----: | ------: | ----------: |
 | [core](#surface)<br><sub>surface, colour, random</sub> |    237 |       0 |          10 |
-| [gl](#gl-toolkit)<br><sub>shared by the GPU labs</sub> |    312 |       1 |           2 |
+| [gl](#gl-toolkit)<br><sub>shared by the GPU labs</sub> |    363 |       1 |           5 |
 | [fluid](#holo-cascade)<br><sub>Holo Cascade</sub>      |    464 |       9 |           — |
 | [reaction](#flicker-field)<br><sub>Flicker Field</sub> |    283 |       3 |           — |
 | [audio](#sonic-orbit)<br><sub>Sonic Orbit</sub>        |    592 |       2 |          13 |
 | [glyph](#glyph-suite)<br><sub>Glyph Suite</sub>        |    556 |       0 |           5 |
 | [crdt](#sense-grid)<br><sub>Sense Grid</sub>           |    263 |       0 |          34 |
-| [calc](#quantum-docs)<br><sub>Quantum Docs</sub>       |    588 |       0 |          28 |
+| [calc](#quantum-docs)<br><sub>Quantum Docs</sub>       |    580 |       0 |          29 |
 
-<sub>¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's code-only figure is 2,908 (see [Codebase](#-codebase)).<br>² Vitest cases after parameterised tests expand: `color.ts` has 6 and `random.ts` 4; the 4 search tests sit outside `src/lib/engine`. The colophon counts `it()` blocks instead (44). A dash means the module has no unit tests and is checked in the browser. [What the tests do not cover](#not-covered) lists the untested files, and each topic's Tests label names its browser tests.</sub>
+<sub>¹ Non-blank lines without tests, comments included: the colophon's own count. cloc's code-only figure is 2,936 (see [Codebase](#-codebase)).<br>² Vitest cases after parameterised tests expand: `color.ts` has 6 and `random.ts` 4; the 4 search tests sit outside `src/lib/engine`. The colophon counts `it()` blocks instead (48). A dash means the module has no unit tests and is checked in the browser. [What the tests do not cover](#not-covered) lists the untested files, and each topic's Tests label names its browser tests.</sub>
 
 Each topic opens with what it does, its source and one diagram; the equations, costs and tests unfold under **How it works**. Longer notes with citations are in [`engines.md`](docs/engines.md), and the decisions are in [`docs/adr`](docs/adr).
 
@@ -730,21 +717,22 @@ classDiagram
 
 <br>
 
-**Why.** The three GPU labs need only programs, render targets, ping-pong pairs and full-screen passes. All four fit in 312 lines, so nothing is hidden behind a library.
+**Why.** The three GPU labs need only programs, render targets, ping-pong pairs, full-screen passes and a way back from a lost context. All of it fits in 363 lines, so nothing is hidden behind a library.
 
 **Principle.** `createGL` probes the context before any scene runs. It needs WebGL2, and with `requireHalfFloat`, which the fluid and reaction scenes set, at least one of `EXT_color_buffer_float` or `EXT_color_buffer_half_float`. It also records whether float textures filter linearly. A missing capability raises `GLUnsupportedError`, which the lab turns into a sentence.
 
-**Structure.** Three details of the toolkit:
+**Structure.** Four details of the toolkit:
 
 - **No vertex buffers.** One oversized triangle takes its corners from `gl_VertexID` (`FULLSCREEN_VERTEX`), so there is no diagonal seam and no buffer to bind.
 - **Shader errors explain themselves.** `annotateShaderLog` quotes the failing GLSL line with its neighbours and line numbers, marked with `>`.
 - **Framebuffers are checked.** An incomplete target raises a typed error, so a broken target fails with a message instead of drawing black.
+- **Lost contexts come back.** `mountScene` destroys the scene on `webglcontextlost` and creates a new one on `webglcontextrestored`. Parameters live outside the scene, so they survive.
 
 **Cost.** `createProgram` reflects every uniform location once, at link time, so a pass sets uniforms from a map and never queries the driver per frame. A pass binds one attribute-less vertex array and draws three vertices.
 
-**Tests.** [`gl.test.ts`](src/lib/engine/gl/gl.test.ts) checks that the log quotes the failing line, and that logs it cannot parse pass through unchanged. Context creation needs a real WebGL2 context (in CI, SwiftShader's), so the live-frames test in [`labs.test.ts`](tests/labs.test.ts) covers it, with a case each for Holo Cascade, Flicker Field and Sonic Orbit.
+**Tests.** [`gl.test.ts`](src/lib/engine/gl/gl.test.ts) checks that the log quotes the failing line, and that logs it cannot parse pass through unchanged. It also checks that `mountScene` rebuilds a scene after a loss, stops listening once unmounted and reports why a scene cannot start. Context creation needs a real WebGL2 context (in CI, SwiftShader's), so the live-frames test in [`labs.test.ts`](tests/labs.test.ts) covers it, with a case each for Holo Cascade, Flicker Field and Sonic Orbit. A second test takes the context away from each of the three and gives it back.
 
-**Limits.** A lost WebGL context is not restored: nothing listens for `webglcontextlost`, so the visitor has to reload the lab.
+**Limits.** The simulation's state lives on the GPU, so after a lost context the fluid and the pattern start over. If the browser never gives the context back, the lab stays paused until the visitor reloads it.
 
 </details>
 
@@ -1461,7 +1449,7 @@ stateDiagram-v2
   Evaluating --> Value: number, text or boolean
   Value --> Evaluating: an input changed
   Parsing --> Failed: FormulaError with span
-  Linked --> Failed: in or after a cycle
+  Linked --> Failed: in a cycle
   Evaluating --> Failed: missing name,<br/>bad operand, broken input
   Failed --> Linked: healed
   state "Failed · syntax, reference, cycle, type or upstream" as Failed
@@ -1471,9 +1459,9 @@ stateDiagram-v2
 
 **Cost.** The source panel reports how many cells were recomputed and how long it took: 7 cells in 0.10&nbsp;ms in the [Quantum Docs screenshot](#-gallery). Kahn order is computed over the cells downstream of the edit only, so an edit touches $`V'`$ cells and $`E'`$ references rather than the whole sheet.
 
-**Tests.** [`calc.test.ts`](src/lib/engine/calc/calc.test.ts) has 28 cases. Precedence and associativity are checked by printing the parse tree. The parse tree's root records its source span. Only downstream cells recompute, each once, in topological order. A cycle is named instead of overflowing the stack, and recovers when broken. Errors propagate with their cause, and non-finite results are rejected. In the browser, editing an input recomputes the downstream cells, and a cycle is reported and then healed ([`labs.test.ts`](tests/labs.test.ts)).
+**Tests.** [`calc.test.ts`](src/lib/engine/calc/calc.test.ts) has 29 cases. Precedence and associativity are checked by printing the parse tree. The parse tree's root records its source span. Only downstream cells recompute, each once, in topological order. A cycle is named instead of overflowing the stack, the cells behind it settle once each, and all recover when it is broken. Errors propagate with their cause, and non-finite results are rejected. In the browser, editing an input recomputes the downstream cells, and a cycle is reported and then healed ([`labs.test.ts`](tests/labs.test.ts)).
 
-**Limits.** Values are numbers, text and booleans; there are no ranges of cells. A last pass marks the cells stuck behind a cycle, and it looks each affected cell up in the order with `includes`, so a recompute is quadratic in $`V'`$; at 13 cells that does not show.
+**Limits.** Values are numbers, text and booleans; there are no ranges of cells. The cycle search is recursive, so in Node a chain of 4,000 cells, each reading the one before, overflows the stack; the document has 13.
 
 </details>
 
@@ -1728,12 +1716,12 @@ Every control of the six labs, as its component sets it:
 
 ## ◆ Performance
 
-_The home page carries no lab engine, and opening a lab adds 10.7–16.7&nbsp;kB gzip._
+_The home page carries no lab engine, and opening a lab adds 9.9–16.3&nbsp;kB gzip._
 
 The browser suite fails if a home-page script carries one of four engine markers: GLSL, the synthesiser, the formula sheet or the glyph host.
 
 > [!NOTE]
-> Bytes were measured on 2026-12-22 from `npm run build` and `npm run preview` with [`measure-bundle.mjs`](docs/tools/measure-bundle.mjs). It opens the home page and each lab, records every script each one requests and gzips each file at level 9; the build's remaining scripts make up "other pages". Bytes do not depend on the machine. Frame rates do, so none are quoted as benchmarks here.
+> Bytes were measured on 2026-12-29 from `npm run build` and `npm run preview` with [`measure-bundle.mjs`](docs/tools/measure-bundle.mjs). It opens the home page and each lab, records every script each one requests and gzips each file at level 9; the build's remaining scripts make up "other pages". Bytes do not depend on the machine. Frame rates do, so none are quoted as benchmarks here.
 
 **Budgets.** [`performance.test.ts`](tests/performance.test.ts) enforces them on both devices:
 
@@ -1742,10 +1730,13 @@ The browser suite fails if a home-page script carries one of four engine markers
 | Engine markers (`#version 300 es`, `new AudioContext`, …) on `/`   | none                                |
 | Home page JavaScript, uncompressed                                 | < 200&nbsp;KiB (204,800 characters) |
 | A lab's engine is requested only when the lab opens (Holo Cascade) | none before it opens                |
+| Height each lab page gains when its engine starts                  | 0&nbsp;px                           |
 | Largest Contentful Paint on `/`                                    | < 2,500&nbsp;ms                     |
 | Cumulative Layout Shift on `/`                                     | < 0.1                               |
 
-The home page loads 36 JavaScript files: 166&nbsp;kB uncompressed (162&nbsp;KiB), 70.2&nbsp;kB gzip. The chart shows what each lab page loads beyond the home page's files:
+"Opens" starts at the pointer: links preload on hover, so pointing at a lab's link already fetches its engine.
+
+The home page loads 36 JavaScript files: 166&nbsp;kB uncompressed (162&nbsp;KiB), 70.0&nbsp;kB gzip. The chart shows what each lab page loads beyond the home page's files:
 
 ```mermaid
 ---
@@ -1763,11 +1754,11 @@ config:
 ---
 xychart-beta
   accTitle: JavaScript a lab loads beyond the home page, kB gzip
-  accDescr: Beyond the 70.2 kB gzip of the home page, Holo Cascade loads 12.9 kB, Flicker Field 12.9, Sonic Orbit 16.7, Glyph Suite 12.1, Sense Grid 11.9 and Quantum Docs 10.7.
+  accDescr: Beyond the 70.0 kB gzip of the home page, Holo Cascade loads 12.5 kB, Flicker Field 12.5, Sonic Orbit 16.3, Glyph Suite 11.5, Sense Grid 11.3 and Quantum Docs 9.9.
   title "JavaScript a lab loads beyond the home page (kB, gzip)"
   x-axis ["Holo Cascade", "Flicker Field", "Sonic Orbit", "Glyph Suite", "Sense Grid", "Quantum Docs"]
   y-axis "kB" 0 --> 20
-  bar [12.9, 12.9, 16.7, 12.1, 11.9, 10.7]
+  bar [12.5, 12.5, 16.3, 11.5, 11.3, 9.9]
 ```
 
 <details>
@@ -1777,19 +1768,19 @@ xychart-beta
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/lab-bytes-dark.svg">
-  <img src="docs/media/diagrams/lab-bytes-light.svg" width="100%" alt="Bar chart of JavaScript each lab loads beyond the home page, in kB gzip: Holo Cascade 12.9, Flicker Field 12.9, Sonic Orbit 16.7, Glyph Suite 12.1, Sense Grid 11.9, Quantum Docs 10.7.">
+  <img src="docs/media/diagrams/lab-bytes-light.svg" width="100%" alt="Bar chart of JavaScript each lab loads beyond the home page, in kB gzip: Holo Cascade 12.5, Flicker Field 12.5, Sonic Orbit 16.3, Glyph Suite 11.5, Sense Grid 11.3, Quantum Docs 9.9.">
 </picture>
 
 </details>
 
-Those per-lab figures overlap, because nine chunks, 9.1&nbsp;kB gzip together, are shared by two or more labs. The flow diagram splits all 163.3&nbsp;kB of client JavaScript so that every byte is counted once:
+Those per-lab figures overlap, because nine chunks, 8.7&nbsp;kB gzip together, are shared by two or more labs. The flow diagram splits all 162.7&nbsp;kB of client JavaScript so that every byte is counted once:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/js-flow-dark.svg">
-  <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 163.3 kB of client JavaScript, gzip: 70.2 kB for the home page and runtime, 47.8 kB for other pages and 45.4 kB of lab chunks, of which 9.1 kB is shared by two or more labs. The folded table gives every part.">
+  <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 162.7 kB of client JavaScript, gzip: 70.0 kB for the home page and runtime, 47.7 kB for other pages and 44.9 kB of lab chunks, of which 8.7 kB is shared by two or more labs. The folded table gives every part.">
 </picture>
 
-<sub>Drawn with Mermaid `sankey-beta` and committed as an image, because Mermaid blends sankey links with `multiply`, which turns them black on a dark page. The measured total is 163.3&nbsp;kB; the parts are rounded to 0.1&nbsp;kB, so they add to 163.4. Chunk names hash differently per build, so a rebuild moves the total by a few bytes. The source is [`js-flow.mmd`](docs/media/diagrams/js-flow.mmd); its nodes and links were recoloured to the README's colours, and its total relabelled with the measured 163.3.</sub>
+<sub>Drawn with Mermaid `sankey-beta` and committed as an image, because Mermaid blends sankey links with `multiply`, which turns them black on a dark page. The lab chunks measure 44.9&nbsp;kB; their parts are rounded to 0.1&nbsp;kB, so they add to 45.0. Chunk names hash differently per build, so a rebuild moves the total by a few bytes. The source is [`js-flow.mmd`](docs/media/diagrams/js-flow.mmd), recoloured to match this page and relabelled with the measured 162.7 and 44.9.</sub>
 
 <details>
 <summary><b>The same split as a table</b></summary>
@@ -1798,12 +1789,12 @@ Those per-lab figures overlap, because nine chunks, 9.1&nbsp;kB gzip together, a
 
 | Part                             | kB gzip |
 | -------------------------------- | ------: |
-| Home page and runtime            |    70.2 |
-| Other pages                      |    47.8 |
-| Lab chunks                       |    45.4 |
-| &emsp;shared by two or more labs |     9.1 |
-| &emsp;Sonic Orbit                |     8.0 |
-| &emsp;Quantum Docs               |     7.0 |
+| Home page and runtime            |    70.0 |
+| Other pages                      |    47.7 |
+| Lab chunks                       |    44.9 |
+| &emsp;shared by two or more labs |     8.7 |
+| &emsp;Sonic Orbit                |     8.1 |
+| &emsp;Quantum Docs               |     6.9 |
 | &emsp;Glyph Suite                |     6.4 |
 | &emsp;Sense Grid                 |     5.5 |
 | &emsp;Flicker Field              |     4.9 |
@@ -1858,7 +1849,7 @@ npx playwright install chromium      # once: the browser the scripts drive
 npm run build
 npm run preview                      # serves the build on :4173; leave it running
 node docs/tools/measure-bundle.mjs   # in a second terminal: bytes per page, gzip level 9
-node docs/tools/layout-shift.mjs     # how far each lab page grows when its chunks arrive
+node docs/tools/layout-shift.mjs     # how far each lab page grows when its engine starts
 npx vitest run                       # timing per file
 npx playwright test --reporter=line  # the full browser suite
 gh run view 50770573784 -R 667700996/Mk.01-SvelteKit-WebStudio --json jobs
@@ -1872,9 +1863,9 @@ The last line prints the CI job's steps with their start and end times.
 
 ## ◆ Quality and correctness
 
-_96 unit tests check the maths beside the source, and 228 browser tests check the built site the way a visitor meets it._
+_100 unit tests check the maths beside the source, and 238 browser tests check the built site the way a visitor meets it._
 
-The unit tests cover music theory, the Hilbert curve, the CRDT, the formula sheet, colour, random numbers, search and shader-log annotation. Some are exhaustive, some property-based and some fixed examples. Pages and the GPU, audio and glyph engines are checked the way a visitor meets them.
+The unit tests cover music theory, the Hilbert curve, the CRDT, the formula sheet, colour, random numbers, search, shader-log annotation and recovery from a lost GPU context. Some are exhaustive, some property-based and some fixed examples. Pages and the GPU, audio and glyph engines are checked the way a visitor meets them.
 
 The flowchart shows the checks that run on every push to `main` and every pull request, in order:
 
@@ -1882,29 +1873,29 @@ The flowchart shows the checks that run on every push to `main` and every pull r
 %%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
 flowchart LR
   accTitle: The checks in order
-  accDescr: Static checks: svelte-check with strict TypeScript, then ESLint with Prettier. Then Vitest beside the source, 96 tests. Then the production build, whose prerender crawl fails on a broken page link, and Playwright against it on desktop Chrome and Pixel 7.
+  accDescr: Static checks: svelte-check with strict TypeScript, then ESLint with Prettier. Then Vitest beside the source, 100 tests. Then the production build, whose prerender crawl fails on a broken page link, and Playwright against it on desktop Chrome and Pixel 7.
   static["<b>① Static · seconds</b><br/>svelte-check<br/>Prettier · ESLint"]:::soft
-  unit["<b>② Vitest · 96 tests</b><br/>CRDT, 25 seeds × 8 orders<br/>rhythms, 1 ≤ k ≤ n ≤ 32<br/>Hilbert curve bijection<br/>formula cycles<br/>colour · random<br/>search · shader log"]:::violet
+  unit["<b>② Vitest · 100 tests</b><br/>CRDT, 25 seeds × 8 orders<br/>rhythms, 1 ≤ k ≤ n ≤ 32<br/>Hilbert curve bijection<br/>formula cycles<br/>colour · random · search<br/>shader log · context loss"]:::violet
   build["<b>③ vite build</b><br/>the prerender crawl fails<br/>on a broken page link"]:::soft
-  e2e["<b>④ Playwright · 228 tests</b><br/>a11y, axe on 27 routes<br/>smoke, 200 and one h1<br/>labs, live frames<br/>interactions, palette<br/>performance budgets<br/>SEO · contact form"]:::accent
+  e2e["<b>④ Playwright · 238 tests</b><br/>a11y, axe on 27 routes<br/>smoke, 200 and one h1<br/>labs, frames and recovery<br/>interactions, palette<br/>performance budgets<br/>SEO · contact form"]:::accent
   static --> unit --> build --> e2e
   classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
   classDef violet fill:#832acd,stroke:#bb80e7,color:#ffffff
   classDef soft fill:#5b5c63,stroke:#8b8c93,color:#ffffff
 ```
 
-The browser suite runs every file on desktop Chrome and on Pixel 7. A full local run on 2026-12-22 gave 218 passed and 10 skipped; its duration depends on the machine, and in CI the build and suite take 147&nbsp;s. The skips are declared: eight keyboard or audio tests do not run on Pixel 7, and two mobile-menu tests do not run on desktop.
+The browser suite runs every file on desktop Chrome and on Pixel 7. A full local run on 2026-12-29 gave 228 passed and 10 skipped; its duration depends on the machine, and in CI the build and suite take 147&nbsp;s. The skips are declared: eight keyboard or audio tests do not run on Pixel 7, and two mobile-menu tests do not run on desktop.
 
 | Browser test file                                    |   Tests |
 | ---------------------------------------------------- | ------: |
 | [`a11y.test.ts`](tests/a11y.test.ts)                 |     108 |
 | [`smoke.test.ts`](tests/smoke.test.ts)               |      58 |
 | [`interactions.test.ts`](tests/interactions.test.ts) |      30 |
-| [`labs.test.ts`](tests/labs.test.ts)                 |      16 |
-| [`performance.test.ts`](tests/performance.test.ts)   |       6 |
+| [`labs.test.ts`](tests/labs.test.ts)                 |      24 |
+| [`performance.test.ts`](tests/performance.test.ts)   |       8 |
 | [`seo.test.ts`](tests/seo.test.ts)                   |       6 |
 | [`contact.test.ts`](tests/contact.test.ts)           |       4 |
-| **All, on both devices**                             | **228** |
+| **All, on both devices**                             | **238** |
 
 **What the other browser tests check.** The axe tests are in [Accessibility](#-accessibility), the lab tests in [Deep dives](#-deep-dives) and the budgets in [Performance](#-performance).
 
@@ -1917,8 +1908,8 @@ The browser suite runs every file on desktop Chrome and on Pixel 7. A full local
 
 - the performance test's engine-marker check looks for four markers, and none covers the CRDT;
 - `/blog` and `/contact` are not crawled, and broken paths under `/images/` only warn;
-- layout shift is budgeted only on `/`, and every lab page grows once when its chunks arrive ([Architecture](#-architecture));
-- unit tests cover only music theory, the Hilbert curve, the CRDT, the formula sheet, colour, random numbers, search and shader-log annotation (`annotateShaderLog` in `gl/`). In `src/lib/engine` the GPU scenes, the rest of `gl/`, `surface.ts`, [`engine.ts`](src/lib/engine/audio/engine.ts) (the synthesiser, the scheduler and `patternsFor`), [`orbit.ts`](src/lib/engine/audio/orbit.ts) and the glyph field, host and worker have none ([Deep dives](#-deep-dives)). Outside it only `search.ts` in `src/lib/utils` has unit tests; `format.ts`, `seo.ts` and [`content.ts`](src/lib/server/content.ts) have none;
+- layout shift is budgeted only on `/`; lab pages are held to their height, not to a shift score;
+- unit tests cover only music theory, the Hilbert curve, the CRDT, the formula sheet, colour, random numbers, search, shader-log annotation and context recovery (`annotateShaderLog` and `mountScene` in `gl/`). In `src/lib/engine` the GPU scenes, the rest of `gl/`, `surface.ts`, [`engine.ts`](src/lib/engine/audio/engine.ts) (the synthesiser, the scheduler and `patternsFor`), [`orbit.ts`](src/lib/engine/audio/orbit.ts) and the glyph field, host and worker have none ([Deep dives](#-deep-dives)). Outside it only `search.ts` in `src/lib/utils` has unit tests; `format.ts`, `seo.ts` and [`content.ts`](src/lib/server/content.ts) have none;
 - no test runs Glyph Suite's main-thread fallback, because Chromium hands its canvas to the worker ([Surface](#surface));
 - the performance test that opens a lab opens only Holo Cascade ([Performance](#-performance));
 - the axe list leaves out three of the five journal entries and two of the three categories ([Accessibility](#-accessibility)).
@@ -1957,7 +1948,7 @@ _Five recorded decisions shape all of this, each with its reason, its cost and t
 
 - **The client ships no npm runtime dependencies, and fonts are self-hosted ([ADR 0001](docs/adr/0001-no-runtime-dependencies.md)).** _Why:_ bundle size, supply-chain exposure and upgrade churn all grow with each runtime dependency. _Cost:_ every engine is written and tested here. The client takes only the Svelte and SvelteKit runtimes (with their dependencies `devalue` and `esm-env`), Vite's module-preload helper and the fonts from `node_modules`. _Held by:_ the dependency count that the colophon reads from `package.json`.
 - **Every live canvas goes through `createSurface`, and Glyph Suite's worker mirrors it ([ADR 0002](docs/adr/0002-one-canvas-lifecycle.md)).** _Why:_ sizing, sleeping and reduced motion are fixed once for every scene. _Cost:_ simulations pause while scrolled away. _Held by:_ inspection of the `createSurface` callers.
-- **`registry.ts` maps each slug to a dynamic `import()` ([ADR 0003](docs/adr/0003-code-split-labs.md)).** _Why:_ opening one lab downloads one engine, not all six. _Cost:_ a lab shows a placeholder while it loads. The ADR expected no shift, but every lab page grows once when its chunks arrive ([Architecture](#-architecture)). _Held by:_ two tests in [`performance.test.ts`](tests/performance.test.ts).
+- **`registry.ts` maps each slug to a dynamic `import()` ([ADR 0003](docs/adr/0003-code-split-labs.md)).** _Why:_ opening one lab downloads one engine, not all six. _Cost:_ a link to a lab waits for its chunk, and pointing at the link already fetches it. _Held by:_ three tests in [`performance.test.ts`](tests/performance.test.ts).
 - **Sense Grid is a state-based LWW-Map keyed by cell, stamped with hybrid logical clocks ([ADR 0004](docs/adr/0004-state-based-crdt.md)).** _Why:_ convergence needs no delivery guarantees. _Cost:_ anti-entropy resends the full state. _Held by:_ two groups of unit tests in [`crdt.test.ts`](src/lib/engine/crdt/crdt.test.ts) and a browser test in [`labs.test.ts`](tests/labs.test.ts).
 - **Vitest sits beside pure modules, and Playwright runs against the production build ([ADR 0005](docs/adr/0005-tests-beside-code.md)).** _Why:_ invariants fail in seconds, and pages are tested as visitors meet them. _Held by:_ inspection of the eight unit-test files, each beside its module.
 
@@ -1972,7 +1963,7 @@ The requirement diagram ties each decision to the test or inspection that checks
 %%{init: {"themeVariables": {"mainBkg": "#8b8c9326", "nodeBorder": "#8b8c93", "relationColor": "#8b8c93", "relationLabelBackground": "#5b5c63", "relationLabelColor": "#ffffff", "lineColor": "#8b8c93"}, "themeCSS": ".edgeLabel, .edgeLabel p, .edgeLabel span, .labelBkg { background-color: #5b5c63 !important; color: #ffffff !important; } .edgeLabel rect { fill: #5b5c63 !important; opacity: 1 !important; }"}}%%
 requirementDiagram
   accTitle: Architecture decisions and what checks them
-  accDescr: ADR 0001, no runtime dependencies, is satisfied by the colophon's dependency count. ADR 0002, one canvas lifecycle, by inspection of the createSurface callers. ADR 0003, code splitting, is verified by two performance tests. ADR 0004, convergence, by the semilattice and adversarial-network unit tests and the partition browser test. ADR 0005, tests beside the code, is satisfied by inspection of the eight unit-test files, each beside its module.
+  accDescr: ADR 0001, no runtime dependencies, is satisfied by the colophon's dependency count. ADR 0002, one canvas lifecycle, by inspection of the createSurface callers. ADR 0003, code splitting, is verified by three performance tests. ADR 0004, convergence, by the semilattice and adversarial-network unit tests and the partition browser test. ADR 0005, tests beside the code, is satisfied by inspection of the eight unit-test files, each beside its module.
   direction LR
   requirement no_deps {
     id: ADR_0001
@@ -2015,6 +2006,10 @@ requirementDiagram
     type: "browser: engine loads with its lab"
     docref: "tests/performance.test.ts"
   }
+  element steady_height {
+    type: "browser: lab pages keep their prerendered height"
+    docref: "tests/performance.test.ts"
+  }
   element lossy {
     type: "unit: replicas over an adversarial network"
     docref: "src/lib/engine/crdt/crdt.test.ts"
@@ -2035,6 +2030,7 @@ requirementDiagram
   surface_users - satisfies -> one_lifecycle
   home_budget - verifies -> code_split
   lazy_engine - verifies -> code_split
+  steady_height - verifies -> code_split
   lossy - verifies -> crdt
   partition - verifies -> crdt
   semilattice - verifies -> crdt
@@ -2048,14 +2044,14 @@ requirementDiagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/adr-tests-dark.svg">
-  <img src="docs/media/diagrams/adr-tests-light.svg" width="100%" alt="Requirement diagram: ADR 0001 is satisfied by the colophon's dependency count, ADR 0002 and ADR 0005 by inspection; ADR 0003 is verified by two performance tests, and ADR 0004 by two unit-test groups and a browser test.">
+  <img src="docs/media/diagrams/adr-tests-light.svg" width="100%" alt="Requirement diagram: ADR 0001 is satisfied by the colophon's dependency count, ADR 0002 and ADR 0005 by inspection; ADR 0003 is verified by three performance tests, and ADR 0004 by two unit-test groups and a browser test.">
 </picture>
 
 </details>
 
 In full, the tests are:
 
-- [`performance.test.ts`](tests/performance.test.ts): "the home page ships no lab engine, and stays inside its script budget" and "a lab's engine arrives only when the lab is opened"
+- [`performance.test.ts`](tests/performance.test.ts): "the home page ships no lab engine, and stays inside its script budget", "a lab's engine arrives only when the lab is opened" and "lab pages keep the height they were prerendered with"
 - [`crdt.test.ts`](src/lib/engine/crdt/crdt.test.ts): the groups "LWW map is a join-semilattice" and "replicas over an adversarial network"
 - [`labs.test.ts`](tests/labs.test.ts): "sense grid replicas diverge under partition and converge when healed"
 
@@ -2092,22 +2088,22 @@ _The engines are new code for published ideas: each work, in the order it appear
 
 ## ◆ Codebase
 
-_The whole site is about 15,000 lines of code in 127 files, and its engines are 2,908 of them._
+_The whole site is about 15,000 lines of code in 127 files, and its engines are 2,936 of them._
 
-Counted with cloc 2.12 over git-tracked files; the engine folder is 19 files, or 3,295 non-blank lines with comments. Tests are separated by file name (`*.test.ts`); the unit tests are the `src/**/*.test.ts` files.
+Counted with cloc 2.12 over git-tracked files; the engine folder is 19 files, or 3,338 non-blank lines with comments. Tests are separated by file name (`*.test.ts`); the unit tests are the `src/**/*.test.ts` files.
 
 | Scope                                   | Files | Code lines |
 | --------------------------------------- | ----: | ---------: |
-| `src/` without tests                    |   127 |     14,969 |
-| ↳ Svelte                                |    48 |      9,556 |
-| ↳ TypeScript                            |    61 |      4,414 |
+| `src/` without tests                    |   127 |     15,027 |
+| ↳ Svelte                                |    48 |      9,575 |
+| ↳ TypeScript                            |    61 |      4,453 |
 | ↳ CSS                                   |     3 |        585 |
 | ↳ JSON, Markdown, HTML                  |    15 |        414 |
-| `src/lib/engine` (all TypeScript)       |    19 |      2,908 |
-| Unit tests                              |     8 |        510 |
-| Browser tests and route list (`tests/`) |     8 |        481 |
+| `src/lib/engine` (all TypeScript)       |    19 |      2,936 |
+| Unit tests                              |     8 |        565 |
+| Browser tests and route list (`tests/`) |     8 |        539 |
 
-On top of the code, cloc counts 2,028 blank and 699 comment lines in `src/` without tests (322 and 387 of them in the engine folder). The per-language blank and comment counts are in [`evidence.md`](docs/evidence.md#codebase).
+On top of the code, cloc counts 2,030 blank and 723 comment lines in `src/` without tests (328 and 402 of them in the engine folder). The per-language blank and comment counts are in [`evidence.md`](docs/evidence.md#codebase).
 
 The engine's share by module is in the [Deep dives](#-deep-dives) table. The annotated tree says what lives where.
 
@@ -2120,7 +2116,7 @@ The engine's share by module is in the [Deep dives](#-deep-dives) table. The ann
 src/
 ├── routes/                 32 pages: 8 template or placeholder, 8 samples
 │                           rss.xml · sitemap.xml · search.json
-│   ├── labs/[slug]/        lab page: await the chunks, mount the lab
+│   ├── labs/[slug]/        lab page: load the lab with the page
 │   ├── contact/            server form action (not prerendered)
 │   └── colophon/           counts engine lines, shaders and tests at build
 ├── lib/
@@ -2128,7 +2124,7 @@ src/
 │   │   ├── surface.ts      canvas lifecycle
 │   │   ├── color.ts        colour
 │   │   ├── random.ts       seeded random
-│   │   ├── gl/             context probe, programs, targets, passes
+│   │   ├── gl/             context probe and recovery, programs, passes
 │   │   ├── fluid/          Stable Fluids                  → Holo Cascade
 │   │   ├── reaction/       Gray–Scott                     → Flicker Field
 │   │   ├── audio/          synth, theory, orbits          → Sonic Orbit
@@ -2157,7 +2153,7 @@ docs/
 ├── evidence.md             every figure written in digits, with its evidence
 ├── adr/                    five architecture decision records
 ├── tools/                  measure-bundle.mjs (bytes), layout-shift.mjs (lab
-│                           growth), default-score.mjs (Sonic Orbit),
+│                           page height), default-score.mjs (Sonic Orbit),
 │                           diagrams.mjs (diagram images)
 ├── audit.md, vision.md,    the historical planning documents, older than
 │   overhaul-roadmap.md     this build
@@ -2317,7 +2313,6 @@ The planning documents are [`audit.md`](docs/audit.md), [`vision.md`](docs/visio
 
 ### Known limits
 
-- **Lab pages grow on load.** Every lab page grows once when its engine's chunks arrive ([Architecture](#-architecture)).
 - **Studio-template pages.** `/team`, `/open-source`, `/portfolio`, `/services`, `/capabilities` and `/stack` speak for a studio, with placeholder people, star counts and awards (for example [`about/index.ts`](src/modules/about/index.ts) and [`open-source/+page.svelte`](src/routes/open-source/+page.svelte)); the stack, open-source and capabilities pages' titles or descriptions also name "Mk.01 Studio".
 - **Placeholder privacy and terms pages.** The privacy and terms pages ([`privacy/+page.svelte`](src/routes/privacy/+page.svelte), [`terms/+page.svelte`](src/routes/terms/+page.svelte)), linked from every footer, each say only that they are a placeholder; their meta descriptions name "Mk.01 Studio".
 - **Sample journal entries.** The five entries in [`src/posts`](src/posts) and [`src/content/articles`](src/content/articles) are template samples: two by "John Doe" and "Jane Smith", one about daisyUI, which the site does not use, and dates before the first commit.

@@ -50,6 +50,46 @@ test.describe("GPU scenes", () => {
   }
 });
 
+test.describe("a lost GPU context", () => {
+  test.describe.configure({ mode: "serial" });
+
+  for (const slug of ["holo-cascade", "flicker-field", "sonic-orbit"]) {
+    test(`${slug} says it is paused, then draws again`, async ({ page }) => {
+      test.slow();
+      const problems = watch(page);
+      await page.goto(`/labs/${slug}`);
+      const running = page.getByText(/\d+ fps/).first();
+      const paused = page.getByRole("status").filter({ hasText: "Paused" });
+      await expect(running).toBeVisible({ timeout: 20_000 });
+
+      const lose = await page
+        .locator("canvas")
+        .first()
+        .evaluateHandle(
+          (canvas: HTMLCanvasElement) =>
+            canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!,
+        );
+      await lose.evaluate((extension) => extension.loseContext());
+      await expect(paused).toBeVisible();
+
+      await lose.evaluate((extension) => extension.restoreContext());
+      await expect(paused).toHaveCount(0);
+      await expect(running).toBeVisible({ timeout: 20_000 });
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+test("a lab whose chunk cannot be fetched says so", async ({ page }) => {
+  await page.route("**/*.js", async (route) => {
+    const response = await route.fetch();
+    if (/uDissipation/.test(await response.text())) await route.abort();
+    else await route.fulfill({ response });
+  });
+  await page.goto("/labs/holo-cascade");
+  await expect(page.getByRole("alert")).toHaveText(/failed to load/);
+});
+
 test("glyph suite renders off the main thread and morphs to typed text", async ({ page }) => {
   await page.goto("/labs/glyph-suite");
   await expect(page.getByText("Render thread / Web Worker")).toBeVisible({ timeout: 10_000 });

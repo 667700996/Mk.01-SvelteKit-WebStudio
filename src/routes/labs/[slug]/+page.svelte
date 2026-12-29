@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { statusLabel } from '$modules/labs';
 	import { pad } from '$lib/utils/format';
-	import { experiments } from '$lib/components/labs/registry';
 
 	let { data } = $props();
 
 	const experiment = $derived(data.experiment);
-	const load = $derived(experiments[experiment.slug]);
+	const Experiment = $derived(data.Experiment);
 </script>
 
 <article class="wrap lab">
@@ -20,16 +19,11 @@
 	</header>
 
 	{#key experiment.slug}
-		{#await load()}
-			<div class="placeholder" aria-hidden="true">
-				<div class="placeholder-stage"></div>
-				<div class="placeholder-panel"></div>
-			</div>
-		{:then { default: Experiment }}
+		{#if Experiment}
 			<Experiment />
-		{:catch}
+		{:else}
 			<p class="failed" role="alert">This experiment failed to load. Reload the page to try again.</p>
-		{/await}
+		{/if}
 	{/key}
 
 	<dl class="details grid">
@@ -125,26 +119,7 @@
 		margin-top: var(--space-5);
 	}
 
-	/* Loading ---------------------------------------------------------------- */
-
-	/* Same geometry as the instrument, so the page never shifts when it arrives. */
-	.placeholder {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 20rem;
-		gap: var(--gutter);
-	}
-
-	.placeholder-stage {
-		aspect-ratio: 16 / 10;
-		border-radius: var(--radius-l);
-		background: var(--bg-raised);
-	}
-
-	.placeholder-panel {
-		min-height: 24rem;
-		border: var(--hairline) solid var(--line);
-		border-radius: var(--radius-l);
-	}
+	/* A chunk that did not arrive ------------------------------------------- */
 
 	.failed {
 		padding: var(--space-6);
@@ -240,14 +215,6 @@
 	}
 
 	@media (max-width: 63.99rem) {
-		.placeholder {
-			grid-template-columns: 1fr;
-		}
-
-		.placeholder-panel {
-			display: none;
-		}
-
 		.detail--wide {
 			grid-column: 1 / -1;
 		}
@@ -264,10 +231,6 @@
 
 		.detail--wide {
 			grid-column: 1 / -1;
-		}
-
-		.placeholder-stage {
-			aspect-ratio: 4 / 3.4;
 		}
 	}
 </style>

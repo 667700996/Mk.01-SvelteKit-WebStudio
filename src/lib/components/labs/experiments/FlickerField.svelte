@@ -13,6 +13,7 @@
 		type ReactionParams,
 		type ReactionScene
 	} from '$lib/engine/reaction/scene';
+	import { mountScene } from '$lib/engine/gl';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 
@@ -21,6 +22,7 @@
 	let canvas: HTMLCanvasElement;
 	let scene: ReactionScene | null = null;
 	let unsupported = $state<string | null>(null);
+	let paused = $state(false);
 	let fps = $state(0);
 	let rate = $state(0);
 	let precision = $state('--');
@@ -34,20 +36,31 @@
 		)
 	);
 
-	onMount(() => {
-		try {
-			scene = createReactionScene(canvas, params, {
-				onStats: (f, s) => {
-					fps = f;
-					rate = s;
-				}
-			});
-			precision = scene.precision;
-		} catch (error) {
-			unsupported = error instanceof Error ? error.message : String(error);
-		}
-		return () => scene?.destroy();
-	});
+	onMount(() =>
+		mountScene(
+			canvas,
+			() =>
+				createReactionScene(canvas, params, {
+					onStats: (f, s) => {
+						fps = f;
+						rate = s;
+					}
+				}),
+			{
+				start: (started) => {
+					scene = started;
+					precision = started.precision;
+					paused = false;
+				},
+				lost: () => {
+					scene = null;
+					paused = true;
+					fps = 0;
+				},
+				fail: (reason) => (unsupported = reason)
+			}
+		)
+	);
 
 	// The scene reads `params` by reference; changes only need to wake it.
 	$effect(() => {
@@ -86,6 +99,7 @@
 	hudLeft="Gray–Scott / {nearest.name}"
 	hudRight={fps ? `${fps} fps · ${(rate / 1000).toFixed(1)}k steps/s` : '-- fps'}
 	{unsupported}
+	{paused}
 	onreset={reset}
 	resetDisabled={isDefault}
 >

@@ -100,6 +100,22 @@ describe("reactive sheet", () => {
     expect(s.get("d")).toBe(12);
   });
 
+  it("settles every affected cell once, even behind a cycle", () => {
+    const s = new Sheet({
+      a: "1",
+      loop: "a + back",
+      back: "loop",
+      left: "loop + a",
+      end: "left + a",
+    });
+    const { order } = s.set("a", "2");
+    expect(order).toEqual(["a", "left", "end"]);
+    for (const name of ["left", "end"]) expect(s.cells.get(name)!.error?.kind).toBe("upstream");
+
+    s.set("back", "10");
+    expect(s.get("end")).toBe(16); // (2 + 10) + 2 + 2
+  });
+
   it("catches a cell that reads itself", () => {
     const s = new Sheet({ x: "x + 1" });
     expect(s.cells.get("x")!.error?.kind).toBe("cycle");

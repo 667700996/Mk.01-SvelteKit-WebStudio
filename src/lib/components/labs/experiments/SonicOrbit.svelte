@@ -16,6 +16,7 @@
 	} from '$lib/engine/audio/engine';
 	import { createOrbitScene, type OrbitScene } from '$lib/engine/audio/orbit';
 	import type { ScaleName } from '$lib/engine/audio/theory';
+	import { mountScene } from '$lib/engine/gl';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import Segmented from '../controls/Segmented.svelte';
@@ -32,6 +33,7 @@
 	let latency = $state<number | null>(null);
 	let sampleRate = $state<number | null>(null);
 	let unsupported = $state<string | null>(null);
+	let paused = $state(false);
 	let canvas: HTMLCanvasElement;
 	let scene: OrbitScene | null = null;
 	let engine: GenerativeEngine | null = null;
@@ -48,25 +50,38 @@
 	const noteName = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
 	onMount(() => {
-		try {
-			scene = createOrbitScene(
-				canvas,
-				() => {
-					if (!engine?.playing || !spectrum) return null;
-					engine.analyser.getByteFrequencyData(spectrum);
-					return spectrum;
-				},
-				{ count: matchMedia('(max-width: 48rem)').matches ? 8192 : 16384, onStats: (f, n) => {
+		const count = matchMedia('(max-width: 48rem)').matches ? 8192 : 16384;
+		const readSpectrum = () => {
+			if (!engine?.playing || !spectrum) return null;
+			engine.analyser.getByteFrequencyData(spectrum);
+			return spectrum;
+		};
+		const unmount = mountScene(
+			canvas,
+			() =>
+				createOrbitScene(canvas, readSpectrum, {
+					count,
+					onStats: (f, n) => {
 						fps = f;
 						particles = n;
 					}
-				}
-			);
-		} catch (error) {
-			unsupported = error instanceof Error ? error.message : String(error);
-		}
+				}),
+			{
+				start: (started) => {
+					scene = started;
+					paused = false;
+				},
+				lost: () => {
+					// The music is not on the GPU: it plays on.
+					scene = null;
+					paused = true;
+					fps = 0;
+				},
+				fail: (reason) => (unsupported = reason)
+			}
+		);
 		return () => {
-			scene?.destroy();
+			unmount();
 			void engine?.dispose();
 		};
 	});
@@ -152,6 +167,7 @@
 	hudLeft={playing ? `Bar ${bar + 1} · step ${String(step + 1).padStart(2, '0')}` : 'Silent / idle spectrum'}
 	hudRight={fps ? `${fps} fps` : '-- fps'}
 	{unsupported}
+	{paused}
 	onreset={reset}
 	resetDisabled={isDefault}
 	aspect="16 / 11"

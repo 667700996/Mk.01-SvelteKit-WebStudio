@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { createFluidScene, type FluidParams, type FluidScene } from '$lib/engine/fluid/scene';
+	import { mountScene } from '$lib/engine/gl';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import Toggle from '../controls/Toggle.svelte';
@@ -21,22 +22,34 @@
 	let canvas: HTMLCanvasElement;
 	let scene: FluidScene | null = null;
 	let unsupported = $state<string | null>(null);
+	let paused = $state(false);
 	let fps = $state(0);
 	let grid = $state('');
 
-	onMount(() => {
-		try {
-			scene = createFluidScene(canvas, params, {
-				onStats: (f, g) => {
-					fps = f;
-					grid = g;
-				}
-			});
-		} catch (error) {
-			unsupported = error instanceof Error ? error.message : String(error);
-		}
-		return () => scene?.destroy();
-	});
+	onMount(() =>
+		mountScene(
+			canvas,
+			() =>
+				createFluidScene(canvas, params, {
+					onStats: (f, g) => {
+						fps = f;
+						grid = g;
+					}
+				}),
+			{
+				start: (started) => {
+					scene = started;
+					paused = false;
+				},
+				lost: () => {
+					scene = null;
+					paused = true;
+					fps = 0;
+				},
+				fail: (reason) => (unsupported = reason)
+			}
+		)
+	);
 
 	$effect(() => {
 		void [params.iterations, params.curl, params.fade, params.radius, params.showVelocity];
@@ -56,6 +69,7 @@
 	hudLeft={params.showVelocity ? 'Field / velocity' : 'Field / dye'}
 	hudRight={fps ? `${fps} fps · ${passes} passes` : '-- fps'}
 	{unsupported}
+	{paused}
 	onreset={() => Object.assign(params, defaults)}
 	resetDisabled={isDefault}
 >

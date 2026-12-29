@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { routes } from "./routes";
 
 /** Records every script the page fetches, with its body. */
 function scripts(page: Page) {
@@ -53,6 +54,30 @@ test("a lab's engine arrives only when the lab is opened", async ({ page }) => {
     fresh.some((body) => /new AudioContext/.test(body)),
     "synth stays unloaded",
   ).toBe(false);
+});
+
+test("lab pages keep the height they were prerendered with", async ({ browser, page }) => {
+  test.slow();
+  const height = (on: Page) =>
+    on.locator("article.lab").evaluate((lab) => Math.round(lab.getBoundingClientRect().height));
+
+  const { viewport, userAgent, deviceScaleFactor, isMobile } = test.info().project.use;
+  const inert = await browser.newContext({
+    viewport,
+    userAgent,
+    deviceScaleFactor,
+    isMobile,
+    javaScriptEnabled: false,
+  });
+  const prerendered = await inert.newPage();
+  for (const route of routes.filter((path) => path.startsWith("/labs/"))) {
+    await prerendered.goto(route);
+    await page.goto(route);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+    expect(await height(page), route).toBe(await height(prerendered));
+  }
+  await inert.close();
 });
 
 test("the largest paint on the home page is fast and stable", async ({ page }) => {
