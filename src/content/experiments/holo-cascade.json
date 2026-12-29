@@ -1,8 +1,8 @@
 {
   "slug": "holo-cascade",
   "title": "Holo Cascade",
-  "summary": "An incompressible fluid — Stam's Stable Fluids with vorticity confinement — solved in fragment shaders every frame.",
-  "tech": ["WebGL2", "GLSL ES 3.0", "Half-float targets"],
+  "summary": "Type a word, and a bar of ink flows into it. Nothing is morphed: your GPU traces each miss back through the flow to find the forces.",
+  "tech": ["WebGL2", "Adjoint method", "Stable Fluids"],
   "status": "production",
   "links": {
     "demo": "https://mk1.dev/experiments/holo-cascade",

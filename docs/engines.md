@@ -1,7 +1,7 @@
 # Engines
 
 Every lab on the site runs on an engine written for it. There are no runtime
-dependencies: the WebGL2 toolkit, both GPU simulations, the synthesiser, the
+dependencies: the WebGL2 toolkit, the GPU simulations, the synthesiser, the
 render thread, the CRDT and the formula language are all in `src/lib/engine`,
 each with unit tests beside it. The colophon counts their lines, shader stages
 and specs from source at build time.
@@ -12,7 +12,7 @@ src/lib/engine
 ├── color.ts        design tokens → floats, OKLab mixing and hue rotation
 ├── random.ts       Mulberry32, FNV-1a, weighted choice
 ├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
-├── fluid/          Stable Fluids                     → /labs/holo-cascade
+├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
 ├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
 ├── audio/          synthesiser, sequencer, orbits    → /labs/sonic-orbit
 ├── glyph/          worker-rendered particle type     → /labs/glyph-suite
@@ -57,6 +57,42 @@ enough to read in a sitting.
   state was on the GPU, so it starts over.
 
 ## Fluid — Holo Cascade
+
+The lab has two modes, and a solver for each. **Write** is given a word and finds the
+forces; **Stir** is given the forces by the pointer.
+
+### Write: the inverse problem
+
+`inverse.ts` looks for the forces under which a bar of ink becomes a word: two
+coefficients for every mode of the flow at every step, 262,656 of them on 128 × 80
+cells and 36 steps. Projection keeps one combination of each two, so about half are
+independent. It follows the adjoint method of McNamara, Treuille, Popović and Stam
+("Fluid Control Using the Adjoint Method", ACM TOG 23(3), 2004), derived again by hand
+for this solver.
+
+- **Solver**: one step is **w** = TᵀVP(T**u** + S**f**), then **u**′ = A(**w**)**w** and
+  ρ′ = A(**w**)ρ. T is a sine and cosine transform that builds free-slip walls in, P
+  projects, V is viscosity, S smooths the force, and A(**w**) is a semi-Lagrangian read.
+  The projection is exact for the modes it keeps, so no pressure solve is iterated.
+- **Adjoint**: from the last step to the first, λ*ρ = Aᵀλ*ρ′,
+  λ_w = Aᵀλ_u′ − Σ_c λ_c′ ∇c, λ_u = TᵀVPT λ_w and ∂J/∂**f** = SVPT λ_w. TᵀVPT is its
+  own transpose, so the forward passes serve the reverse run. Aᵀ is a bilinear write:
+  one two-pixel point sprite per cell, drawn with additive blending.
+- **Loss**: the squared difference between ink and word at three blurs, plus a term for
+  the total. The widest blur tells far-off ink which way to go.
+- **Optimiser**: momentum with one RMS scale per solver step, held for 40 attempts and
+  then decayed. A word with little ink in it learns more slowly.
+- **Schedule** (`writing.ts`): one batch of solver steps is in flight at a time. It
+  grows until a frame is late, by the display's own rhythm, and then backs off. A GPU
+  that takes too long over one attempt steps down through four grids.
+- **Picture**: ink at screen resolution is carried along the coarse flow. Only the first
+  frame is drawn; the word is never blended in.
+- **Proof**: `reference.ts` is the same solver and adjoint in float64. Its gradient is
+  checked against central differences in `inverse.test.ts`, and the GPU's against it by
+  `node docs/tools/inverse-proof.mjs gradient`. The lab's Check gradient button compares
+  one directional slope by Ridders' extrapolation; it catches most mistakes, not all.
+
+### Stir: Stable Fluids
 
 Jos Stam's _Stable Fluids_ (SIGGRAPH 1999) in its GPU Gems form, with vorticity
 confinement (Fedkiw, Stam & Jensen 2001). Each frame:

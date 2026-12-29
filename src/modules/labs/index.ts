@@ -35,11 +35,11 @@ export const labExperiments: LabExperiment[] = [
     slug: "holo-cascade",
     title: "Holo Cascade",
     summary:
-      "An incompressible fluid — Stam's Stable Fluids with vorticity confinement — solved in fragment shaders every frame.",
+      "Type a word, and a bar of ink flows into it. Nothing is morphed: your GPU traces each miss back through the flow to find the forces.",
     status: "production",
-    tech: ["WebGL2", "GLSL ES 3.0", "Half-float targets"],
+    tech: ["WebGL2", "Adjoint method", "Stable Fluids"],
     highlight:
-      "Up to seventy GPU passes a frame: advection, curl, divergence, a warm-started Jacobi pressure solve and projection, at two resolutions.",
+      "A hand-derived adjoint gives the slope for up to 270,000 forces at once, for about the price of two runs of the fluid. Drag through the word and it plans again, from your mess.",
     links: getExperiment("holo-cascade")?.links ?? {},
   },
   {

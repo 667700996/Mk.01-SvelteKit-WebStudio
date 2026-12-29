@@ -5,7 +5,11 @@ import pkg from "../../../package.json";
 import { buildSeo } from "$lib/utils/seo";
 
 const ENGINES: Record<string, { name: string; lab: string; technique: string }> = {
-  fluid: { name: "Fluid", lab: "holo-cascade", technique: "Stable Fluids + vorticity confinement" },
+  fluid: {
+    name: "Fluid",
+    lab: "holo-cascade",
+    technique: "Stable Fluids and their discrete adjoint",
+  },
   reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
   audio: { name: "Audio", lab: "sonic-orbit", technique: "Look-ahead scheduler, FM synthesis" },
   glyph: { name: "Glyph", lab: "glyph-suite", technique: "Worker render thread, Hilbert pairing" },

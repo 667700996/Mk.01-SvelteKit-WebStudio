@@ -230,6 +230,7 @@ export function formats(gl: WebGL2RenderingContext) {
     r16f: { internalFormat: gl.R16F, format: gl.RED, type: half },
     rg16f: { internalFormat: gl.RG16F, format: gl.RG, type: half },
     rgba16f: { internalFormat: gl.RGBA16F, format: gl.RGBA, type: half },
+    rgba32f: { internalFormat: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT },
     rg32f: { internalFormat: gl.RG32F, format: gl.RG, type: gl.FLOAT },
     rgba8: { internalFormat: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE },
   } satisfies Record<string, TargetFormat>;
@@ -343,10 +344,16 @@ void main() {
 
 type UniformValue = number | boolean | readonly number[] | { texture: WebGLTexture };
 
+/** A rectangle of a target, in pixels: one tile of an atlas. */
+export type Region = readonly [x: number, y: number, width: number, height: number];
+
 export interface Pass {
   program: Program;
-  /** Draws into `target` (or the canvas when null), binding Target uniforms to texture units. */
-  run(target: Target | null, uniforms?: Record<string, UniformValue>): void;
+  /**
+   * Draws into `target` (or the canvas when null), or only into one region of
+   * it, binding Target uniforms to texture units.
+   */
+  run(target: Target | null, uniforms?: Record<string, UniformValue>, region?: Region): void;
 }
 
 export function createPass(ctx: GLContext, fragment: string): Pass {
@@ -358,7 +365,7 @@ export function createPass(ctx: GLContext, fragment: string): Pass {
 
   return {
     program,
-    run(target, uniforms = {}) {
+    run(target, uniforms = {}, region) {
       program.use();
       let unit = 0;
       for (const name in uniforms) {
@@ -368,10 +375,10 @@ export function createPass(ctx: GLContext, fragment: string): Pass {
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target?.framebuffer ?? null);
       gl.viewport(
-        0,
-        0,
-        target?.width ?? gl.drawingBufferWidth,
-        target?.height ?? gl.drawingBufferHeight,
+        region?.[0] ?? 0,
+        region?.[1] ?? 0,
+        region?.[2] ?? target?.width ?? gl.drawingBufferWidth,
+        region?.[3] ?? target?.height ?? gl.drawingBufferHeight,
       );
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
