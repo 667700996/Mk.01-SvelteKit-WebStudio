@@ -24,9 +24,10 @@
 <div class="control">
 	<div class="row">
 		<label for={id}>{label}</label>
-		<output for={id} class="label tabular">{format(value)}</output>
+		<!-- Not live: the slider says its own value, and some move by themselves. -->
+		<output for={id} aria-live="off" class="label tabular">{format(value)}</output>
 	</div>
-	<input {id} type="range" {min} {max} {step} bind:value style:--fill={fill} />
+	<input {id} type="range" {min} {max} {step} bind:value aria-valuetext={format(value)} style:--fill={fill} />
 </div>
 
 <style>

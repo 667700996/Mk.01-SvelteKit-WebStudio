@@ -1,0 +1,10 @@
+{
+  "slug": "caustic-lens",
+  "title": "Caustic Lens",
+  "summary": "Type a word, and the page shapes a pane of clear glass whose focused light is that word. Nothing is printed on it: only its relief carries the word.",
+  "tech": ["Optimal transport", "Snell’s law", "WebGL2"],
+  "status": "production",
+  "links": {
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/optics"
+  }
+}

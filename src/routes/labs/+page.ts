@@ -9,7 +9,7 @@ export const load: PageLoad = () => {
     seo: buildSeo({
       title: "Labs — Living web experiments",
       description:
-        "Six live experiments in WebGL2, Web Audio, CRDTs and formulas, each on an engine written for it.",
+        "Live experiments in WebGL2, Web Audio, optics, CRDTs and formulas, each on an engine written for it.",
       path: "/labs",
     }),
   };

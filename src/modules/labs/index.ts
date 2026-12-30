@@ -21,6 +21,17 @@ export const statusLabel: Record<LabExperiment["status"], string> = {
 
 export const labExperiments: LabExperiment[] = [
   {
+    slug: "caustic-lens",
+    title: "Caustic Lens",
+    summary:
+      "Type a word, and the page shapes a pane of clear glass whose focused light is that word. Nothing is printed on it: only its relief carries the word.",
+    status: "production",
+    tech: ["Optimal transport", "Snell’s law", "WebGL2"],
+    highlight:
+      "Of all the ways to carry even light into a word, one moves it least, and that one never folds: so a single smooth surface can do it. The page finds that surface, checks it with two million rays, and saves it as a solid you can mill and polish.",
+    links: getExperiment("caustic-lens")?.links ?? {},
+  },
+  {
     slug: "sonic-orbit",
     title: "Sonic Orbit",
     summary:
@@ -68,11 +79,11 @@ export const labExperiments: LabExperiment[] = [
     slug: "quantum-docs",
     title: "Quantum Docs",
     summary:
-      "A living document whose numbers are formulas, recomputed incrementally through a reactive dependency graph.",
+      "A living document whose numbers are formulas. Drag an input and the answers follow; drag an answer and the inputs move, by as little as will do.",
     status: "prototype",
-    tech: ["Pratt parser", "Topological recompute", "Tarjan SCC"],
+    tech: ["Pratt parser", "Topological recompute", "Reverse-mode slopes", "Interval proofs"],
     highlight:
-      "Drag any input and exactly the cells downstream of it recompute, each once, in topological order; circular references are caught and named instead of overflowing the stack.",
+      "Ask for the answer you want. One sweep back through the formulas finds the slopes, the least change that does it moves the inputs, and interval arithmetic proves how far any answer can go.",
     links: getExperiment("quantum-docs")?.links ?? {},
   },
   {

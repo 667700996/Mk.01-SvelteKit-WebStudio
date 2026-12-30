@@ -18,7 +18,7 @@
 <PageHeader
 	label="Mk.01 Labs — {pad(data.experiments.length)} experiments"
 	title="Living web experiments."
-	lead="Six experiments that run live in your browser, each on an engine written for it. The source of every one is public."
+	lead="Seven experiments that run live in your browser, each on an engine written for it. The source of every one is public."
 >
 	{#snippet actions()}
 		<a class="button" href="mailto:{siteConfig.contactEmail}?subject=Mk.01%20labs">

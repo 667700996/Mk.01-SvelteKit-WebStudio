@@ -30,7 +30,7 @@ import {
   type InverseSolver,
 } from "./inverse";
 import { barRadius, inverseDefaults, type InverseParams } from "./spectral";
-import { rasteriseWord, type WordShape } from "./word";
+import { rasteriseWord, type WordShape } from "../word";
 
 const HEADER = /* glsl */ `#version 300 es
 precision highp float;

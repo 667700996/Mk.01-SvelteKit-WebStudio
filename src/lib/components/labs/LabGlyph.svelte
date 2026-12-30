@@ -126,7 +126,23 @@
 		return marks;
 	}
 
+	/** Even rays, bent by a pane, gather at one point of a table and spread out behind it. */
+	function lens(): Mark[] {
+		const marks: Mark[] = [];
+		for (let i = 0; i < 17; i++) {
+			const x = 72 + i * 16;
+			const lands = round(200 + Math.sin((i - 8) / 5.1) * 26);
+			marks.push({ d: `M${x} 30V84`, faint: i % 2 === 1 });
+			marks.push({ d: `M${x} 100L${lands} 206`, faint: i % 2 === 1 });
+		}
+		marks.push({ d: 'M60 84H340V96C300 104 270 92 240 100S180 104 150 97S90 92 60 100z' });
+		marks.push({ d: 'M40 212H360', faint: true });
+		marks.push({ d: 'M174 212H226', accent: true });
+		return marks;
+	}
+
 	const drawings: Record<string, (rand: () => number) => Mark[]> = {
+		'caustic-lens': lens,
 		'sonic-orbit': orbit,
 		'holo-cascade': cascade,
 		'glyph-suite': glyphs,

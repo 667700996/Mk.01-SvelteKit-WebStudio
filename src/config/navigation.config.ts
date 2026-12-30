@@ -15,7 +15,7 @@ export interface NavGroup {
 /** The destinations that matter. Everything else lives in the footer. */
 export const primaryNav: NavLink[] = [
   { label: "Work", href: "/work", description: "The three Mk projects" },
-  { label: "Labs", href: "/labs", description: "Six live experiments" },
+  { label: "Labs", href: "/labs", description: "Live experiments" },
   { label: "About", href: "/about", description: "Profile and principles" },
   { label: "Contact", href: "/contact", description: "Write to Hwan" },
 ];

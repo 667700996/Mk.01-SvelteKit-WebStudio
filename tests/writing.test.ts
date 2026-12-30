@@ -30,9 +30,9 @@ const reading = async (page: Page, name: string) =>
     ).replaceAll(",", ""),
   );
 
-/** The stage without its readout, whose frame rate changes by the moment. */
+/** The ink alone: the readout changes by the moment, and the time bar's focus ring settles late. */
 const picture = async (page: Page) =>
-  (await page.locator("canvas").screenshot({ style: ".hud { visibility: hidden }" })).toString(
+  (await page.locator("canvas").screenshot({ style: ".hud, .transport { opacity: 0 }" })).toString(
     "base64",
   );
 

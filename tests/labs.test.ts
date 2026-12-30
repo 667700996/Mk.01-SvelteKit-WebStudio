@@ -30,7 +30,13 @@ test.describe("GPU scenes", () => {
   // One at a time: CI rasterises WebGL in software, and four solvers at once starve each other.
   test.describe.configure({ mode: "serial" });
 
-  for (const slug of ["holo-cascade", "flicker-field", "sonic-orbit", "glyph-suite"]) {
+  for (const slug of [
+    "caustic-lens",
+    "holo-cascade",
+    "flicker-field",
+    "sonic-orbit",
+    "glyph-suite",
+  ]) {
     test(`${slug} renders live frames that answer input`, async ({ page }) => {
       // CI renders WebGL in software (SwiftShader): GPU scenes get the slow-test budget.
       test.slow();
@@ -53,7 +59,7 @@ test.describe("GPU scenes", () => {
 test.describe("a lost GPU context", () => {
   test.describe.configure({ mode: "serial" });
 
-  for (const slug of ["holo-cascade", "flicker-field", "sonic-orbit"]) {
+  for (const slug of ["caustic-lens", "holo-cascade", "flicker-field", "sonic-orbit"]) {
     test(`${slug} says it is paused, then draws again`, async ({ page }) => {
       test.slow();
       const problems = watch(page);

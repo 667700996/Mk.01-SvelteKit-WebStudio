@@ -7,6 +7,7 @@ import type { Component } from "svelte";
 type Loader = () => Promise<{ default: Component }>;
 
 export const experiments: Record<string, Loader> = {
+  "caustic-lens": () => import("./experiments/CausticLens.svelte"),
   "sonic-orbit": () => import("./experiments/SonicOrbit.svelte"),
   "holo-cascade": () => import("./experiments/HoloCascade.svelte"),
   "glyph-suite": () => import("./experiments/GlyphSuite.svelte"),

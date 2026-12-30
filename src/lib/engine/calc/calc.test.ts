@@ -86,6 +86,19 @@ describe("reactive sheet", () => {
     expect(s.set("c", "b + 2").order).toEqual(["c", "d", "label"]);
   });
 
+  it("takes several edits as one", () => {
+    const s = sheet();
+    expect(s.assign({ a: "3", unrelated: "7" }).order).toEqual([
+      "a",
+      "unrelated",
+      "b",
+      "c",
+      "d",
+      "label",
+    ]);
+    expect(s.get("d")).toBe(34);
+  });
+
   it("names a cycle instead of overflowing, and recovers when it is broken", () => {
     const s = sheet();
     s.set("a", "d");
@@ -139,7 +152,20 @@ describe("reactive sheet", () => {
 
   it("rejects non-finite results and wrong types", () => {
     expect(new Sheet({ x: "1 / 0" }).cells.get("x")!.error?.kind).toBe("type");
+    expect(new Sheet({ x: "2 > 0 / 0 ? 1 : 2" }).cells.get("x")!.error?.span?.start).toBe(4);
     expect(new Sheet({ x: '"a" * 2' }).cells.get("x")!.error?.kind).toBe("type");
+  });
+
+  it("counts a test as 1 or 0 wherever a number is wanted", () => {
+    const s = new Sheet({ a: "(2 > 1) + 1", b: "(2 > 1) == 1", c: '(2 > 1) == "true"' });
+    expect([s.get("a"), s.get("b"), s.get("c")]).toEqual([2, true, false]);
+  });
+
+  it("reads each side of a sum once, however long it is", () => {
+    const reads = Array.from({ length: 200 }, () => "a").join(" + ");
+    const started = performance.now();
+    expect(new Sheet({ a: "1", total: reads }).get("total")).toBe(200);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   it("supports the built-in functions", () => {

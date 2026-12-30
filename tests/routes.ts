@@ -6,6 +6,7 @@ export const routes = [
   "/work/mk-02",
   "/work/mk-03",
   "/labs",
+  "/labs/caustic-lens",
   "/labs/sonic-orbit",
   "/labs/holo-cascade",
   "/labs/glyph-suite",

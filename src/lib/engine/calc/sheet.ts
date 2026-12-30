@@ -52,13 +52,22 @@ class EvalError extends Error {
   }
 }
 
+/** Stops at the first step with no finite value, where the span still points at the culprit. */
 function evaluate(node: Node, read: (name: string, span: Span) => Value): Value {
-  const num = (n: Node): number => {
-    const value = evaluate(n, read);
-    if (typeof value === "number") return value;
-    if (typeof value === "boolean") return value ? 1 : 0;
-    throw new EvalError({ kind: "type", message: `Expected a number, got “${value}”`, span: n });
-  };
+  const value = compute(node, read);
+  if (typeof value === "number" && !Number.isFinite(value))
+    throw new EvalError({ kind: "type", message: "The result is not a finite number", span: node });
+  return value;
+}
+
+function asNumber(value: Value, span: Span): number {
+  if (typeof value === "string")
+    throw new EvalError({ kind: "type", message: `Expected a number, got “${value}”`, span });
+  return Number(value);
+}
+
+function compute(node: Node, read: (name: string, span: Span) => Value): Value {
+  const num = (n: Node) => asNumber(evaluate(n, read), n);
   const truthy = (n: Node) => {
     const value = evaluate(n, read);
     return typeof value === "string" ? value.length > 0 : !!value;
@@ -89,15 +98,16 @@ function evaluate(node: Node, read: (name: string, span: Span) => Value): Value 
       if (op === "and") return truthy(left) && truthy(right);
       if (op === "or") return truthy(left) || truthy(right);
       if (op === "==" || op === "!=") {
-        const equal = evaluate(left, read) === evaluate(right, read);
+        // As in arithmetic, a test counts as 1 or 0. Text equals only text.
+        const plain = (value: Value) => (typeof value === "string" ? value : Number(value));
+        const equal = plain(evaluate(left, read)) === plain(evaluate(right, read));
         return op === "==" ? equal : !equal;
       }
-      if (op === "+") {
-        const [a, b] = [evaluate(left, read), evaluate(right, read)];
-        if (typeof a === "string" || typeof b === "string") return `${a}${b}`;
-      }
-      const a = num(left);
-      const b = num(right);
+      const [one, other] = [evaluate(left, read), evaluate(right, read)];
+      if (op === "+" && (typeof one === "string" || typeof other === "string"))
+        return `${one}${other}`;
+      const a = asNumber(one, left);
+      const b = asNumber(other, right);
       switch (op) {
         case "+":
           return a + b;
@@ -151,6 +161,12 @@ export class Sheet {
   set(name: string, source: string): RecomputeReport {
     this.#define(name, source);
     return this.#recompute([name]);
+  }
+
+  /** Redefines several cells at once, and recomputes what is downstream of any of them once. */
+  assign(sources: Record<string, string>): RecomputeReport {
+    for (const [name, source] of Object.entries(sources)) this.#define(name, source);
+    return this.#recompute(Object.keys(sources));
   }
 
   delete(name: string) {
@@ -207,7 +223,7 @@ export class Sheet {
   /** Every cell reachable downstream from `roots`, roots included. */
   #affected(roots: string[]) {
     const seen = new Set<string>();
-    const stack = [...roots];
+    const stack = [...roots].reverse();
     while (stack.length) {
       const name = stack.pop()!;
       if (seen.has(name)) continue;
@@ -313,9 +329,6 @@ export class Sheet {
         }
         return dep.value;
       });
-      if (typeof cell.value === "number" && !Number.isFinite(cell.value)) {
-        throw new EvalError({ kind: "type", message: "The result is not a finite number" });
-      }
       cell.error = null;
     } catch (caught) {
       if (!(caught instanceof EvalError)) throw caught;

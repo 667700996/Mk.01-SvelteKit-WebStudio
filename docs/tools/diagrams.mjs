@@ -4,8 +4,7 @@
 // is rendered again into that image, so the fallback can't drift from the
 // diagram. Light uses Mermaid's default theme and dark its dark theme (the pair
 // GitHub uses), both on a transparent background. The bundle sankey
-// (js-flow-*.svg) is not rebuilt here: it was rendered from js-flow.mmd and
-// then recoloured to the README palette.
+// (js-flow-*.svg) is not rebuilt here: docs/media/tools/flow.py draws it.
 //
 // Usage: node docs/tools/diagrams.mjs
 // Mermaid CLI 12.2.0 is fetched with npx unless MMDC names a local binary;

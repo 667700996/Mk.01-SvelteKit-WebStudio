@@ -5,6 +5,11 @@ import pkg from "../../../package.json";
 import { buildSeo } from "$lib/utils/seo";
 
 const ENGINES: Record<string, { name: string; lab: string; technique: string }> = {
+  optics: {
+    name: "Optics",
+    lab: "caustic-lens",
+    technique: "Optimal transport, exact refraction",
+  },
   fluid: {
     name: "Fluid",
     lab: "holo-cascade",

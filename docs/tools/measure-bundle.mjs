@@ -18,6 +18,7 @@ const raw = (s) => readFileSync(client + s).length;
 const gz = (s) => gzipSync(readFileSync(client + s), { level: 9 }).length;
 const sum = (fs, f = gz) => fs.reduce((a, x) => a + f(x), 0);
 const LABS = [
+  "caustic-lens",
   "holo-cascade",
   "flicker-field",
   "sonic-orbit",

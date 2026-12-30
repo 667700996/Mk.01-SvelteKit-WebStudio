@@ -1,9 +1,8 @@
 /**
- * A word as the solver sees it: how much of each cell its letters cover.
- * Drawn eight times finer than the grid and averaged down, so a cell on the
+ * A word as the engines see it: how much of each cell its letters cover.
+ * Drawn several times finer than the grid and averaged down, so a cell on the
  * edge of a stroke knows how far in it lies.
  */
-const FINER = 8;
 /** Space added between letters, in ems: ink has to get in and out of there. */
 const TRACKING = 0.04;
 
@@ -21,11 +20,12 @@ export function rasteriseWord(
   width: number,
   height: number,
   font: (px: number) => string,
+  finer = 8,
 ): WordShape {
   const coverage = new Float32Array(width * height);
   const canvas = document.createElement("canvas");
-  canvas.width = width * FINER;
-  canvas.height = height * FINER;
+  canvas.width = width * finer;
+  canvas.height = height * finer;
   const g = canvas.getContext("2d", { willReadFrequently: true })!;
 
   const set = (px: number) => {
@@ -45,9 +45,9 @@ export function rasteriseWord(
   let mass = 0;
   for (let y = 0; y < canvas.height; y++)
     for (let x = 0; x < canvas.width; x++) {
-      const alpha = data[(y * canvas.width + x) * 4 + 3] / 255 / FINER ** 2;
-      coverage[(height - 1 - Math.floor(y / FINER)) * width + Math.floor(x / FINER)] += alpha;
+      const alpha = data[(y * canvas.width + x) * 4 + 3] / 255 / finer ** 2;
+      coverage[(height - 1 - Math.floor(y / finer)) * width + Math.floor(x / finer)] += alpha;
       mass += alpha;
     }
-  return { coverage, mass, half: Math.max(4, box.width / 2 / FINER) };
+  return { coverage, mass, half: Math.max(4, box.width / 2 / finer) };
 }

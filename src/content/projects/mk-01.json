@@ -19,7 +19,7 @@
       "label": "interactive labs, each on an engine written for it"
     },
     {
-      "value": "40",
+      "value": "46",
       "label": "GLSL shaders, written by hand"
     },
     {
@@ -30,8 +30,8 @@
   "chapters": [
     {
       "id": "labs",
-      "title": "Six labs",
-      "description": "A fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, and a document whose numbers are formulas."
+      "title": "Seven labs",
+      "description": "A pane of glass that writes with light, a fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, and a document whose numbers are formulas."
     },
     {
       "id": "core",
