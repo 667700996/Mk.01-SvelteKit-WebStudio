@@ -9,13 +9,15 @@ export interface NavGroup {
   links: NavLink[];
 }
 
-/** The five destinations that matter. Everything else lives in the footer. */
+// The journal at /blog has no entries, so nothing here links to it. Once it has
+// one, add it back: { label: "Journal", href: "/blog" }.
+
+/** The destinations that matter. Everything else lives in the footer. */
 export const primaryNav: NavLink[] = [
-  { label: "Work", href: "/work", description: "Selected case studies" },
-  { label: "Labs", href: "/labs", description: "Experiments and R&D" },
-  { label: "Journal", href: "/blog", description: "Essays and process notes" },
+  { label: "Work", href: "/work", description: "The three Mk projects" },
+  { label: "Labs", href: "/labs", description: "Six live experiments" },
   { label: "About", href: "/about", description: "Profile and principles" },
-  { label: "Contact", href: "/contact", description: "Start a conversation" },
+  { label: "Contact", href: "/contact", description: "Write to Hwan" },
 ];
 
 export const footerNav: NavGroup[] = [
@@ -24,30 +26,22 @@ export const footerNav: NavGroup[] = [
     links: [
       { label: "Home", href: "/" },
       { label: "Work", href: "/work" },
-      { label: "Portfolio", href: "/portfolio" },
       { label: "Labs", href: "/labs" },
-      { label: "Journal", href: "/blog" },
     ],
   },
   {
-    title: "Practice",
+    title: "Site",
     links: [
       { label: "About", href: "/about" },
-      { label: "Services", href: "/services" },
-      { label: "Capabilities", href: "/capabilities" },
-      { label: "Team", href: "/team" },
-      { label: "Stack", href: "/stack" },
-      { label: "Open source", href: "/open-source" },
+      { label: "Colophon", href: "/colophon" },
+      { label: "Privacy", href: "/privacy" },
     ],
   },
   {
-    title: "Studio",
+    title: "Elsewhere",
     links: [
       { label: "Contact", href: "/contact" },
-      { label: "Colophon", href: "/colophon" },
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
-      { label: "RSS", href: "/rss.xml" },
+      { label: "GitHub", href: "https://github.com/667700996" },
     ],
   },
 ];
@@ -56,11 +50,6 @@ export const footerNav: NavGroup[] = [
 export const paletteNav: NavLink[] = [
   { label: "Home", href: "/", description: "Digital matter, engineered." },
   ...primaryNav,
-  { label: "Portfolio", href: "/portfolio", description: "All case studies" },
-  { label: "Services", href: "/services", description: "Engagement models" },
-  { label: "Capabilities", href: "/capabilities", description: "What the practice covers" },
-  { label: "Team", href: "/team", description: "The people behind Mk.01" },
-  { label: "Stack", href: "/stack", description: "Tools and platforms" },
-  { label: "Open source", href: "/open-source", description: "Libraries and starters" },
   { label: "Colophon", href: "/colophon", description: "How this site is built, measured live" },
+  { label: "Privacy", href: "/privacy", description: "What this site keeps, and where" },
 ];

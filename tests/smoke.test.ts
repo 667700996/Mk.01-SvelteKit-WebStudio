@@ -32,13 +32,11 @@ test("unknown routes render the 404 page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("not found");
 });
 
-test("feeds and sitemap are well-formed", async ({ request }) => {
-  for (const path of ["/rss.xml", "/sitemap.xml"]) {
-    const response = await request.get(path);
-    expect(response.ok()).toBe(true);
-    expect(await response.text()).toMatch(/^<\?xml/);
-  }
+test("the search index holds every linked page, and only pages that answer", async ({
+  request,
+}) => {
   const index = await request.get("/search.json");
-  const entries = await index.json();
-  expect(entries.length).toBeGreaterThan(15);
+  const entries: { href: string }[] = await index.json();
+  const hrefs = entries.map((entry) => entry.href);
+  expect(hrefs.sort()).toEqual(routes.filter((route) => route !== "/blog").sort());
 });

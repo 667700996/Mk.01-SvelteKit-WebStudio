@@ -6,7 +6,7 @@
 	import { copyText } from '$lib/utils/clipboard';
 	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import { BRIEF_MIN, projectTypes, type ContactField } from './form';
+	import { MESSAGE_MIN, topics, type ContactField } from './form';
 
 	let { form } = $props();
 
@@ -16,11 +16,11 @@
 	let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
 	let hydrated = $state(false);
 	let readyHeading = $state<HTMLElement>();
-	let briefLength = $state(0);
+	let messageLength = $state(0);
 
 	onMount(() => {
 		hydrated = true;
-		briefLength = form?.values?.brief.length ?? 0;
+		messageLength = form?.values?.message.length ?? 0;
 	});
 
 	const ready = $derived(Boolean(form?.ready) && !editing);
@@ -68,9 +68,9 @@
 </script>
 
 <PageHeader
-	label="Start a project"
-	title="Craft your next experience."
-	lead="Share a few details and we’ll orchestrate a kickoff session to shape scope, timeline, and success metrics."
+	label="Contact"
+	title="Write to Hwan."
+	lead="Fill in the form, and it becomes an email that is ready to send from your own mail app."
 />
 
 <section class="wrap">
@@ -83,15 +83,15 @@
 						Your message is ready — open it in your mail app.
 					</h2>
 					<p class="secondary">
-						Nothing has been sent yet. We’ve composed an email to {siteConfig.contactEmail} with your
-						details. Review it, then press send from your own mail client.
+						Nothing has been sent yet. This is an email to {siteConfig.contactEmail} with your details.
+						Review it, then press send from your own mail client.
 					</p>
 
 					<dl class="summary">
 						<div><dt class="label">Name</dt><dd>{form.values.name}</dd></div>
 						<div><dt class="label">Email</dt><dd>{form.values.email}</dd></div>
-						<div><dt class="label">Project type</dt><dd>{form.values.projectType}</dd></div>
-						<div class="brief"><dt class="label">Brief</dt><dd>{form.values.brief}</dd></div>
+						<div><dt class="label">Topic</dt><dd>{form.values.topic}</dd></div>
+						<div class="message"><dt class="label">Message</dt><dd>{form.values.message}</dd></div>
 					</dl>
 
 					<div class="actions">
@@ -138,7 +138,7 @@
 								autocapitalize="off"
 								spellcheck="false"
 								required
-								placeholder="you@company.com"
+								placeholder="you@example.com"
 								value={values?.email ?? ''}
 								aria-invalid={errors.email ? 'true' : undefined}
 								aria-describedby={describe('email')}
@@ -148,53 +148,53 @@
 					</div>
 
 					<div class="field">
-						<label for="field-type">Project type</label>
+						<label for="field-type">Topic</label>
 						<div class="select">
 							<select
 								id="field-type"
-								name="projectType"
+								name="topic"
 								required
-								aria-invalid={errors.projectType ? 'true' : undefined}
-								aria-describedby={describe('projectType')}
+								aria-invalid={errors.topic ? 'true' : undefined}
+								aria-describedby={describe('topic')}
 							>
-								{#each projectTypes as type (type)}
-									<option value={type} selected={values?.projectType === type}>{type}</option>
+								{#each topics as topic (topic)}
+									<option value={topic} selected={values?.topic === topic}>{topic}</option>
 								{/each}
 							</select>
 						</div>
-						{#if errors.projectType}
-							<p class="error" id="projectType-error">{errors.projectType}</p>
+						{#if errors.topic}
+							<p class="error" id="topic-error">{errors.topic}</p>
 						{/if}
 					</div>
 
 					<div class="field">
 						<div class="field-head">
-							<label for="field-brief">Brief</label>
+							<label for="field-message">Message</label>
 							{#if hydrated}
 								<span
 									class="label count tabular"
-									class:met={briefLength >= BRIEF_MIN}
-									aria-hidden="true">{briefLength} / {BRIEF_MIN}+</span
+									class:met={messageLength >= MESSAGE_MIN}
+									aria-hidden="true">{messageLength} / {MESSAGE_MIN}+</span
 								>
 							{/if}
 						</div>
 						<textarea
-							id="field-brief"
-							name="brief"
+							id="field-message"
+							name="message"
 							required
-							minlength={BRIEF_MIN}
+							minlength={MESSAGE_MIN}
 							maxlength="4000"
 							rows="7"
-							placeholder="Tell us about the opportunity…"
-							aria-invalid={errors.brief ? 'true' : undefined}
-							aria-describedby={describe('brief', 'brief-hint')}
-							oninput={(event) => (briefLength = event.currentTarget.value.trim().length)}
-							>{values?.brief ?? ''}</textarea
+							placeholder="What would you like to say?"
+							aria-invalid={errors.message ? 'true' : undefined}
+							aria-describedby={describe('message', 'message-hint')}
+							oninput={(event) => (messageLength = event.currentTarget.value.trim().length)}
+							>{values?.message ?? ''}</textarea
 						>
-						<p class="hint" id="brief-hint">
-							Goals, timeline, and anything already decided. At least {BRIEF_MIN} characters.
+						<p class="hint" id="message-hint">
+							At least {MESSAGE_MIN} characters.
 						</p>
-						{#if errors.brief}<p class="error" id="brief-error">{errors.brief}</p>{/if}
+						{#if errors.message}<p class="error" id="message-error">{errors.message}</p>{/if}
 					</div>
 
 					<div class="submit">
@@ -214,9 +214,11 @@
 			<h2 class="label" id="direct-title">Direct channel</h2>
 			<a class="h4 email" href="mailto:{siteConfig.contactEmail}">{siteConfig.contactEmail}</a>
 			<dl class="facts">
-				<div><dt class="label">Studio time</dt><dd>Seoul <LocalTime /></dd></div>
-				<div><dt class="label">Reply</dt><dd>Usually within 24 hours</dd></div>
-				<div><dt class="label">Availability</dt><dd>Selected commissions, 2026</dd></div>
+				<div><dt class="label">Local time</dt><dd>Seoul <LocalTime /></dd></div>
+				<div>
+					<dt class="label">Code</dt>
+					<dd><a class="link" href={siteConfig.author.url}>GitHub</a></dd>
+				</div>
 			</dl>
 		</aside>
 	</div>
@@ -435,7 +437,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	.summary .brief dd {
+	.summary .message dd {
 		white-space: pre-line;
 		color: var(--fg-2);
 	}

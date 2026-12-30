@@ -1,11 +1,15 @@
-import { absoluteUrl, siteConfig } from "$lib/config/site";
-import { getAllPosts } from "$lib/server/content";
+import { error } from "@sveltejs/kit";
 
-export const prerender = true;
+import { absoluteUrl, siteConfig } from "$lib/config/site";
+import { getAllPosts, hasFeed } from "$lib/server/content";
+
+export const prerender = hasFeed;
 
 const escape = (value: string) => value.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
 export function GET() {
+  if (!hasFeed) error(404, "There is no feed yet");
+
   const items = getAllPosts()
     .map(
       (post) => `

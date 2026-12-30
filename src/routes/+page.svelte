@@ -3,51 +3,12 @@
 	import EngineeringRecord from '$lib/components/home/EngineeringRecord.svelte';
 	import SignalField from '$lib/components/home/SignalField.svelte';
 	import LocalTime from '$lib/components/ui/LocalTime.svelte';
-	import Plate, { type PlateKind } from '$lib/components/ui/Plate.svelte';
+	import Plate, { plateForProject } from '$lib/components/ui/Plate.svelte';
 	import SectionHead from '$lib/components/ui/SectionHead.svelte';
+	import { pad } from '$lib/utils/format';
 	import { labExperiments } from '$modules/labs';
 
-	const projects: {
-		index: string;
-		title: string;
-		slug: string;
-		discipline: string;
-		statement: string;
-		metric: string;
-		metricLabel: string;
-		type: PlateKind;
-	}[] = [
-		{
-			index: '01',
-			title: 'Kinesis',
-			slug: 'neon-metropolis',
-			discipline: 'Spatial identity / WebGL / Generative motion',
-			statement: 'A living identity that behaves less like a logo and more like a force of nature.',
-			metric: '60 FPS',
-			metricLabel: 'on-device motion',
-			type: 'orbital'
-		},
-		{
-			index: '02',
-			title: 'Aether',
-			slug: 'atlas-labs',
-			discipline: 'Product narrative / Data / Interaction',
-			statement: 'Invisible infrastructure translated into a precise, cinematic product experience.',
-			metric: '1.1 s',
-			metricLabel: 'largest paint',
-			type: 'signal'
-		},
-		{
-			index: '03',
-			title: 'Mono/R',
-			slug: 'flowstate',
-			discipline: 'Product design / Adaptive motion / Prototyping',
-			statement: 'An adaptive focus system where motion responds to human rhythm.',
-			metric: '72',
-			metricLabel: 'motion tokens',
-			type: 'monolith'
-		}
-	];
+	let { data } = $props();
 
 	const disciplines = [
 		{
@@ -106,12 +67,12 @@
 	<div class="wrap hero-inner">
 		<div class="grid hero-meta label">
 			<p>Creative technologist × Product engineer</p>
-			<p>Seoul / Global — 37.5665° N, 126.9780° E</p>
+			<p>Seoul — 37.5665° N, 126.9780° E</p>
 			<p>Portfolio / Selected systems</p>
 		</div>
 
 		<div class="hero-title">
-			<p class="kicker">We make technology feel inevitable.</p>
+			<p class="kicker">Making technology feel inevitable.</p>
 			<h1 id="hero-title" class="display">
 				<span class="line">Digital matter,</span>
 				<span class="line">engineered<em>.</em></span>
@@ -120,8 +81,8 @@
 
 		<div class="grid hero-foot">
 			<p class="lead">
-				MK.01 is the practice of a design engineer building digital products, identities, and
-				interactive systems where concept and code become one material.
+				MK.01 is the portfolio of Hwan, a design engineer building interactive systems where concept
+				and code become one material.
 			</p>
 			<a class="cta" href="#work">
 				Explore selected work <span class="arrow arrow--down" aria-hidden="true">↓</span>
@@ -163,35 +124,35 @@
 		index="01—03"
 		label="Selected work"
 		title="Built to be felt, not scrolled past."
-		intro="Three systems where concept, craft, and computation became inseparable."
+		intro="Three projects by Hwan, each in a different stack."
 		id="work-title"
 	/>
 
 	<ol class="projects" role="list">
-		{#each projects as project (project.slug)}
+		{#each data.projects as project, index (project.slug)}
 			<li>
 				<a class="project grid plate-host" href="/work/{project.slug}" data-reveal>
 					<div class="project-plate">
 						<Plate
-							kind={project.type}
-							index="MK / Case {project.index}"
-							caption="Live system"
+							kind={plateForProject[project.slug] ?? 'orbital'}
+							index={project.title}
+							caption={project.name}
 							name="plate-{project.slug}"
 						/>
 					</div>
 					<div class="project-info">
 						<p class="label project-meta">
-							<span>{project.index}</span>
-							<span>{project.discipline}</span>
+							<span>{pad(index + 1)}</span>
+							<span>{project.tags.join(' / ')}</span>
 						</p>
 						<h3 class="h2" style:view-transition-name="title-{project.slug}">{project.title}</h3>
-						<p class="secondary project-statement">{project.statement}</p>
+						<p class="secondary project-statement">{project.summary}</p>
 						<p class="metric">
-							<strong class="h3 tabular">{project.metric}</strong>
-							<span class="label">{project.metricLabel}</span>
+							<strong class="h3 tabular">{project.figure.value}</strong>
+							<span class="label">{project.figure.label}</span>
 						</p>
 						<span class="open">
-							View case study <span class="arrow" aria-hidden="true">→</span>
+							Open project <span class="arrow" aria-hidden="true">→</span>
 						</span>
 					</div>
 				</a>
@@ -212,7 +173,7 @@
 	<div data-reveal>
 		<SignalField />
 		<div class="caption label">
-			<span>Experiment 08 / Elastic topology</span>
+			<span>Signal field / Elastic topology</span>
 			<span>Pointer, touch, keyboard, reduced-motion aware</span>
 		</div>
 	</div>
@@ -271,10 +232,10 @@
 	<div class="wrap">
 		<div class="grid contact-meta label">
 			<p>Building something that should feel inevitable?</p>
-			<p>Open to exceptional teams and selected commissions / 2026</p>
+			<p>MK.01 / Made by Hwan</p>
 		</div>
 		<h2 id="contact-title" class="display contact-title">
-			<a href="mailto:{siteConfig.contactEmail}?subject=New%20project%20with%20Mk.01">
+			<a href="mailto:{siteConfig.contactEmail}?subject=Mk.01">
 				Make it matter.<span class="arrow arrow--diagonal" aria-hidden="true">↗</span>
 			</a>
 		</h2>

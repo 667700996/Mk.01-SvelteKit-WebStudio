@@ -15,7 +15,7 @@ export interface LabExperiment {
 
 export const statusLabel: Record<LabExperiment["status"], string> = {
   prototype: "Prototype",
-  production: "Live",
+  production: "Complete",
   archived: "Archived",
 };
 

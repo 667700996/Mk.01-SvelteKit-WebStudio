@@ -2,7 +2,7 @@ import { json } from "@sveltejs/kit";
 
 import { paletteNav } from "$config/navigation.config";
 import { labExperiments } from "$modules/labs";
-import { sampleProjects } from "$modules/work";
+import { projects } from "$modules/work";
 import { getAllPosts } from "$lib/server/content";
 import type { SearchEntry } from "$lib/utils/search";
 
@@ -18,13 +18,13 @@ export function GET() {
       description: link.description,
       href: link.href,
     })),
-    ...sampleProjects.map((project) => ({
+    ...projects.map((project) => ({
       id: `work:${project.slug}`,
       group: "Work" as const,
-      label: project.title,
+      label: `${project.title} · ${project.name}`,
       description: project.summary,
       href: `/work/${project.slug}`,
-      keywords: [...project.tags, project.industry],
+      keywords: [...project.tags, project.type],
     })),
     ...labExperiments.map((experiment) => ({
       id: `lab:${experiment.slug}`,

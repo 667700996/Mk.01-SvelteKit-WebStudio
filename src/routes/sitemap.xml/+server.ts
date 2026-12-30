@@ -1,21 +1,28 @@
-import { absoluteUrl } from "$lib/config/site";
+import { error } from "@sveltejs/kit";
+
+import { absoluteUrl, siteConfig } from "$lib/config/site";
 import { footerNav } from "$config/navigation.config";
 import { labExperiments } from "$modules/labs";
-import { sampleProjects } from "$modules/work";
+import { projects } from "$modules/work";
 import { getAllPosts, getCategories } from "$lib/server/content";
 
-export const prerender = true;
+// A sitemap lists full addresses, so it exists only once the site has one.
+export const prerender = Boolean(siteConfig.url.origin);
 
 export function GET() {
+  if (!siteConfig.url.origin) error(404, "The site has no address yet");
+
+  const posts = getAllPosts();
   const pages = footerNav
     .flatMap((group) => group.links.map((link) => link.href))
-    .filter((href) => !href.endsWith(".xml"));
+    .filter((href) => href.startsWith("/"));
 
   const paths = [
     ...pages,
-    ...sampleProjects.map((project) => `/work/${project.slug}`),
+    ...projects.map((project) => `/work/${project.slug}`),
     ...labExperiments.map((experiment) => `/labs/${experiment.slug}`),
-    ...getAllPosts().map((post) => `/blog/${post.slug}`),
+    ...(posts.length ? ["/blog"] : []),
+    ...posts.map((post) => `/blog/${post.slug}`),
     ...getCategories().map((category) => `/blog/category/${category.slug}`),
   ];
 

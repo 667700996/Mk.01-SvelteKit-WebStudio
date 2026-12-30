@@ -168,12 +168,12 @@
 	});
 
 	const engineering = $derived([
-		['Framework', `SvelteKit ${data.build.kit} with Svelte ${data.build.svelte} runes. Every page is prerendered to static HTML; only journal search and the contact form render on demand.`],
+		['Framework', `SvelteKit ${data.build.kit} with Svelte ${data.build.svelte} runes. Every page is prerendered to static HTML; only the journal index and the contact form render on demand.`],
 		['Dependencies', `${data.build.runtimeDependencies} runtime npm dependencies. No UI kit, no animation library, no 3D engine — canvas, SVG and CSS do the work.`],
-		['Type', 'Inter (variable, optical size) and IBM Plex Mono, self-hosted and preloaded. No third-party font request blocks the first paint.'],
+		['Type', 'Inter (variable, optical size) and IBM Plex Mono, self-hosted, with the Latin text face preloaded. No third-party font request blocks the first paint.'],
 		['Motion', 'Scroll reveals are CSS scroll-driven animations with zero JavaScript. Route changes use the View Transitions API; plates and titles morph between pages.'],
-		['Rendering', 'Canvas systems cap device-pixel ratio, allocate nothing per frame, sleep off-screen and in hidden tabs, and render on demand under reduced motion.'],
-		['Search', 'A static index, prerendered at build, fetched on the first ⌘K. Ranking is a three-tier matcher: phrase, words, then subsequence with acronym support.'],
+		['Rendering', 'Canvas systems cap device-pixel ratio, sleep off-screen and in hidden tabs, and render on demand under reduced motion.'],
+		['Search', 'A static index, prerendered at build, fetched on the first ⌘K. Ranking is a four-tier matcher: phrase, words, acronym, then subsequence.'],
 		['Resilience', 'The contact form validates on the server and works with JavaScript disabled. The theme resolves before first paint, so it never flashes.'],
 		['Verification', 'Playwright runs every route on desktop and mobile, with axe accessibility audits in light and dark, plus palette, theme, form and keyboard tests.']
 	]);

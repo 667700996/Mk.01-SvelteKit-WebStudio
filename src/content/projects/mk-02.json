@@ -1,0 +1,58 @@
+{
+  "slug": "mk-02",
+  "title": "Mk.02",
+  "name": "React WebStudio",
+  "summary": "A design-engineering portfolio with a GPU particle field, springs compiled to CSS and source code you can read as prose.",
+  "year": "2025–26",
+  "type": "Portfolio site",
+  "tags": ["Next.js 15", "React 19", "WebGPU / WebGL2"],
+  "source": "https://github.com/667700996/Mk.02-React-WebStudio",
+  "licence": "MIT",
+  "premise": "You do not have to believe this portfolio: you can measure it, read it and test it while it runs.",
+  "hero": {
+    "headline": "It runs its particle shader twice: on the GPU to draw, and on the CPU to explain.",
+    "subheadline": "A compiler written for the site turns its own GLSL and WGSL into WebAssembly. It foretells where a particle will be in two seconds, and lets the GPU judge."
+  },
+  "figures": [
+    {
+      "value": "65,536",
+      "label": "particles at the top quality tier"
+    },
+    {
+      "value": "25",
+      "label": "of its own source files, typeset as pages to read"
+    },
+    {
+      "value": "8",
+      "label": "runtime dependencies, with no UI kit and no animation library"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "field",
+      "title": "A GPU particle field",
+      "description": "WebGPU compute or WebGL2 transform feedback simulates the particles, in a worker where the browser allows it."
+    },
+    {
+      "id": "trace",
+      "title": "A shader debugger",
+      "description": "It follows one particle through the shader, value by value, and shows what each value was computed from."
+    },
+    {
+      "id": "springs",
+      "title": "Springs compiled to CSS",
+      "description": "Damped springs are solved in closed form at build time and printed as CSS linear() easings, so no animation JavaScript runs per frame."
+    }
+  ],
+  "system": [
+    "The particle count follows the frames your machine delivers.",
+    "The source pages are read from the files on disk, so they cannot drift.",
+    "Two complete GPU backends sit behind one interface.",
+    "If the field fails on both, the page goes on without it."
+  ],
+  "checks": [
+    "An independent integrator checks the solution of each spring.",
+    "A test fails if the source pages lose a single line of code.",
+    "A failing property test prints the seed that replays it."
+  ]
+}

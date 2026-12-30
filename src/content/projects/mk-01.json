@@ -1,0 +1,58 @@
+{
+  "slug": "mk-01",
+  "title": "Mk.01",
+  "name": "SvelteKit WebStudio",
+  "summary": "A design-engineering portfolio whose every lab runs on an engine written from scratch.",
+  "year": "2025–26",
+  "type": "Portfolio site",
+  "tags": ["SvelteKit 2", "Svelte 5", "WebGL2"],
+  "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio",
+  "licence": "MIT",
+  "premise": "A portfolio is judged by what it shows, so this one shows the parts that usually hide behind a library.",
+  "hero": {
+    "headline": "Ink flows into any word you type, by forces the page finds for itself.",
+    "subheadline": "It differentiates its own fluid solver on your GPU while you watch. The same site keeps a drum pattern steady through main-thread stalls, and makes two CRDT replicas agree over a network that loses their messages."
+  },
+  "figures": [
+    {
+      "value": "6",
+      "label": "interactive labs, each on an engine written for it"
+    },
+    {
+      "value": "40",
+      "label": "GLSL shaders, written by hand"
+    },
+    {
+      "value": "0",
+      "label": "runtime dependencies"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "labs",
+      "title": "Six labs",
+      "description": "A fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, and a document whose numbers are formulas."
+    },
+    {
+      "id": "core",
+      "title": "One shared core",
+      "description": "A small WebGL2 toolkit and one canvas lifecycle carry the labs. An engine arrives only when its lab is opened."
+    },
+    {
+      "id": "record",
+      "title": "A site that counts itself",
+      "description": "The colophon counts its engine code from the source at build time, and measures the visit in your own browser."
+    }
+  ],
+  "system": [
+    "Live canvases sleep off screen and in hidden tabs.",
+    "Reduced motion is honoured in every lab.",
+    "Where WebGL2 is missing, a lab says why instead of showing a blank stage.",
+    "The contact form works without JavaScript."
+  ],
+  "checks": [
+    "The fluid’s hand-written gradient is tested against finite differences.",
+    "Replicas are tested under 8 delivery orders for each of 25 seeds.",
+    "Every public page is checked by axe, in the light and the dark theme."
+  ]
+}

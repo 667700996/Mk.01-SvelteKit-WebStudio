@@ -7,9 +7,9 @@ export const load: PageLoad = () => {
   return {
     experiments: labExperiments,
     seo: buildSeo({
-      title: "Labs — Experimental prototypes & creative R&D",
+      title: "Labs — Living web experiments",
       description:
-        "Dive into Mk.01 Labs for WebGL playgrounds, AI-assisted tools, and speculative prototypes pushing the modern web.",
+        "Six live experiments in WebGL2, Web Audio, CRDTs and formulas, each on an engine written for it.",
       path: "/labs",
     }),
   };

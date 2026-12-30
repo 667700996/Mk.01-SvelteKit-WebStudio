@@ -5,7 +5,7 @@ export const load = () => {
     seo: buildSeo({
       title: "Profile — Creative developer and designer",
       description:
-        "The profile, principles, and working range behind MK.01 — a hybrid creative developer and designer based in Seoul.",
+        "The profile, principles, and working range of Hwan, the design engineer behind MK.01.",
       path: "/about",
       image: "/og.png",
     }),

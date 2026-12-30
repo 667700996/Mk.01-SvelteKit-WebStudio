@@ -18,7 +18,8 @@ export type SeoInput = {
 export type SeoResult = {
   title: string;
   description: string;
-  canonical: string;
+  /** Null while the site has no address. */
+  canonical: string | null;
   robots: string;
   meta: { name: string; content: string }[];
   openGraph: { property: string; content: string }[];
@@ -58,10 +59,11 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
     { property: "og:title", content: pageTitle },
     { property: "og:description", content: description },
     { property: "og:type", content: openGraphType },
-    { property: "og:url", content: canonical },
     { property: "og:site_name", content: siteConfig.name },
     { property: "og:locale", content: locale },
   ];
+
+  if (canonical) openGraph.push({ property: "og:url", content: canonical });
 
   if (ogImage) {
     openGraph.push({ property: "og:image", content: ogImage });
@@ -95,26 +97,16 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
   }
 
   const twitter: SeoResult["twitter"] = [
-    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:card", content: ogImage ? "summary_large_image" : "summary" },
     { name: "twitter:title", content: pageTitle },
     { name: "twitter:description", content: description },
   ];
-
-  if (siteConfig.social.twitter) {
-    twitter.push({
-      name: "twitter:site",
-      content: `@${siteConfig.social.twitter}`,
-    });
-    twitter.push({
-      name: "twitter:creator",
-      content: `@${siteConfig.social.twitter}`,
-    });
-  }
 
   if (ogImage) {
     twitter.push({ name: "twitter:image", content: ogImage });
   }
 
+  // An undefined value is dropped when the structured data is written out as JSON.
   let jsonLd: SeoResult["jsonLd"] = null;
 
   if (type === "article") {
@@ -126,30 +118,15 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
       image: ogImage ?? undefined,
       datePublished: publishedTime ?? undefined,
       dateModified: modifiedTime ?? publishedTime ?? undefined,
-      author: {
-        "@type": "Organization",
-        name: siteConfig.name,
-        url: siteConfig.url.origin,
-      },
-      publisher: {
-        "@type": "Organization",
-        name: siteConfig.name,
-        logo: {
-          "@type": "ImageObject",
-          url: ogImage ?? absoluteUrl("/favicon.svg"),
-        },
-      },
-      mainEntityOfPage: {
-        "@type": "WebPage",
-        "@id": canonical,
-      },
+      author: { "@type": "Person", ...siteConfig.author },
+      mainEntityOfPage: canonical ? { "@type": "WebPage", "@id": canonical } : undefined,
       keywords: tags.join(", "),
     };
   } else {
     const website = {
       "@type": "WebSite",
       name: siteConfig.name,
-      url: absoluteUrl("/"),
+      url: absoluteUrl("/") ?? undefined,
     };
     // Only the home page is the site; every other page is part of it.
     jsonLd =
@@ -160,7 +137,7 @@ export function buildSeo(options: SeoInput = {}): SeoResult {
             "@type": "WebPage",
             name: pageTitle,
             description,
-            url: canonical,
+            url: canonical ?? undefined,
             isPartOf: website,
           };
   }

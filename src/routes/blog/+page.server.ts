@@ -1,6 +1,6 @@
 import type { PageServerLoad } from "./$types";
 
-import { getAllPosts, getCategories } from "$lib/server/content";
+import { getAllPosts, getCategories, hasFeed } from "$lib/server/content";
 import { buildSeo } from "$lib/utils/seo";
 
 // Reads search params, so it renders per request rather than at build time.
@@ -39,12 +39,13 @@ export const load: PageServerLoad = ({ url }) => {
     category,
     tag,
     categories: getCategories(),
+    empty: getAllPosts().length === 0,
+    hasFeed,
     seo: buildSeo({
-      title: "Journal — insights, experiments, and studio process",
-      description:
-        "Read the latest writing from Mk.01: design systems strategy, product storytelling, and explorations from the studio lab.",
+      title: "Journal",
+      description: "Notes on code, design systems and shader experiments.",
       path: "/blog",
-      noindex: Boolean(search || category || tag || pageNumber > 1),
+      noindex: Boolean(search || category || tag || pageNumber > 1 || getAllPosts().length === 0),
     }),
   };
 };

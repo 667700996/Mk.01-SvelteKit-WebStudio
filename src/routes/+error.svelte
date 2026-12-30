@@ -7,7 +7,7 @@
 <section class="wrap error">
 	<p class="label">Error {page.status} — {notFound ? 'Signal lost' : 'System fault'}</p>
 	<h1 class="h1">
-		{notFound ? 'Target coordinates not found.' : 'Something went wrong on our side.'}
+		{notFound ? 'Target coordinates not found.' : 'Something went wrong here.'}
 	</h1>
 	<p class="lead">
 		{#if notFound}

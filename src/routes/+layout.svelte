@@ -57,9 +57,9 @@
 	<link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<title>{seo.title}</title>
 	<meta name="description" content={seo.description} />
-	{#if !page.error}<link rel="canonical" href={seo.canonical} />{/if}
+	{#if seo.canonical && !page.error}<link rel="canonical" href={seo.canonical} />{/if}
 	<meta name="robots" content={seo.robots} />
-	<meta name="author" content={siteConfig.name} />
+	<meta name="author" content={siteConfig.author.name} />
 	{#each seo.meta as meta}
 		<meta name={meta.name} content={meta.content} />
 	{/each}

@@ -1,9 +1,9 @@
 <!--
-	The case-study hero: each project's plate as a working system rather than a
+	The project page's hero: each project's plate as a working system rather than a
 	picture of one. Same geometry and ink as <Plate>, driven by the pointer.
-	  · Kinesis (orbital)  — the pointer steers the orbits; a satellite keeps time
-	  · Aether  (signal)   — the pointer moves the signal's centre and gain
-	  · Mono/R  (monolith) — tap to set a tempo; the composition breathes to it
+	  · Mk.01 (orbital)  — the pointer steers the orbits; a satellite keeps time
+	  · Mk.03 (signal)   — the pointer moves the signal's centre and gain
+	  · Mk.02 (monolith) — tap to set a tempo; the composition breathes to it
 	Springs are integrated per frame; the loop sleeps when off-screen, in a
 	hidden tab, or — under reduced motion — as soon as it settles.
 -->
@@ -43,7 +43,7 @@
 
 	const description = $derived(
 		{
-			orbital: 'An orbital identity system: three rings around a solid core, steered by the pointer.',
+			orbital: 'Three rings around a solid core, steered by the pointer.',
 			signal: 'A field of waveforms whose centre and amplitude follow the pointer.',
 			monolith: 'A composition of blocks that pulses to a tempo you tap.'
 		}[kind]

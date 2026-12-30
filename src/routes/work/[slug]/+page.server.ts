@@ -2,29 +2,24 @@ import type { EntryGenerator, PageServerLoad } from "./$types";
 
 import { error } from "@sveltejs/kit";
 
-import { loadProject } from "$content";
-import { sampleProjects } from "$modules/work";
+import { projects } from "$modules/work";
 import { buildSeo } from "$lib/utils/seo";
 
-export const entries: EntryGenerator = () => sampleProjects.map(({ slug }) => ({ slug }));
+export const entries: EntryGenerator = () => projects.map(({ slug }) => ({ slug }));
 
 export const load: PageServerLoad = ({ params }) => {
-  const index = sampleProjects.findIndex((item) => item.slug === params.slug);
-  const project = sampleProjects[index];
-  const content = loadProject(params.slug);
+  const index = projects.findIndex((item) => item.slug === params.slug);
+  const project = projects[index];
+  if (!project) error(404, `Project not found: ${params.slug}`);
 
-  if (!project || !content) {
-    error(404, `Project not found: ${params.slug}`);
-  }
-
-  const next = sampleProjects[(index + 1) % sampleProjects.length];
+  const { slug, title, summary } = projects[(index + 1) % projects.length];
 
   return {
-    project: { ...project, content },
+    project,
     index,
-    next,
+    next: { slug, title, summary },
     seo: buildSeo({
-      title: `${project.title} — Case study`,
+      title: `${project.title} ${project.name}`,
       description: project.summary,
       path: `/work/${project.slug}`,
       type: "article",

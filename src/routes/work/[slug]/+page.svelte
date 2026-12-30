@@ -1,46 +1,11 @@
 <script lang="ts">
 	import LivePlate from '$lib/components/ui/LivePlate.svelte';
 	import { plateForProject } from '$lib/components/ui/Plate.svelte';
-	import { figure, pad } from '$lib/utils/format';
+	import { pad } from '$lib/utils/format';
 
 	let { data } = $props();
 
-	const presentation: Record<
-		string,
-		{ eyebrow: string; thesis: string; role: string; duration: string }
-	> = {
-		'neon-metropolis': {
-			eyebrow: 'A living spatial identity',
-			thesis: 'What if a brand did not have a fixed form—only a recognisable way of behaving?',
-			role: 'Creative direction, interaction, WebGL',
-			duration: '7 weeks'
-		},
-		'atlas-labs': {
-			eyebrow: 'Making infrastructure visible',
-			thesis:
-				'How do you make a complex technical system feel precise before the first word is read?',
-			role: 'Product narrative, systems, frontend',
-			duration: '9 weeks'
-		},
-		flowstate: {
-			eyebrow: 'An interface with a pulse',
-			thesis:
-				'Can motion respond to a human rhythm without becoming distracting or decorative?',
-			role: 'Product design, motion, prototyping',
-			duration: '8 weeks'
-		}
-	};
-
-	const systemSpec = [
-		'Progressive enhancement before spectacle.',
-		'Motion tokens shared across code and design.',
-		'Adaptive quality for real devices, not demo machines.',
-		'Reduced-motion behavior designed from the start.'
-	];
-
 	const project = $derived(data.project);
-	const content = $derived(project.content);
-	const view = $derived(presentation[project.slug] ?? presentation['neon-metropolis']);
 	const kind = $derived(plateForProject[project.slug] ?? 'orbital');
 </script>
 
@@ -48,18 +13,18 @@
 	<header class="wrap hero">
 		<nav class="grid crumbs label" aria-label="Breadcrumb">
 			<a href="/work"><span class="arrow back" aria-hidden="true">←</span> All systems</a>
-			<span>Case study {pad(data.index + 1)} / {project.year}</span>
-			<span>{project.industry}</span>
+			<span>Project {pad(data.index + 1)} / {project.year}</span>
+			<span>{project.type}</span>
 		</nav>
 
-		<p class="kicker">{view.eyebrow}</p>
+		<p class="kicker">{project.name}</p>
 		<h1 class="display" style:view-transition-name="title-{project.slug}">{project.title}</h1>
 		<p class="lead summary">{project.summary}</p>
 	</header>
 
 	<div class="wrap">
 		{#key project.slug}
-			<LivePlate {kind} name="plate-{project.slug}" index="MK.01 / {project.slug}" />
+			<LivePlate {kind} name="plate-{project.slug}" index={project.title} />
 		{/key}
 	</div>
 
@@ -67,61 +32,62 @@
 	<section class="wrap" aria-label="Project facts">
 		<dl class="facts">
 			<div>
-				<dt class="label">Role</dt>
-				<dd>{view.role}</dd>
-			</div>
-			<div>
-				<dt class="label">Duration</dt>
-				<dd>{view.duration}</dd>
+				<dt class="label">Made by</dt>
+				<dd>Hwan</dd>
 			</div>
 			<div>
 				<dt class="label">Core stack</dt>
-				<dd>{project.tags.join(' / ')}</dd>
+				<dd>{project.tags.join(', ')}</dd>
 			</div>
-			{#if content.services?.length}
-				<div>
-					<dt class="label">Services</dt>
-					<dd>{content.services.join(', ')}</dd>
-				</div>
-			{/if}
+			<div>
+				<dt class="label">Licence</dt>
+				<dd>{project.licence}</dd>
+			</div>
+			<div>
+				<dt class="label">Source</dt>
+				<dd>
+					<a class="link" href={project.source} target="_blank" rel="noreferrer">
+						GitHub<span class="sr-only"> (opens in a new tab)</span>
+						<span class="arrow arrow--diagonal" aria-hidden="true">↗</span>
+					</a>
+				</dd>
+			</div>
 		</dl>
 	</section>
 
 	<section class="wrap section grid chapter" aria-labelledby="premise">
 		<p class="label marker"><span>01</span><span>The premise</span></p>
-		<h2 class="h2 body" id="premise" data-reveal>{view.thesis}</h2>
+		<h2 class="h2 body" id="premise" data-reveal>{project.premise}</h2>
 	</section>
 
 	<section class="wrap section grid chapter" aria-labelledby="signal">
 		<p class="label marker"><span>02</span><span id="signal">Signal before surface</span></p>
 		<div class="body" data-reveal>
-			<p class="h3">{content.hero.headline}</p>
-			<p class="lead copy">{content.hero.subheadline}</p>
+			<p class="h3">{project.hero.headline}</p>
+			<p class="lead copy">{project.hero.subheadline}</p>
 		</div>
 	</section>
 
-	{#if content.kpis?.length}
-		<section class="wrap section" aria-label="Outcomes in numbers">
-			<ul class="kpis" role="list">
-				{#each content.kpis as kpi, index}
-					<li data-reveal>
-						<span class="label">{pad(index + 1)}</span>
-						<strong class="tabular">{figure(kpi.value)}</strong>
-						<span class="secondary">{kpi.label}{kpi.description ? ` — ${kpi.description}` : ''}</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+	<section class="wrap section" aria-label="In numbers">
+		<ul class="kpis" role="list">
+			{#each project.figures as figure, index}
+				<li data-reveal>
+					<span class="label">{pad(index + 1)}</span>
+					<strong class="tabular">{figure.value}</strong>
+					<span class="secondary">{figure.label}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
 
 	<section class="wrap section" aria-labelledby="process">
 		<div class="grid chapter">
 			<p class="label marker"><span>03—05</span><span>From intent to system</span></p>
-			<h2 class="h2 body" id="process" data-reveal>Three moves.<br />One coherent idea.</h2>
+			<h2 class="h2 body" id="process" data-reveal>Three parts.<br />One coherent idea.</h2>
 		</div>
 
 		<ol class="rows" role="list">
-			{#each content.chapters as chapter, index (chapter.id)}
+			{#each project.chapters as chapter, index (chapter.id)}
 				<li class="grid row" data-reveal>
 					<span class="label row-index">{pad(index + 1)}</span>
 					<div class="row-title">
@@ -134,27 +100,6 @@
 		</ol>
 	</section>
 
-	{#if content.timeline?.length}
-		<section class="wrap section" aria-labelledby="timeline">
-			<div class="grid chapter">
-				<p class="label marker"><span>—</span><span>Timeline</span></p>
-				<h2 class="h3 body" id="timeline" data-reveal>How the work unfolded.</h2>
-			</div>
-			<ol class="timeline" role="list">
-				{#each content.timeline as step}
-					<li data-reveal>
-						<span class="label">{figure(step.timeframe ?? '')}</span>
-						<h3 class="h4">{step.title}</h3>
-						<p class="secondary">{step.summary}</p>
-						{#if step.metric}
-							<p class="label metric">{figure(step.metric)}</p>
-						{/if}
-					</li>
-				{/each}
-			</ol>
-		</section>
-	{/if}
-
 	<section class="wrap section" aria-labelledby="system">
 		<div class="system">
 			<div class="system-copy" data-reveal>
@@ -164,7 +109,7 @@
 				</h2>
 			</div>
 			<ol class="system-spec" role="list">
-				{#each systemSpec as line, index}
+				{#each project.system as line, index}
 					<li data-reveal>
 						<span class="label">{pad(index + 1)}</span>
 						<p>{line}</p>
@@ -174,19 +119,19 @@
 		</div>
 	</section>
 
-	<section class="wrap section grid chapter" aria-labelledby="outcomes">
-		<p class="label marker"><span>06</span><span id="outcomes">What moved</span></p>
-		<ol class="body outcomes" role="list">
-			{#each content.outcomes as outcome, index}
+	<section class="wrap section grid chapter" aria-labelledby="checks">
+		<p class="label marker"><span>06</span><span id="checks">What is checked</span></p>
+		<ol class="body checks" role="list">
+			{#each project.checks as check, index}
 				<li data-reveal>
 					<span class="label">{pad(index + 1)}</span>
-					<p class="h4">{outcome}</p>
+					<p class="h4">{check}</p>
 				</li>
 			{/each}
 		</ol>
 	</section>
 
-	<nav class="wrap section" aria-label="Next case study">
+	<nav class="wrap section" aria-label="Next project">
 		<a class="next plate-host" href="/work/{data.next.slug}">
 			<span class="label">Next system</span>
 			<span class="display next-title" style:view-transition-name="title-{data.next.slug}">
@@ -341,43 +286,6 @@
 		grid-column: 8 / -1;
 	}
 
-	.timeline {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: var(--gutter);
-		margin-top: var(--space-8);
-	}
-
-	.timeline li {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		padding-top: var(--space-5);
-		border-top: var(--hairline) solid var(--line);
-	}
-
-	.timeline li::before {
-		content: '';
-		position: absolute;
-		top: -4px;
-		left: 0;
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: var(--fg);
-	}
-
-	.timeline li:last-child::before {
-		background: var(--accent);
-	}
-
-	.metric {
-		margin-top: auto;
-		padding-top: var(--space-3);
-		color: var(--fg);
-	}
-
 	/* System --------------------------------------------------------------- */
 
 	.system {
@@ -406,7 +314,7 @@
 		border-top: var(--hairline) solid var(--line-strong);
 	}
 
-	.outcomes li {
+	.checks li {
 		display: grid;
 		grid-template-columns: 3rem 1fr;
 		align-items: baseline;
@@ -414,11 +322,11 @@
 		border-bottom: var(--hairline) solid var(--line);
 	}
 
-	.outcomes li:first-child {
+	.checks li:first-child {
 		border-top: var(--hairline) solid var(--line);
 	}
 
-	.outcomes .h4 {
+	.checks .h4 {
 		font-weight: 500;
 	}
 
@@ -466,8 +374,7 @@
 			grid-column: 1 / -1;
 		}
 
-		.kpis,
-		.timeline {
+		.kpis {
 			grid-template-columns: 1fr;
 			row-gap: var(--space-6);
 		}

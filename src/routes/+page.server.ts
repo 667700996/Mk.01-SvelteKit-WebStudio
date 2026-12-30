@@ -1,9 +1,18 @@
 import type { PageServerLoad } from "./$types";
 
+import { projects } from "$modules/work";
 import { buildSeo } from "$lib/utils/seo";
 
 export const load: PageServerLoad = async () => {
   return {
+    projects: projects.map(({ slug, title, name, tags, summary, figures }) => ({
+      slug,
+      title,
+      name,
+      tags,
+      summary,
+      figure: figures[0],
+    })),
     seo: buildSeo({
       title: "Creative Technologist & Product Engineer",
       description:

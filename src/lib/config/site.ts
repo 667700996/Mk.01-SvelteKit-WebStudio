@@ -4,7 +4,12 @@ export const siteConfig = {
   description:
     "A design engineering portfolio exploring digital products, interactive systems, WebGL, and motion with production-grade rigor.",
   url: {
-    origin: "https://mk1.studio",
+    /**
+     * Where the site is deployed, such as "https://example.com". While it is empty,
+     * whatever needs a full address is left out: canonical links, og:url and images,
+     * the addresses in structured data, the sitemap and the feed.
+     */
+    origin: "",
     basePath: "",
   },
   keywords: [
@@ -17,18 +22,15 @@ export const siteConfig = {
     "motion systems",
     "digital product design",
   ],
-  social: {
-    twitter: "mk1studio",
-    github: "mk1-lab",
-    dribbble: "mk1studio",
-    linkedin: "company/mk1-studio",
-  },
-  contactEmail: "studio@mk1.dev",
+  author: { name: "Hwan", url: "https://github.com/667700996" },
+  contactEmail: "hwan@onnuripg.com",
   language: "en",
   locale: "en_US",
 };
 
-export function absoluteUrl(path = "/") {
+/** The full address of a path, or null while the site has no address. */
+export function absoluteUrl(path = "/"): string | null {
+  if (!siteConfig.url.origin) return null;
   const trimmed = path.startsWith("/") ? path : `/${path}`;
   return `${siteConfig.url.origin}${siteConfig.url.basePath}${trimmed}`;
 }

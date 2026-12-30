@@ -4,7 +4,7 @@ async function fillValid(page: Page) {
   await page.getByLabel("Name").fill("Ada Lovelace");
   await page.getByLabel("Email").fill("ada@example.com");
   await page
-    .getByLabel("Brief")
+    .getByLabel("Message")
     .fill("A launch site for an analytical engine, with motion and a design system.");
 }
 
@@ -26,7 +26,7 @@ for (const javaScriptEnabled of [true, false]) {
       const open = page.getByRole("link", { name: /Open in mail app/ });
       await expect(open).toBeVisible();
       const href = await open.getAttribute("href");
-      expect(href).toMatch(/^mailto:studio@mk1\.dev\?/);
+      expect(href).toMatch(/^mailto:hwan@onnuripg\.com\?/);
       expect(decodeURIComponent(href ?? "")).toContain("Ada Lovelace");
       await expect(page.getByText(/Nothing has been sent yet/)).toBeVisible();
     });

@@ -15,23 +15,37 @@ test("error pages are kept out of the index", async ({ page }) => {
 
 test("structured data describes each page as what it is", async ({ page }) => {
   await page.goto("/");
-  expect(await structuredData(page)).toMatchObject({
-    "@type": "WebSite",
-    url: "https://mk1.studio/",
-  });
+  expect(await structuredData(page)).toMatchObject({ "@type": "WebSite" });
 
   await page.goto("/about");
   expect(await structuredData(page)).toMatchObject({
     "@type": "WebPage",
-    url: "https://mk1.studio/about",
-    isPartOf: { "@type": "WebSite", url: "https://mk1.studio/" },
+    isPartOf: { "@type": "WebSite" },
   });
 
-  await page.goto("/blog/expressive-motion");
+  await page.goto("/labs/holo-cascade");
   expect(await structuredData(page)).toMatchObject({
     "@type": "Article",
-    headline: "Expressive Motion Systems for the Modern Web",
+    headline: "Holo Cascade — Labs",
+    author: { "@type": "Person", name: "Hwan" },
   });
+});
+
+// src/lib/utils/seo.test.ts covers a site that has an address.
+test("without an address, nothing claims one", async ({ page, request }) => {
+  for (const path of ["/", "/labs/holo-cascade"]) {
+    await page.goto(path);
+    await expect(page.locator('link[rel="canonical"], link[rel="alternate"]')).toHaveCount(0);
+    await expect(
+      page.locator(
+        'meta[property="og:url"], meta[property="og:image"], meta[name="twitter:image"]',
+      ),
+    ).toHaveCount(0);
+    await expect(page.locator('meta[name^="twitter:"][content^="@"]')).toHaveCount(0);
+  }
+  expect((await request.get("/sitemap.xml")).status()).toBe(404);
+  expect((await request.get("/rss.xml")).status()).toBe(404);
+  expect(await (await request.get("/robots.txt")).text()).toBe("User-agent: *\nAllow: /\n");
 });
 
 test("filtered journal views stay out of the index but pass links", async ({ page }) => {

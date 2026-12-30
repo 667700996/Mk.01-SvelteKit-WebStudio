@@ -27,7 +27,7 @@
 		'Interaction design',
 		'Motion systems',
 		'Svelte / TypeScript',
-		'Three.js / GLSL',
+		'WebGL2 / GLSL',
 		'Design systems',
 		'Performance',
 		'Prototyping'
@@ -46,8 +46,8 @@
 	</h1>
 	<div class="grid foot">
 		<p class="lead">
-			MK.01 is the working identity of a hybrid creative developer and designer focused on
-			high-craft digital experiences.
+			MK.01 is the portfolio of Hwan, a design engineer: a hybrid of creative developer and designer,
+			focused on high-craft digital experiences.
 		</p>
 		<a class="jump" href="#profile">
 			Read the profile <span class="arrow arrow--down" aria-hidden="true">↓</span>
@@ -77,8 +77,9 @@
 				one connected problem.
 			</p>
 			<p class="secondary">
-				My best work happens inside ambitious, multidisciplinary teams—close enough to the strategy
-				to challenge the premise, and close enough to the code to protect the final pixel.
+				This site is the work of one person: the design, the copy, the six labs and the engines under
+				them. All of it is open to read in the
+				<a class="link" href="https://github.com/667700996/Mk.01-SvelteKit-WebStudio">public repository</a>.
 			</p>
 		</div>
 	</div>
@@ -112,23 +113,19 @@
 </section>
 
 <section class="wrap section grid ideal" aria-labelledby="ideal-title">
-	<p class="label marker"><span>04</span><span>The next room</span></p>
+	<p class="label marker"><span>04</span><span>Position</span></p>
 	<div class="ideal-body">
 		<h2 class="h2" id="ideal-title" data-reveal>
-			I am interested in teams where craft is not decoration—it is how the product thinks.
+			Craft is not decoration—it is how the product thinks.
 		</h2>
-		<p class="lead" data-reveal>
-			Brand, product, spatial computing, interactive storytelling, and the strange territory
-			between them.
-		</p>
 	</div>
 </section>
 
 <section class="wrap section" aria-labelledby="talk-title">
 	<div class="talk">
 		<div class="now">
-			<p class="label"><span class="dot" aria-hidden="true"></span>Currently</p>
-			<p class="lead">Open to select creative technology and product design conversations.</p>
+			<p class="label">Contact</p>
+			<p class="lead">{siteConfig.contactEmail}</p>
 		</div>
 		<h2 class="display" id="talk-title">
 			<a href="mailto:{siteConfig.contactEmail}?subject=Let%27s%20talk">
@@ -313,10 +310,6 @@
 		max-width: 20ch;
 	}
 
-	.ideal-body .lead {
-		max-width: 30em;
-		margin-top: var(--space-6);
-	}
 
 	/* Talk ----------------------------------------------------------------- */
 
@@ -339,12 +332,6 @@
 		gap: var(--space-2);
 	}
 
-	.dot {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent);
-	}
 
 	.talk h2 {
 		margin-top: var(--space-8);

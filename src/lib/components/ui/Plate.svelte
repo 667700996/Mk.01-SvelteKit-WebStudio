@@ -7,9 +7,9 @@
 	export type PlateKind = 'orbital' | 'signal' | 'monolith';
 
 	export const plateForProject: Record<string, PlateKind> = {
-		'neon-metropolis': 'orbital',
-		'atlas-labs': 'signal',
-		flowstate: 'monolith'
+		'mk-01': 'orbital',
+		'mk-02': 'monolith',
+		'mk-03': 'signal'
 	};
 
 	// Signal: a field of waveforms whose amplitude swells toward the centre.

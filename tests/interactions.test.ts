@@ -22,14 +22,14 @@ test.describe("command palette", () => {
 
     const input = dialog.getByRole("combobox");
     await expect(input).toBeFocused();
-    await input.fill("aeth");
+    await input.fill("rust");
 
     const first = dialog.getByRole("option").first();
-    await expect(first).toContainText("Aether");
+    await expect(first).toContainText("Rust SystemMonitor");
     await expect(first).toHaveAttribute("aria-selected", "true");
 
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/work\/atlas-labs$/);
+    await expect(page).toHaveURL(/\/work\/mk-03$/);
     await expect(dialog).toBeHidden();
   });
 
@@ -43,11 +43,11 @@ test.describe("command palette", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test("searches journal entries from the prerendered index", async ({ page }) => {
+  test("searches the labs from the prerendered index", async ({ page }) => {
     await page.goto("/");
     await openPalette(page);
-    await page.getByRole("combobox").fill("launch playbook");
-    await expect(page.getByRole("option").first()).toContainText("Cinematic Launch Playbook");
+    await page.getByRole("combobox").fill("flicker field");
+    await expect(page.getByRole("option").first()).toContainText("Flicker Field");
   });
 });
 
@@ -76,8 +76,8 @@ test("mobile menu opens, lists destinations, and closes on navigation", async ({
   await toggle.click();
   const menu = page.getByRole("navigation", { name: "Mobile" });
   await expect(menu).toBeVisible();
-  await menu.getByRole("link", { name: "Journal" }).click();
-  await expect(page).toHaveURL(/\/blog$/);
+  await menu.getByRole("link", { name: "Labs" }).click();
+  await expect(page).toHaveURL(/\/labs$/);
   await expect(menu).toBeHidden();
 });
 
@@ -95,17 +95,11 @@ test("engineering tabs follow the ARIA keyboard pattern", async ({ page, isMobil
   await expect(page.getByRole("tab", { name: /Quality/ })).toHaveAttribute("aria-selected", "true");
 });
 
-test("MDX journal articles render their body", async ({ page }) => {
-  await page.goto("/blog/expressive-motion");
-  await expect(page.getByRole("heading", { name: "Building a Motion Spec" })).toBeVisible();
-});
-
-test("journal search filters the index", async ({ page }) => {
-  await page.goto("/blog?search=playbook");
-  await expect(
-    page.getByRole("link", { name: "Building a Cinematic Launch Playbook" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "My First Blog Post" })).toHaveCount(0);
+test("the empty journal says so, and nothing links to it", async ({ page }) => {
+  await page.goto("/blog");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nothing published yet.");
+  await expect(page.locator('a[href^="/blog"], a[href="/rss.xml"]')).toHaveCount(0);
+  expect((await page.goto("/blog/first-post"))?.status()).toBe(404);
 });
 
 test("performance HUD reports real measurements and persists", async ({ page, isMobile }) => {
@@ -132,8 +126,8 @@ test("colophon computes contrast from the live tokens", async ({ page }) => {
   await expect(page.getByText("17.74 : 1")).toBeVisible();
 });
 
-test("tapping the Mono/R plate sets its tempo", async ({ page }) => {
-  await page.goto("/work/flowstate");
+test("tapping the Mk.02 plate sets its tempo", async ({ page }) => {
+  await page.goto("/work/mk-02");
   const plate = page.getByRole("img", { name: /pulses to a tempo/ });
   await plate.scrollIntoViewIfNeeded();
   for (let i = 0; i < 4; i++) {
@@ -165,7 +159,7 @@ test("a manual theme also sets the browser chrome colour", async ({ page }) => {
 
 test("shortcuts work while a radio has focus, but not while typing", async ({ page, isMobile }) => {
   test.skip(isMobile, "keyboard-driven");
-  await page.goto("/blog");
+  await page.goto("/contact");
   const overlay = page.getByText(/press G to hide/);
 
   await page.getByRole("radio", { name: "Dark" }).check();
@@ -174,7 +168,7 @@ test("shortcuts work while a radio has focus, but not while typing", async ({ pa
   await page.keyboard.press("g");
   await expect(overlay).toBeHidden();
 
-  await page.getByLabel("Search the journal").press("g");
+  await page.getByLabel("Name").press("g");
   await expect(overlay).toBeHidden();
 });
 

@@ -10,9 +10,8 @@ export const prerender = false;
 
 export const load: PageServerLoad = () => ({
   seo: buildSeo({
-    title: "Contact Mk.01 Studio",
-    description:
-      "Share your project vision and collaborate with Mk.01 Studio on experiential web design and development.",
+    title: "Contact",
+    description: "Write to Hwan, the maker of MK.01. The form composes an email for you to send.",
     path: "/contact",
   }),
 });

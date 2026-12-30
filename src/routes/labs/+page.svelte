@@ -18,14 +18,14 @@
 <PageHeader
 	label="Mk.01 Labs — {pad(data.experiments.length)} experiments"
 	title="Living web experiments."
-	lead="The Labs are a playground for prototyping radical ideas. Some ship into production, others become open-source seeds; all of them teach how to build bolder products."
+	lead="Six experiments that run live in your browser, each on an engine written for it. The source of every one is public."
 >
 	{#snippet actions()}
-		<a class="button" href="mailto:{siteConfig.contactEmail}?subject=R%26D%20collaboration">
-			Collaborate on R&amp;D
+		<a class="button" href="mailto:{siteConfig.contactEmail}?subject=Mk.01%20labs">
+			Ask about a lab
 		</a>
 		<a class="button button--quiet" href="/work">
-			See launched work <span class="arrow" aria-hidden="true">→</span>
+			See selected work <span class="arrow" aria-hidden="true">→</span>
 		</a>
 	{/snippet}
 </PageHeader>

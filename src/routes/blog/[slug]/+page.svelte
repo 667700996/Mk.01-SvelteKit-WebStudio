@@ -82,13 +82,13 @@
 	<div class="grid">
 		<p class="label cta-label">Continue the conversation</p>
 		<div class="cta-body">
-			<h2 id="cta-title" class="h2">Thoughts, questions, or a project in mind?</h2>
+			<h2 id="cta-title" class="h2">Thoughts or questions?</h2>
 			<p class="secondary">
-				Send a note. It is always good to hear how these explorations land.
+				Write to Hwan at {siteConfig.contactEmail}.
 			</p>
 			<div class="actions">
 				<a class="button" href="mailto:{siteConfig.contactEmail}?subject={subject}">
-					Email the studio
+					Reply by email
 				</a>
 				<a class="button button--quiet" href="/blog">
 					Browse the journal <span class="arrow" aria-hidden="true">→</span>

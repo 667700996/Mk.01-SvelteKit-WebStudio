@@ -22,7 +22,7 @@
 			label: 'Runtime',
 			kicker: 'Motion with a budget',
 			title: 'Alive, by design.',
-			copy: 'Every moving system owns its lifecycle. Rendering pauses outside the viewport, pixel density adapts, and the main thread stays available.',
+			copy: 'Every moving system owns its lifecycle. Rendering pauses outside the viewport, pixel density is capped, and the main thread stays available.',
 			signal: 'Frame-aware by default',
 			nodes: ['Input signal', 'Adaptive renderer', 'Visible response'],
 			principles: [
@@ -97,7 +97,7 @@
 			{/each}
 			<span class="indicator" style:--index={selected} aria-hidden="true"></span>
 			<p class="label status" aria-hidden="true">
-				<span class="pulse"></span>System nominal<br />MK / Runtime 01
+				<span class="pulse"></span>MK / Runtime 01
 			</p>
 		</div>
 

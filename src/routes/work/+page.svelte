@@ -8,15 +8,15 @@
 
 <header class="wrap intro">
 	<div class="grid meta label">
-		<p>Selected systems / 2024—2026</p>
+		<p>Selected systems / 2025—2026</p>
 		<p>Art direction × Interaction × Code</p>
 	</div>
 	<p class="kicker">A compact archive of things made to move.</p>
 	<h1 class="display">Selected systems.</h1>
 	<div class="grid foot">
 		<p class="lead">
-			Three case studies showing the work behind the spectacle: the decisions, systems, and
-			performance discipline that make expressive interfaces hold together.
+			Three projects by Hwan, each built in a different stack to show one kind of engineering end to
+			end.
 		</p>
 		<a class="jump" href="#project-index">
 			Open index <span class="arrow arrow--down" aria-hidden="true">↓</span>
@@ -32,8 +32,8 @@
 			<tr>
 				<th scope="col">No.</th>
 				<th scope="col">Project</th>
-				<th scope="col" class="hide-s">Industry</th>
-				<th scope="col" class="hide-m">Focus</th>
+				<th scope="col" class="hide-s">Type</th>
+				<th scope="col" class="hide-m">Stack</th>
 				<th scope="col" class="year">Year</th>
 			</tr>
 		</thead>
@@ -42,7 +42,7 @@
 				<tr>
 					<td class="label">{pad(index + 1)}</td>
 					<th scope="row"><a href="#{project.slug}">{project.title}</a></th>
-					<td class="hide-s secondary">{project.industry}</td>
+					<td class="hide-s secondary">{project.type}</td>
 					<td class="hide-m secondary">{project.tags.join(', ')}</td>
 					<td class="year tabular secondary">{project.year}</td>
 				</tr>
@@ -51,14 +51,14 @@
 	</table>
 </section>
 
-<section class="wrap projects" aria-label="Case studies">
+<section class="wrap projects" aria-label="Projects">
 	{#each data.projects as project, index (project.slug)}
 		<article class="project" id={project.slug} aria-labelledby="{project.slug}-title">
 			<a class="plate-host plate-link" href="/work/{project.slug}" tabindex="-1" aria-hidden="true">
 				<Plate
 					kind={plateForProject[project.slug] ?? 'orbital'}
-					index="Case {pad(index + 1)}"
-					caption={project.industry}
+					index={project.title}
+					caption={project.type}
 					ratio="16 / 9"
 					name="plate-{project.slug}"
 				/>
@@ -73,7 +73,7 @@
 							style:view-transition-name="title-{project.slug}">{project.title}</a
 						>
 					</h2>
-					<p class="label">{project.year} · {project.industry}</p>
+					<p class="label">{project.name} · {project.year}</p>
 				</div>
 				<div class="body">
 					<p class="lead">{project.summary}</p>
@@ -83,7 +83,7 @@
 						{/each}
 					</ul>
 					<a class="open" href="/work/{project.slug}">
-						Read the case study <span class="arrow" aria-hidden="true">→</span>
+						Open project <span class="arrow" aria-hidden="true">→</span>
 						<span class="sr-only">: {project.title}</span>
 					</a>
 				</div>
@@ -106,10 +106,10 @@
 </section>
 
 <section class="wrap section closing" aria-labelledby="closing-title">
-	<p class="label">Have a difficult idea?</p>
+	<p class="label">Questions about the work?</p>
 	<h2 class="display" id="closing-title">
-		<a href="mailto:{siteConfig.contactEmail}?subject=Portfolio%20conversation">
-			Let’s make it tangible.<span class="arrow arrow--diagonal" aria-hidden="true">↗</span>
+		<a href="mailto:{siteConfig.contactEmail}?subject=Mk%20series">
+			Write to Hwan.<span class="arrow arrow--diagonal" aria-hidden="true">↗</span>
 		</a>
 	</h2>
 </section>

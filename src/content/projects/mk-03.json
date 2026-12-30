@@ -1,0 +1,58 @@
+{
+  "slug": "mk-03",
+  "title": "Mk.03",
+  "name": "Rust SystemMonitor",
+  "summary": "A real-time system observatory for the terminal, with a memory.",
+  "year": "2025–26",
+  "type": "Terminal application",
+  "tags": ["Rust 2024", "ratatui"],
+  "source": "https://github.com/667700996/Mk.03-Rust-SystemMonitor",
+  "licence": "MIT",
+  "premise": "Most monitors forget a spike once it scrolls past. This one keeps the whole screen it happened on.",
+  "hero": {
+    "headline": "A system monitor you can scrub in both directions.",
+    "subheadline": "Step back up to ten minutes, and the processes, gauges and events of that second return. Walk on past the live edge, and it draws a forecast of the next 60 samples."
+  },
+  "figures": [
+    {
+      "value": "600",
+      "label": "samples kept of every metric"
+    },
+    {
+      "value": "60",
+      "label": "samples ahead in the forecast"
+    },
+    {
+      "value": "0",
+      "label": "lines of unsafe Rust in its own crates"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "past",
+      "title": "Time travel",
+      "description": "Pausing stops the view and not the sampler, so it can return to any retained moment while new samples arrive."
+    },
+    {
+      "id": "future",
+      "title": "A forecast that answers for itself",
+      "description": "It finds earlier moments that look like this one and draws what may follow as a band, whose misses are bounded by proof."
+    },
+    {
+      "id": "record",
+      "title": "Recordings",
+      "description": "Sessions are written as delta-coded, checksummed files. They replay through the code that drew them live, and two can be lined up to show what differs."
+    }
+  ],
+  "system": [
+    "It runs on macOS, Linux and Windows.",
+    "Signals guard against a reused process ID.",
+    "The algorithm crate is no_std and has no dependencies.",
+    "A demo mode runs on a synthetic workstation."
+  ],
+  "checks": [
+    "A property test checks the forecast’s error bound on arbitrary series.",
+    "A test records a session, replays it and compares the text on screen.",
+    "Three fuzz targets run under libFuzzer."
+  ]
+}

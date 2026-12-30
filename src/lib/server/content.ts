@@ -1,6 +1,7 @@
 import { render } from "svelte/server";
 import type { Component } from "svelte";
 
+import { siteConfig } from "$lib/config/site";
 import { slugify } from "$lib/utils/format";
 
 /** Frontmatter as authored. Older entries use `excerpt` instead of `description`. */
@@ -81,7 +82,7 @@ function normalise(path: string, mod: PostModule): Post {
     tags: Array.isArray(meta.tags)
       ? meta.tags.map((tag) => String(tag).trim()).filter(Boolean)
       : [],
-    author: meta.author ?? "Mk.01 Studio",
+    author: meta.author ?? siteConfig.author.name,
     // Always measured: it is shown next to the word count and has to agree with it.
     readingTime: Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE)),
     wordCount,
@@ -93,6 +94,9 @@ const posts: Post[] = Object.entries(modules)
   .map(([path, mod]) => normalise(path, mod))
   .filter((post) => !post.draft)
   .sort((a, b) => b.date.localeCompare(a.date));
+
+/** A feed needs entries to list and full addresses to list them by. */
+export const hasFeed = posts.length > 0 && Boolean(siteConfig.url.origin);
 
 export function getAllPosts(): Post[] {
   return posts;

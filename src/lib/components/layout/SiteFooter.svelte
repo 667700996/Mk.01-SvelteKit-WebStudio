@@ -12,7 +12,7 @@
 			<div class="intro">
 				<a class="brand" href="/">MK.01</a>
 				<p class="secondary">
-					Independent design engineering practice.<br />Seoul, working globally.
+					A design-engineering portfolio.<br />Made by Hwan in Seoul.
 				</p>
 				<a class="link email" href="mailto:{siteConfig.contactEmail}">{siteConfig.contactEmail}</a>
 			</div>
@@ -30,7 +30,7 @@
 		</div>
 
 		<div class="bottom">
-			<p class="label">© 2026 MK.01</p>
+			<p class="label">© 2025 Hwan</p>
 			<p class="label">Seoul <LocalTime /></p>
 			<p class="label shortcuts">
 				<Kbd keys={['mod', 'K']} /> Search <Kbd keys={['G']} /> Grid <Kbd keys={['P']} /> Metrics

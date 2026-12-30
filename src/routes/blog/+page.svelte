@@ -41,10 +41,28 @@
 	});
 </script>
 
+<svelte:head>
+	{#if data.hasFeed}
+		<link rel="alternate" type="application/rss+xml" title="MK.01 Journal" href="/rss.xml" />
+	{/if}
+</svelte:head>
+
+{#if data.empty}
+	<PageHeader
+		label="Journal"
+		title="Nothing published yet."
+		lead="The work itself is in the labs and in the three projects."
+	>
+		{#snippet actions()}
+			<a class="button" href="/labs">Open the labs</a>
+			<a class="button button--quiet" href="/work">See the projects</a>
+		{/snippet}
+	</PageHeader>
+{:else}
 <PageHeader
 	label="Journal"
 	title="Thoughts on code, craft, and chaos."
-	lead="Field notes from the edge of web engineering. Design systems, shader experiments, and the business of building digital products."
+	lead="Notes on code, design systems and shader experiments."
 />
 
 <div class="wrap">
@@ -155,6 +173,7 @@
 		</nav>
 	{/if}
 </section>
+{/if}
 
 <style>
 	.toolbar {
