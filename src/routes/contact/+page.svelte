@@ -4,7 +4,6 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { siteConfig } from '$lib/config/site';
 	import { copyText } from '$lib/utils/clipboard';
-	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import { MESSAGE_MIN, topics, type ContactField } from './form';
 
@@ -214,7 +213,6 @@
 			<h2 class="label" id="direct-title">Direct channel</h2>
 			<a class="h4 email" href="mailto:{siteConfig.contactEmail}">{siteConfig.contactEmail}</a>
 			<dl class="facts">
-				<div><dt class="label">Local time</dt><dd>Seoul <LocalTime /></dd></div>
 				<div>
 					<dt class="label">Code</dt>
 					<dd><a class="link" href={siteConfig.author.url}>GitHub</a></dd>

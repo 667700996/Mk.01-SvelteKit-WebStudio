@@ -68,7 +68,7 @@ Six takes of `npm run preview`, one for each lab, are cut together at their orig
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/metrics-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/media/metrics-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics-dark.svg">
-  <img src="docs/media/metrics-light.svg" width="100%" alt="Eight figures: 6,864 lines of engine source; 40 hand-written GLSL shaders; up to 16,384 instanced particles in one draw call; 0 runtime dependencies; 69 kB of home page JavaScript, gzip; 126 unit tests; 216 browser tests; 17 routes checked by axe.">
+  <img src="docs/media/metrics-light.svg" width="100%" alt="Eight figures: 6,864 lines of engine source; 40 hand-written GLSL shaders; up to 16,384 instanced particles in one draw call; 0 runtime dependencies; 68 kB of home page JavaScript, gzip; 126 unit tests; 216 browser tests; 17 routes checked by axe.">
 </picture>
 
 <details>
@@ -80,7 +80,7 @@ Six takes of `npm run preview`, one for each lab, are cut together at their orig
 - **40 GLSL shaders.** The colophon counts them too; the same table in [Deep dives](#-deep-dives) splits them by module.
 - **16,384 instanced particles.** This is the top of the instance ladder in [Sonic Orbit](#sonic-orbit).
 - **0 runtime dependencies.** [`package.json`](package.json) has only `devDependencies`; the client source maps and font files of `npx vite build --sourcemap` show only what [Design decisions](#-design-decisions) names.
-- **69&nbsp;kB of home page JavaScript.** The size is measured on the production build, gzip; see [Performance](#-performance).
+- **68&nbsp;kB of home page JavaScript.** The size is measured on the production build, gzip; see [Performance](#-performance).
 - **126 unit tests and 216 browser tests.** [Quality and correctness](#-quality-and-correctness) describes both suites.
 - **17 routes checked by axe.** [Accessibility](#-accessibility) says how they are checked.
 
@@ -1766,7 +1766,7 @@ The browser suite fails if a home-page script carries one of four engine markers
 
 "Opens" starts at the pointer: links preload on hover, so pointing at a lab's link already fetches its engine.
 
-The home page loads 35 JavaScript files: 162&nbsp;kB uncompressed (158&nbsp;KiB), 68.6&nbsp;kB gzip. The chart shows what each lab page loads beyond the home page's files:
+The home page loads 34 JavaScript files: 161&nbsp;kB uncompressed (157&nbsp;KiB), 67.9&nbsp;kB gzip. The chart shows what each lab page loads beyond the home page's files:
 
 ```mermaid
 ---
@@ -1784,7 +1784,7 @@ config:
 ---
 xychart-beta
   accTitle: JavaScript a lab loads beyond the home page, kB gzip
-  accDescr: Beyond the 68.6 kB gzip of the home page, Holo Cascade loads 26.2 kB, Flicker Field 12.3, Sonic Orbit 16.4, Glyph Suite 15.3, Sense Grid 11.0 and Quantum Docs 9.6.
+  accDescr: Beyond the 67.9 kB gzip of the home page, Holo Cascade loads 26.2 kB, Flicker Field 12.3, Sonic Orbit 16.4, Glyph Suite 15.3, Sense Grid 11.0 and Quantum Docs 9.6.
   title "JavaScript a lab loads beyond the home page (kB, gzip)"
   x-axis ["Holo Cascade", "Flicker Field", "Sonic Orbit", "Glyph Suite", "Sense Grid", "Quantum Docs"]
   y-axis "kB" 0 --> 30
@@ -1803,11 +1803,11 @@ xychart-beta
 
 </details>
 
-Glyph Suite's Drum mode adds 13.5&nbsp;kB more when you open it. The per-lab figures overlap, because ten chunks, 9.2&nbsp;kB gzip together, are shared by two or more labs. The flow diagram splits all 173.2&nbsp;kB of client JavaScript so that every byte is counted once:
+Glyph Suite's Drum mode adds 13.5&nbsp;kB more when you open it. The per-lab figures overlap, because ten chunks, 9.2&nbsp;kB gzip together, are shared by two or more labs. The flow diagram splits all 172.6&nbsp;kB of client JavaScript so that every byte is counted once:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/js-flow-dark.svg">
-  <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 173.2 kB of client JavaScript, gzip: 68.6 kB for the home page and runtime, 30.7 kB for other pages and 74.0 kB of lab chunks, of which 9.2 kB is shared by two or more labs. The folded table gives every part.">
+  <img src="docs/media/diagrams/js-flow-light.svg" width="100%" alt="Sankey diagram of 172.6 kB of client JavaScript, gzip: 67.9 kB for the home page and runtime, 30.7 kB for other pages and 74.0 kB of lab chunks, of which 9.2 kB is shared by two or more labs. The folded table gives every part.">
 </picture>
 
 <sub>Drawn with Mermaid `sankey-beta` and committed as an image, because Mermaid blends sankey links with `multiply`, which turns them black on a dark page. Chunk names hash differently per build, so a rebuild moves the total by a few bytes. The source is [`js-flow.mmd`](docs/media/diagrams/js-flow.mmd), recoloured to match this page.</sub>
@@ -1819,7 +1819,7 @@ Glyph Suite's Drum mode adds 13.5&nbsp;kB more when you open it. The per-lab fig
 
 | Part                             | kB gzip |
 | -------------------------------- | ------: |
-| Home page and runtime            |    68.6 |
+| Home page and runtime            |    67.9 |
 | Other pages                      |    30.7 |
 | Lab chunks                       |    74.0 |
 | &emsp;Glyph Suite, Drum included |    22.2 |
@@ -1827,7 +1827,7 @@ Glyph Suite's Drum mode adds 13.5&nbsp;kB more when you open it. The per-lab fig
 | &emsp;shared by two or more labs |     9.2 |
 | &emsp;Sonic Orbit                |     7.7 |
 | &emsp;Quantum Docs               |     6.9 |
-| &emsp;Sense Grid                 |     5.4 |
+| &emsp;Sense Grid                 |     5.5 |
 | &emsp;Flicker Field              |     4.9 |
 
 </details>
@@ -2129,14 +2129,14 @@ _The engines are new code for published ideas: each work, in the order it appear
 
 ## ◆ Codebase
 
-_The whole site is about 17,500 lines of code in 119 files, and its engines are 5,975 of them._
+_The whole site is about 17,500 lines of code in 118 files, and its engines are 5,975 of them._
 
 Counted with cloc 2.12 over git-tracked files; the engine folder is 31 files, or 6,864 non-blank lines with comments. Tests are separated by file name (`*.test.ts`); the unit tests are the `src/**/*.test.ts` files.
 
 | Scope                                   | Files | Code lines |
 | --------------------------------------- | ----: | ---------: |
-| `src/` without tests                    |   119 |     17,466 |
-| ↳ Svelte                                |    40 |      9,397 |
+| `src/` without tests                    |   118 |     17,420 |
+| ↳ Svelte                                |    39 |      9,351 |
 | ↳ TypeScript                            |    66 |      7,223 |
 | ↳ CSS                                   |     3 |        585 |
 | ↳ JSON, HTML                            |    10 |        261 |
@@ -2144,7 +2144,7 @@ Counted with cloc 2.12 over git-tracked files; the engine folder is 31 files, or
 | Unit tests                              |    12 |      1,000 |
 | Browser tests and route list (`tests/`) |    10 |        878 |
 
-On top of the code, cloc counts 2,144 blank and 1,293 comment lines in `src/` without tests (558 and 889 of them in the engine folder). The per-language blank and comment counts are in [`evidence.md`](docs/evidence.md#codebase).
+On top of the code, cloc counts 2,136 blank and 1,292 comment lines in `src/` without tests (558 and 889 of them in the engine folder). The per-language blank and comment counts are in [`evidence.md`](docs/evidence.md#codebase).
 
 The engine's share by module is in the [Deep dives](#-deep-dives) table. The annotated tree says what lives where.
 

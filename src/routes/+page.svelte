@@ -2,7 +2,6 @@
 	import { siteConfig } from '$lib/config/site';
 	import EngineeringRecord from '$lib/components/home/EngineeringRecord.svelte';
 	import SignalField from '$lib/components/home/SignalField.svelte';
-	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import Plate, { plateForProject } from '$lib/components/ui/Plate.svelte';
 	import SectionHead from '$lib/components/ui/SectionHead.svelte';
 	import { pad } from '$lib/utils/format';
@@ -67,7 +66,6 @@
 	<div class="wrap hero-inner">
 		<div class="grid hero-meta label">
 			<p>Creative technologist × Product engineer</p>
-			<p>Seoul — 37.5665° N, 126.9780° E</p>
 			<p>Portfolio / Selected systems</p>
 		</div>
 
@@ -241,7 +239,6 @@
 		</h2>
 		<div class="contact-foot">
 			<a class="link" href="mailto:{siteConfig.contactEmail}">{siteConfig.contactEmail}</a>
-			<p class="label">Seoul <LocalTime /></p>
 		</div>
 	</div>
 </section>
@@ -323,7 +320,7 @@
 	}
 
 	.hero-meta p {
-		grid-column: span 4;
+		grid-column: span 6;
 	}
 
 	.hero-meta p:last-child {
@@ -627,24 +624,12 @@
 	}
 
 	.contact-foot {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-4);
 		font-size: var(--text-lead);
 	}
 
 	/* Responsive ----------------------------------------------------------- */
 
 	@media (max-width: 63.99rem) {
-		.hero-meta p {
-			grid-column: span 6;
-		}
-
-		.hero-meta p:nth-child(2) {
-			display: none;
-		}
-
 		.meta,
 		.statement,
 		.principle figcaption,
@@ -746,10 +731,6 @@
 
 		.contact-meta p:last-child {
 			margin-top: var(--space-2);
-		}
-
-		.contact-foot {
-			flex-direction: column;
 		}
 	}
 </style>

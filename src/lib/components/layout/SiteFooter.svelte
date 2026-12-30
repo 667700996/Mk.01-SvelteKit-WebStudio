@@ -2,7 +2,6 @@
 	import { footerNav } from '$config/navigation.config';
 	import { siteConfig } from '$lib/config/site';
 	import Kbd from '$lib/components/ui/Kbd.svelte';
-	import LocalTime from '$lib/components/ui/LocalTime.svelte';
 	import ThemeSwitch from '$lib/components/ui/ThemeSwitch.svelte';
 </script>
 
@@ -12,7 +11,7 @@
 			<div class="intro">
 				<a class="brand" href="/">MK.01</a>
 				<p class="secondary">
-					A design-engineering portfolio.<br />Made by Hwan in Seoul.
+					A design-engineering portfolio.<br />Made by Hwan.
 				</p>
 				<a class="link email" href="mailto:{siteConfig.contactEmail}">{siteConfig.contactEmail}</a>
 			</div>
@@ -31,7 +30,6 @@
 
 		<div class="bottom">
 			<p class="label">© 2025 Hwan</p>
-			<p class="label">Seoul <LocalTime /></p>
 			<p class="label shortcuts">
 				<Kbd keys={['mod', 'K']} /> Search <Kbd keys={['G']} /> Grid <Kbd keys={['P']} /> Metrics
 			</p>

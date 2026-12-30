@@ -96,7 +96,7 @@ numbers refer to the README in the same commit as this page.
   <sub>line 63 · C401 · defined on the page: the setting used in the recording (the lab's own range is 1-32)</sub>
 - The file is 960 × 660, 270 frames, 2.3 MB.  
   <sub>line 63 · C009 · recomputed from the repository: `docs/media/demo.webp` header and size</sub>
-- Image description: Eight figures: 6,864 lines of engine source; 40 hand-written GLSL shaders; up to 16,384… (figures: 0, 69, 126, 216, 17)  
+- Image description: Eight figures: 6,864 lines of engine source; 40 hand-written GLSL shaders; up to 16,384… (figures: 0, 68, 126, 216, 17)  
   <sub>line 71 · C003 · measured (see the methods): recomputed: colophon count, orbit.ts count, `package.json`, `tests/routes.ts`, `npx vitest run`, `npx playwright test --list`; measured: `node docs/tools/measure-bundle.mjs`</sub>
 - \- 6,864 lines of engine source. The colophon counts them from the source; the table in…  
   <sub>line 79 · C380 · recomputed from the repository: the colophon's count (`src/routes/colophon/+page.server.ts`)</sub>
@@ -106,7 +106,7 @@ numbers refer to the README in the same commit as this page.
   <sub>line 81 · C382 · recomputed from the repository: orbit.ts count default</sub>
 - \- 0 runtime dependencies. `package.json` has only `devDependencies`; the client source…  
   <sub>line 82 · C383 · recomputed from the repository: `package.json` has no dependencies field</sub>
-- \- 69 kB of home page JavaScript. The size is measured on the production build, gzip; see…  
+- \- 68 kB of home page JavaScript. The size is measured on the production build, gzip; see…  
   <sub>line 83 · C384 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
 - \- 126 unit tests and 216 browser tests. Quality and correctness describes both suites.  
   <sub>line 84 · C385 · recomputed from the repository: `npx vitest run`, `npx playwright test --list`</sub>
@@ -724,9 +724,9 @@ numbers refer to the README in the same commit as this page.
   <sub>line 1764 · C219 · recomputed from the repository: `tests/performance.test.ts` LCP</sub>
 - Cumulative Layout Shift on `/` · < 0.1  
   <sub>line 1765 · C220 · recomputed from the repository: `tests/performance.test.ts` CLS</sub>
-- The home page loads 35 JavaScript files: 162 kB uncompressed (158 KiB), 68.6 kB gzip.  
+- The home page loads 34 JavaScript files: 161 kB uncompressed (157 KiB), 67.9 kB gzip.  
   <sub>line 1769 · C221 · measured (see the methods): `node docs/tools/measure-bundle.mjs`: the home page</sub>
-- Diagram description: Beyond the 68.6 kB gzip of the home page, Holo Cascade loads 26.2 kB, Flicker Field… (figures: 12.3, 16.4, 15.3, 11.0, 9.6)  
+- Diagram description: Beyond the 67.9 kB gzip of the home page, Holo Cascade loads 26.2 kB, Flicker Field… (figures: 12.3, 16.4, 15.3, 11.0, 9.6)  
   <sub>line 1787 · C224 · measured (see the methods): `node docs/tools/measure-bundle.mjs`</sub>
 - y-axis kB, 0 to 30  
   <sub>line 1790 · C222 · defined on the page: axis range</sub>
@@ -738,11 +738,11 @@ numbers refer to the README in the same commit as this page.
   <sub>line 1806 · C448 · measured (see the methods): `node docs/tools/measure-bundle.mjs` openingDrum</sub>
 - The per-lab figures overlap, because ten chunks, 9.2 kB gzip together, are shared by two…  
   <sub>line 1806 · C187 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition (sharedByLabs: 11 files)</sub>
-- The flow diagram splits all 173.2 kB of client JavaScript so that every byte is counted…  
+- The flow diagram splits all 172.6 kB of client JavaScript so that every byte is counted…  
   <sub>line 1806 · C226 · measured (see the methods): `node docs/tools/measure-bundle.mjs` all</sub>
-- Image description: Sankey diagram of 173.2 kB of client JavaScript, gzip: 68.6 kB for the home page and… (figures: 30.7, 74.0, 9.2)  
+- Image description: Sankey diagram of 172.6 kB of client JavaScript, gzip: 67.9 kB for the home page and… (figures: 30.7, 74.0, 9.2)  
   <sub>line 1810 · C227 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Home page and runtime · 68.6  
+- Home page and runtime · 67.9  
   <sub>line 1822 · C228 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition; same as C238</sub>
 - Other pages · 30.7  
   <sub>line 1823 · C229 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
@@ -758,7 +758,7 @@ numbers refer to the README in the same commit as this page.
   <sub>line 1828 · C232 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
 - Quantum Docs · 6.9  
   <sub>line 1829 · C233 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
-- Sense Grid · 5.4  
+- Sense Grid · 5.5  
   <sub>line 1830 · C235 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
 - Flicker Field · 4.9  
   <sub>line 1831 · C236 · measured (see the methods): `node docs/tools/measure-bundle.mjs` partition</sub>
@@ -934,8 +934,8 @@ numbers refer to the README in the same commit as this page.
 **Full cloc counts.** The README's table keeps files and code lines; the
 blank and comment lines are here, per language.
 
-- `src/` without tests: 119 files, 2,144 blank, 1,293 comment, 17,466 code
-  - Svelte: 40 files, 1,287 blank, 224 comment, 9,397 code
+- `src/` without tests: 118 files, 2,136 blank, 1,292 comment, 17,420 code
+  - Svelte: 39 files, 1,279 blank, 223 comment, 9,351 code
   - TypeScript: 66 files, 752 blank, 1,027 comment, 7,223 code
   - CSS: 3 files, 105 blank, 42 comment, 585 code
   - JSON: 9 files, 0 blank, 0 comment, 234 code
@@ -946,15 +946,15 @@ blank and comment lines are here, per language.
 
 The section's entries:
 
-- The whole site is about 17,500 lines of code in 119 files, and its engines are 5,975 of…  
+- The whole site is about 17,500 lines of code in 118 files, and its engines are 5,975 of…  
   <sub>line 2132 · C411 · recomputed from the repository: cloc</sub>
 - Counted with cloc 2.12 over git-tracked files; the engine folder is 31 files, or 6,864… (figure: 2.12)  
   <sub>line 2134 · C304 · recomputed from the repository: cloc --version</sub>
 - Counted with cloc 2.12 over git-tracked files; the engine folder is 31 files, or 6,864… (figures: 31, 6,864)  
   <sub>line 2134 · C412 · recomputed from the repository: cloc; non-blank lines of `src/lib/engine`</sub>
-- `src/` without tests · 119 · 17,466  
+- `src/` without tests · 118 · 17,420  
   <sub>line 2138 · C305 · recomputed from the repository: cloc</sub>
-- ↳ Svelte · 40 · 9,397  
+- ↳ Svelte · 39 · 9,351  
   <sub>line 2139 · C306 · recomputed from the repository: cloc</sub>
 - ↳ TypeScript · 66 · 7,223  
   <sub>line 2140 · C307 · recomputed from the repository: cloc</sub>
@@ -968,7 +968,7 @@ The section's entries:
   <sub>line 2144 · C311 · recomputed from the repository: cloc</sub>
 - Browser tests and route list (`tests/`) · 10 · 878  
   <sub>line 2145 · C312 · recomputed from the repository: cloc</sub>
-- On top of the code, cloc counts 2,144 blank and 1,293 comment lines in `src/` without… (figures: 558, 889)  
+- On top of the code, cloc counts 2,136 blank and 1,292 comment lines in `src/` without… (figures: 558, 889)  
   <sub>line 2147 · C313 · recomputed from the repository: cloc</sub>
 - ├── routes/ 17 pages, the journal's hidden while it is empty  
   <sub>line 2158 · C343 · recomputed from the repository: `tests/routes.ts`, which lists every page; `npm run build` prerenders all but `/blog` and `/contact`</sub>

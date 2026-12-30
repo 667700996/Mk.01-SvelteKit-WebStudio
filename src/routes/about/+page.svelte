@@ -37,7 +37,7 @@
 <header class="wrap hero">
 	<div class="grid meta label">
 		<p>Profile / MK.01</p>
-		<p>Seoul, Republic of Korea</p>
+		<p>Made by Hwan</p>
 	</div>
 	<p class="kicker">Designer in the code. Engineer in the concept.</p>
 	<h1 class="title">
