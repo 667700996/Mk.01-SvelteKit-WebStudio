@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { siteConfig } from '$lib/config/site';
 	import { statusLabel } from '$modules/labs';
 	import { pad } from '$lib/utils/format';
+	import Bench from '$lib/components/labs/Bench.svelte';
 	import LabGlyph from '$lib/components/labs/LabGlyph.svelte';
+	import { media } from '$lib/components/labs/word';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 
 	let { data } = $props();
+
+	const mediaOf = (slug: string) => media.filter((medium) => medium.slug === slug).map(({ name }) => name);
 
 	const counts = $derived(
 		data.experiments.reduce(
@@ -18,17 +21,10 @@
 <PageHeader
 	label="Mk.01 Labs — {pad(data.experiments.length)} experiments"
 	title="Living web experiments."
-	lead="Seven experiments that run live in your browser, each on an engine written for it. The source of every one is public."
->
-	{#snippet actions()}
-		<a class="button" href="mailto:{siteConfig.contactEmail}?subject=Mk.01%20labs">
-			Ask about a lab
-		</a>
-		<a class="button button--quiet" href="/work">
-			See selected work <span class="arrow" aria-hidden="true">→</span>
-		</a>
-	{/snippet}
-</PageHeader>
+	lead="Say what you want, and the page works out how: a glass that throws your word, the bone that holds it up, the numbers that give your answer. Then it runs the result forwards, to check. Eight experiments, each on an engine written for it."
+/>
+
+<Bench labs={Object.fromEntries(data.experiments.map(({ slug, title }) => [slug, title]))} />
 
 <section class="wrap index" aria-labelledby="experiments-title">
 	<div class="summary label">
@@ -58,6 +54,9 @@
 					</div>
 					<h3 class="h4">{experiment.title}</h3>
 					<p class="secondary">{experiment.summary}</p>
+					{#if mediaOf(experiment.slug).length}
+						<p class="takes">Makes your word of {mediaOf(experiment.slug).join(' and ').toLowerCase()}</p>
+					{/if}
 					<p class="label tech">{experiment.tech.join(' · ')}</p>
 					<span class="open">Open experiment <span class="arrow" aria-hidden="true">→</span></span>
 				</a>
@@ -150,6 +149,12 @@
 	.card p.secondary {
 		margin-top: var(--space-2);
 		max-width: 28em;
+	}
+
+	.takes {
+		margin-top: var(--space-3);
+		font-size: var(--text-small);
+		font-weight: 520;
 	}
 
 	.tech {

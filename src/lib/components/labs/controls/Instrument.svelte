@@ -19,6 +19,7 @@
 		resetDisabled = false,
 		aspect = '16 / 10',
 		aspectMobile = '4 / 3.4',
+		grows = false,
 		label
 	}: {
 		stage: Snippet;
@@ -33,12 +34,14 @@
 		resetDisabled?: boolean;
 		aspect?: string;
 		aspectMobile?: string;
+		/** The stage takes its height from what it holds, which can measure the stage's width in cqi. */
+		grows?: boolean;
 		label: string;
 	} = $props();
 </script>
 
 <section class="instrument" aria-label={label}>
-	<div class="stage" style:--aspect={aspect} style:--aspect-mobile={aspectMobile}>
+	<div class="stage" class:grows style:--aspect={aspect} style:--aspect-mobile={aspectMobile}>
 		{@render stage()}
 		{#if unsupported}
 			<div class="unsupported" role="status">
@@ -115,8 +118,18 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
+	}
+
+	/* A canvas takes every finger, unless its lab says otherwise. */
+	:where(.stage) :global(canvas) {
 		touch-action: none;
 		cursor: crosshair;
+	}
+
+	.stage.grows {
+		aspect-ratio: auto;
+		max-height: none;
+		container-type: inline-size;
 	}
 
 	.hud {

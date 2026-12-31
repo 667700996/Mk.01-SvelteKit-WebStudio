@@ -1,10 +1,10 @@
 {
   "slug": "flicker-field",
   "title": "Flicker Field",
-  "summary": "Gray–Scott reaction–diffusion integrated on the GPU, growing coral, mitosis and labyrinths out of the wordmark.",
-  "tech": ["WebGL2", "RG32F ping-pong", "9-point Laplacian"],
+  "summary": "Type a word, and it grows from one cell for each letter. Cut it and it heals. Or let the page find what it came from in the Game of Life: patterns that become the word, generations before it.",
+  "tech": ["Neural cellular automaton", "Backpropagation in GLSL", "SAT solver", "WebGL2"],
   "status": "production",
   "links": {
-    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/reaction"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/tissue"
   }
 }

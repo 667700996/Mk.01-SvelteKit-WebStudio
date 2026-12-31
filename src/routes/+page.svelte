@@ -178,7 +178,7 @@
 
 	<div class="engines" data-reveal>
 		<p class="label engines-head">
-			<span>Seven more engines, each written for its lab</span>
+			<span>Eight more engines, each written for its lab</span>
 			<a class="link" href="/labs">All labs</a>
 		</p>
 		<ol class="engine-list" role="list">

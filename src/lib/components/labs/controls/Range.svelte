@@ -98,4 +98,23 @@
 	input:focus-visible {
 		outline-offset: 2px;
 	}
+
+	/* Forced colours drop the backgrounds: the track and the thumb get outlines instead. */
+	@media (forced-colors: active) {
+		input::-webkit-slider-runnable-track {
+			outline: 1px solid ButtonText;
+		}
+
+		input::-moz-range-track {
+			outline: 1px solid ButtonText;
+		}
+
+		input::-webkit-slider-thumb {
+			border: 2px solid ButtonText;
+		}
+
+		input::-moz-range-thumb {
+			border: 2px solid ButtonText;
+		}
+	}
 </style>

@@ -7,11 +7,20 @@
 	dependency structure, not from a picture.
 -->
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import Range from '$lib/components/labs/controls/Range.svelte';
-	import { ask, leanings, open, type Question } from '$lib/engine/calc/question';
+	import {
+		ask,
+		leanings,
+		open,
+		prove,
+		type Inquiry,
+		type Proof,
+		type Question
+	} from '$lib/engine/calc/question';
 	import { Sheet, type Cell } from '$lib/engine/calc/sheet';
 	import { answer, choices } from '$lib/engine/calc/tape';
+	import { createDesk, type Desk } from '$lib/engine/desk';
 
 	interface Input {
 		name: string;
@@ -134,15 +143,83 @@
 		void edits;
 		return answers.filter((name) => typeof sheet.get(name) === 'number');
 	});
+	const units = () =>
+		Object.fromEntries(
+			keep
+				.filter(
+					(name) =>
+						name !== asked &&
+						sheet.cells.get(name)?.deps.length &&
+						typeof sheet.get(name) === 'number'
+				)
+				.map((name) => [name, within(name, Number(sheet.get(name)))])
+		);
 	const question = $derived.by(() => {
 		void opened;
-		const kept = keep.filter(
-			(name) => name !== asked && sheet.cells.get(name)?.deps.length && typeof sheet.get(name) === 'number'
-		);
-		const units = kept.map((name) => [name, within(name, Number(sheet.get(name)))]);
-		return open(sheet, asked, inputs, new Set(held), Object.fromEntries(units));
+		return open(sheet, asked, inputs, new Set(held), units(), true);
 	});
-	const live = $derived(typeof question === 'string' ? null : question);
+
+	// With answers kept, how far this one can go is proven off the main thread.
+	let proven = $state.raw<({ of: Question } & Proof) | null>(null);
+	const proving = $derived(
+		typeof question !== 'string' &&
+			question.kept.length > 0 &&
+			(proven?.of !== question || opened !== edits)
+	);
+	const like = (one: Question, other: Question) =>
+		one.name === other.name &&
+		String(one.inputs) === String(other.inputs) &&
+		String(one.kept.map(({ name }) => name)) === String(other.kept.map(({ name }) => name));
+	/** The question with the best ends known. While new ones are proven, the last ones stand in. */
+	const live = $derived.by((): Question | null => {
+		if (typeof question === 'string') return null;
+		if (!question.kept.length || !proven || !like(proven.of, question)) return question;
+		return {
+			...question,
+			reach: proven.reach,
+			words: proving ? question.words : proven.words
+		};
+	});
+
+	let desk: Desk<Inquiry> | null = null;
+	onMount(() => () => desk?.destroy());
+	$effect(() => {
+		const mine = question;
+		if (typeof mine === 'string' || !mine.kept.length) return desk?.stop();
+		untrack(() => {
+			desk ??= createDesk<Inquiry, Proof>(
+				() =>
+					new Worker(new URL('$lib/engine/calc/prove.worker.ts', import.meta.url), {
+						type: 'module'
+					}),
+				async () => prove,
+				{
+					news: settled,
+					// No closer ends were found, and the ones at hand hold.
+					done: () => {
+						if (typeof question !== 'string' && proven?.of !== question) settled(question);
+					},
+					failed: (reason) => {
+						console.error(reason);
+						if (typeof question !== 'string') settled(question);
+					}
+				}
+			);
+			desk.start({
+				sources: Object.fromEntries([...sheet.cells].map(([name, { source }]) => [name, source])),
+				name: asked,
+				inputs: $state.snapshot(inputs),
+				held: $state.snapshot(held),
+				keep: units()
+			});
+		});
+	});
+	function settled(proof: Proof) {
+		if (typeof question === 'string') return;
+		proven = { of: question, ...proof };
+		// The search failed without knowing the furthest points. Now it does.
+		if (verdict.kind === 'none' && wanted !== null) pull(wanted);
+	}
 
 	/** How far each answer in the prose can go, for its slider, and which of them say words. */
 	const reaches = $derived.by(() => {
@@ -224,7 +301,7 @@
 			return `${asked} can't say ${verdict.want}: every choice of inputs is ruled out.`;
 		if (verdict.kind === 'none')
 			return `No way found to make ${asked} ${verdict.want} with the rest kept. That is not a proof that there is none.`;
-		return 'Say what an answer should be, and the inputs move: by as little as possible, each counted as a share of what it was.';
+		return 'Say what an answer should be, and the inputs move as little as the search can manage, each counted as a share of what it was.';
 	});
 	$effect(() => {
 		const text = verdict.kind === 'idle' ? '' : outcome;
@@ -298,7 +375,8 @@
 		const observer = new ResizeObserver(() => {
 			if (node.clientWidth !== width) node.style.minHeight = '';
 			width = node.clientWidth;
-			node.style.minHeight = `${node.offsetHeight}px`;
+			// Not offsetHeight, which is rounded up, and would make the page a pixel longer.
+			node.style.minHeight = `${node.getBoundingClientRect().height}px`;
 		});
 		observer.observe(node);
 		return () => observer.disconnect();
@@ -308,6 +386,7 @@
 	const end = (v: number, word: string) =>
 		Number.isFinite(v) ? `${word} ${show(asked, v)}` : '';
 	const proof = $derived.by(() => {
+		if (proving) return 'Proving how far, with the rest kept';
 		const { low, high } = live?.reach ?? { low: 0, high: 0 };
 		const ends = [end(low, 'below'), end(high, 'above')].filter(Boolean).join(' or ');
 		return ends ? `Proven: nothing ${ends}` : 'No limit either way';
@@ -603,7 +682,7 @@
 			<div class="want">
 				{#if typeof question === 'string'}
 					<p class="secondary">{question}.</p>
-				{:else if question.reach}
+				{:else if live?.reach}
 					<Range
 						id="want"
 						label="What it should be"
@@ -614,13 +693,13 @@
 						bind:value={() => at, slide}
 					/>
 					<p class="ends tabular">
-						<span>{show(asked, question.reach.found[0])}</span>
+						<span>{show(asked, live.reach.found[0])}</span>
 						<span class="proof">{proof}</span>
-						<span>{show(asked, question.reach.found[1])}</span>
+						<span>{show(asked, live.reach.found[1])}</span>
 					</p>
 				{:else}
 					<div class="words" role="group" aria-label="What it should say">
-						{#each question.words as word (word.text)}
+						{#each live?.words ?? [] as word (word.text)}
 							<button
 								type="button"
 								class="chip"

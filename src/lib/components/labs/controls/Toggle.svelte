@@ -57,4 +57,27 @@
 		translate: 1rem 0;
 		background: var(--bg);
 	}
+
+	/* Forced colours drop the backgrounds, which are all there is to see. */
+	@media (forced-colors: active) {
+		.switch {
+			border: 1px solid ButtonText;
+		}
+
+		.switch::after {
+			top: 1px;
+			left: 1px;
+			background: ButtonText;
+			forced-color-adjust: none;
+		}
+
+		.switch:checked {
+			background: Highlight;
+			forced-color-adjust: none;
+		}
+
+		.switch:checked::after {
+			background: HighlightText;
+		}
+	}
 </style>

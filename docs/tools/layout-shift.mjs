@@ -16,6 +16,7 @@ import { chromium } from "@playwright/test";
 const BASE = process.env.BASE ?? "http://localhost:4173";
 const labs = [
   "caustic-lens",
+  "bone-script",
   "holo-cascade",
   "flicker-field",
   "sonic-orbit",

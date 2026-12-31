@@ -16,12 +16,26 @@ export interface Stamp {
   node: string;
 }
 
+/**
+ * The three rules that make replicas agree. The lab can take each of them away,
+ * and check.ts then finds the shortest way in which that goes wrong.
+ */
+export interface Rules {
+  /** A clock moves past every stamp that arrives. Without this it only keeps its own order. */
+  learn: boolean;
+  /** Equal times are put in order by the name of the replica. */
+  names: boolean;
+  /** Deleting leaves a mark behind, with a stamp of its own. */
+  marks: boolean;
+}
+export const RULES: Rules = { learn: true, names: true, marks: true };
+
 export const ZERO: Stamp = { wall: 0, counter: 0, node: "" };
 
-export function compare(a: Stamp, b: Stamp): number {
-  return (
-    a.wall - b.wall || a.counter - b.counter || (a.node < b.node ? -1 : a.node > b.node ? 1 : 0)
-  );
+export function compare(a: Stamp, b: Stamp, { names } = RULES): number {
+  const time = a.wall - b.wall || a.counter - b.counter;
+  if (time || !names) return time;
+  return a.node < b.node ? -1 : a.node > b.node ? 1 : 0;
 }
 
 /** Sortable string form: lexicographic order equals causal order. */
@@ -40,8 +54,10 @@ export class Clock {
   constructor(
     readonly node: string,
     private readonly now: () => number = Date.now,
+    private readonly rules = RULES,
+    last: Stamp = { wall: 0, counter: 0, node },
   ) {
-    this.#last = { wall: 0, counter: 0, node };
+    this.#last = last;
   }
 
   get last(): Stamp {
@@ -61,6 +77,7 @@ export class Clock {
 
   /** Folds in a remote stamp, so our next tick is ordered after it. */
   receive(remote: Stamp): Stamp {
+    if (!this.rules.learn) return this.#last;
     const physical = this.now();
     const local = this.#last;
     const wall = Math.max(physical, local.wall, remote.wall);

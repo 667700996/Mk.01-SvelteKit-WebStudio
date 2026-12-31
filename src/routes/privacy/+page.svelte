@@ -8,7 +8,8 @@
 			items: [
 				'Your choice of a light or dark theme, if you make one (local storage, mk01-theme). Choosing Auto deletes it.',
 				'Whether the metrics panel is open (local storage, mk01-hud). Closing the panel deletes it.',
-				'Your scroll position on each page, so that the Back button returns to it (session storage). It goes when you close the tab.'
+				'Your scroll position on each page, so that the Back button returns to it (session storage). It goes when you close the tab.',
+				'A word that you type in a lab. It goes into the page’s address, after the #, so that a reload or a link keeps it. Browsers keep that part to themselves and do not send it.'
 			]
 		},
 		{
@@ -29,7 +30,7 @@
 <PageHeader
 	label="Privacy"
 	title="What this site keeps."
-	lead="Two settings and your scroll position, all in your own browser."
+	lead="Two settings, your scroll position and a word, all in your own browser."
 />
 
 <section class="wrap" aria-label="Details">

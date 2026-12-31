@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The seven labs together hold a synthesiser, two GPU solvers, a worker and a
+The eight labs together hold a synthesiser, two GPU solvers, a worker and a
 parser. Loading all of them on any lab page would charge every visitor for
 code they never run.
 
@@ -16,7 +16,7 @@ instrument and the page keeps its height when the engine starts. The glyph
 worker is emitted as a separate module worker.
 
 Until 2026-12-29 the page awaited the import itself, behind a placeholder of
-the default stage's size. No single box fits seven different instruments, so
+the default stage's size. No single box fits eight different instruments, so
 every lab page grew when its chunks arrived.
 
 ## Consequences

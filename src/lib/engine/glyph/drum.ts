@@ -4,21 +4,27 @@
  * the sum of its modes (strike.ts), and seen as those same modes, slowed down.
  *
  *   solve    the worker sends one skin at a time; its modes go into an atlas
+ *   bend     if a chord is asked for, the outline moves until the skin has it
  *   strike   adds a push to every mode of one skin; nothing else changes
  *   frame    turn each mode by its own angle, fade it, sum them all per pixel
  */
 import { readTokens, rotateHue } from "../color";
+import { createDesk } from "../desk";
 import { createGL, createPass, createTarget, formats, uploadTexture, type Target } from "../gl";
 import { createSurface } from "../surface";
-import type { DrumReply } from "./drum.worker";
-import type { Skin, SkinJob } from "./skins";
+import { chordOf, IN_TUNE, type Tuning } from "./chords";
+import { inlay, toSvg } from "./outline";
+import type { Bend, Skin, SkinJob } from "./skins";
 import { blow, synthesise, voice, type Voice } from "./strike";
 import { twins } from "./twins";
+import { typeReady } from "../word";
 
 export interface DrumParams {
   word: string;
   /** Two drums with one spectrum instead of the word. */
   twins: boolean;
+  /** What the letters are bent to sound like, or `drawn` to leave them alone. */
+  tuning: Tuning;
   /** Hz of the lowest mode of the word. */
   lowest: number;
   /** Seconds the lowest mode takes to fall to 1/e. */
@@ -35,10 +41,15 @@ export interface DrumLetter {
   name: string;
   /** Hz, ascending, of all its skins together. */
   pitches: number[];
+  /** The name of its chord, and Hz of the notes, once its shape has them. */
+  chord?: string;
+  notes: number[];
+  /** It is being bent, and can't be struck. */
+  passing: boolean;
 }
 
 export interface DrumStatus {
-  phase: "blank" | "solving" | "ready" | "failed";
+  phase: "blank" | "solving" | "bending" | "ready" | "failed";
   word: string;
   letters: DrumLetter[];
   /** Skins solved, and how many there are. */
@@ -53,6 +64,10 @@ export interface DrumStatus {
   thread: "worker" | "main";
   /** The largest difference between the twins' pitches, as a fraction. */
   apart: number | null;
+  /** The letter that is being bent, and how many cents it is off. */
+  bending: { name: string; cents: number } | null;
+  /** The worst of the skins that were bent: cents before and after, and how far the outline moved. */
+  tuned: { skins: number; before: number; cents: number; moved: number; reached: boolean } | null;
 }
 
 export interface DrumEvents {
@@ -68,6 +83,8 @@ export interface DrumScene {
   strike(letter: number): void;
   /** Strikes them all, left to right. */
   roll(): void;
+  /** The word as it now stands, as an SVG to cut out. */
+  outline(): string;
   wake(): void;
   destroy(): void;
 }
@@ -118,6 +135,9 @@ const SKIN = `#version 300 es
 precision highp float;
 uniform sampler2D uHeight;
 uniform sampler2D uLetters;
+uniform sampler2D uDrawn;  // the letters before they were bent
+uniform vec3 uRule;
+uniform float uBent;
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform vec3 uUp;
@@ -136,7 +156,12 @@ float grain(vec2 p) {
 void main() {
   vec2 at = vec2(vUv.x, 1.0 - vUv.y), texel = 1.0 / vec2(textureSize(uHeight, 0));
   float letter = smoothstep(0.35, 0.65, texture(uLetters, at).a);
-  if (letter == 0.0) { outColor = vec4(uPaper, 1.0); return; }
+  // Where the old letter ends within a pixel of here.
+  vec2 px = 0.75 / uPixels;
+  float a = texture(uDrawn, at + px).a, b = texture(uDrawn, at - px).a;
+  float c = texture(uDrawn, at + vec2(px.x, -px.y)).a, d = texture(uDrawn, at - vec2(px.x, -px.y)).a;
+  float thread = uBent * (max(max(a, b), max(c, d)) - min(min(a, b), min(c, d)));
+  if (letter == 0.0) { outColor = vec4(mix(uPaper, uRule, thread), 1.0); return; }
   vec2 here = texture(uHeight, at).rg;
   vec2 slope = vec2(texture(uHeight, at + vec2(texel.x, 0.0)).r - texture(uHeight, at - vec2(texel.x, 0.0)).r,
                     texture(uHeight, at + vec2(0.0, texel.y)).r - texture(uHeight, at - vec2(0.0, texel.y)).r);
@@ -152,7 +177,8 @@ void main() {
   color += vec3(0.55) * pow(max(0.0, dot(normal, normalize(vec3(-0.45, -0.6, 0.66)))), 12.0) * min(1.0, 4.0 * length(slope));
   float dust = step(grain(floor(at * uPixels / 1.5)), 0.95 * exp(-still * still * 60.0));
   color = mix(color, uPaper, uSand * dust * 0.92);
-  outColor = vec4(mix(uPaper, mix(mix(uPaper, uInk, 0.18), color, here.g), letter), 1.0);
+  color = mix(uPaper, mix(mix(uPaper, uInk, 0.18), color, here.g), letter);
+  outColor = vec4(mix(color, uRule, thread), 1.0);
 }`;
 
 /** Everything about the word before it has a sound: its picture, its grid, and which letter is where. */
@@ -162,6 +188,8 @@ interface Lettering {
   names: string[];
   /** Which letter owns a column of cells. */
   letterAt(x: number): number;
+  /** The columns of cells that each letter spans. */
+  places: { from: number; to: number }[];
 }
 
 function letter(
@@ -241,6 +269,7 @@ function letter(
     picture,
     job: { alpha: opacity(), width, height, finer: FINER, wanted: MODES },
     names,
+    places: places.map(([from, to]) => ({ from: from / FINER, to: to / FINER })),
     letterAt: (x) => {
       const away = places.map(([from, to]) =>
         Math.max(from - (x + 0.5) * FINER, (x + 0.5) * FINER - to),
@@ -259,6 +288,14 @@ interface Strung extends Lettering {
   state: Target;
   height: Target;
   letters: { texture: WebGLTexture; release(): void };
+  /** The letters before any was bent. */
+  drawn: { texture: WebGLTexture; release(): void };
+  /** What `letters` holds, and the part of it that each bent skin has drawn. */
+  ink: Uint8Array;
+  layers: Map<number, Bend>;
+  /** Under reduced motion, a letter that is bent and not yet shown. */
+  last: Bend | null;
+  bending: { index: number; cents: number } | null;
   columns: number;
   /** Skin of every cell, or -1, and the cell's number in it. */
   skinOf: Int16Array;
@@ -276,6 +313,8 @@ interface PlacedSkin extends Skin {
   shown: number;
   /** A good place to hit: where the lowest mode swings widest, a little off it. */
   middle: readonly [number, number];
+  /** Hz of its lowest pitches while it is being bent. */
+  passing: Float64Array | null;
 }
 
 export function createDrumScene(
@@ -289,76 +328,37 @@ export function createDrumScene(
   const field = { ...formats(gl).rgba16f, filter: gl.LINEAR };
   const exact = { ...formats(gl).rgba16f, filter: gl.NEAREST };
   const colors = () => {
-    const { paper, ink, accent } = readTokens(canvas, {
+    const { paper, ink, accent, rule } = readTokens(canvas, {
       paper: "--bg-raised",
       ink: "--fg",
       accent: "--accent",
+      rule: "--line-control",
     });
-    return { uPaper: paper, uInk: ink, uUp: accent, uDown: rotateHue(accent, 78) };
+    return { uPaper: paper, uInk: ink, uUp: accent, uDown: rotateHue(accent, 78), uRule: rule };
   };
   let palette = colors();
   let strung: Strung | null = null;
   let id = 0;
   let time = 0;
+  /** Nothing is being worked out. */
+  let idle = false;
   let destroyed = false;
 
   // The worker, or this thread without one --------------------------------------
 
-  let worker: Worker | null = null;
-  let able = true;
-  let busy = false;
-  /** A worker with nothing to do. One that is still on a word nobody waits for is let go. */
-  const hire = () => {
-    if (busy) {
-      worker?.terminate();
-      worker = null;
-    }
-    busy = false;
-    if (worker || !able) return worker;
-    try {
-      worker = new Worker(new URL("./drum.worker.ts", import.meta.url), { type: "module" });
-    } catch {
-      able = false;
-      return null;
-    }
-    worker.onmessage = ({ data }: MessageEvent<DrumReply>) => {
-      if (data.type !== "skin") busy = false;
-      if (data.id !== strung?.id) return;
-      if (data.type === "skin") receive(data.skin);
-      else if (data.type === "done") finish();
-      else report("failed");
-    };
-    // A worker that cannot start says nothing more. This thread takes over.
-    worker.onerror = () => {
-      worker = null;
-      able = false;
-      restring();
-    };
-    return worker;
-  };
-  const solve = async (mine: number, job: SkinJob) => {
-    const helper = hire();
-    if (helper) {
-      busy = true;
-      return helper.postMessage({ id: mine, job }, [job.alpha.buffer]);
-    }
-    try {
-      const { solveSkins } = await import("./skins");
-      const work = solveSkins(job);
-      for (;;) {
-        // Between two skins the page gets a turn.
-        await new Promise((turn) => setTimeout(turn));
-        if (destroyed || mine !== strung?.id) return;
-        const { value, done } = work.next();
-        if (done) return finish();
-        receive(value);
-      }
-    } catch {
-      if (mine === strung?.id) report("failed");
-    }
-  };
+  const desk = createDesk<SkinJob, Skin | Bend>(
+    () => new Worker(new URL("./drum.worker.ts", import.meta.url), { type: "module" }),
+    () => import("./skins").then(({ solveSkins }) => solveSkins),
+    {
+      news: (news) => (news.type === "bend" ? redraw(news) : receive(news)),
+      done: () => finish(),
+      failed: () => report("failed"),
+    },
+  );
 
   // A word --------------------------------------------------------------------
+
+  const chordFor = (letter: number) => (params.twins ? undefined : chordOf(params.tuning, letter));
 
   const report = (phase: DrumStatus["phase"] = "solving") => {
     if (!strung) {
@@ -372,18 +372,31 @@ export function createDrumScene(
         counted: 0,
         points: 0,
         took: 0,
-        thread: able ? "worker" : "main",
+        thread: desk.thread,
         apart: null,
+        bending: null,
+        tuned: null,
       });
     }
     const skins = strung.skins.filter((skin) => !!skin);
-    const letters = strung.names.map((name, i) => ({
-      name,
-      pitches: skins
-        .filter((skin) => skin.letter === i)
-        .flatMap((skin) => [...skin.voice.pitches])
-        .sort((a, b) => a - b),
-    }));
+    const letters = strung.names.map((name, i) => {
+      const own = skins.filter((skin) => skin.letter === i);
+      const pitches = own.flatMap((skin) => [...(skin.passing ?? skin.voice.pitches)]);
+      // A letter in several pieces has its chord when all of them do.
+      const tuned = own.filter((skin) => skin.tuned);
+      const chord = tuned.length > 0 && tuned.every((skin) => skin.tuned!.cents <= IN_TUNE);
+      return {
+        name,
+        pitches: pitches.sort((a, b) => a - b),
+        chord: chord ? chordFor(i)?.name : undefined,
+        notes: chord ? [...tuned[0].voice.pitches.subarray(0, 3)] : [],
+        passing: own.some((skin) => skin.passing),
+      };
+    });
+    const bent = skins.flatMap(({ tuned }) => tuned ?? []);
+    const worst = (of: "before" | "cents" | "moved") =>
+      bent.reduce((most, tuned) => Math.max(most, tuned[of]), 0);
+    const busy = strung.bending && strung.skins[strung.bending.index];
     const sum = (of: (skin: PlacedSkin) => number) => skins.reduce((s, skin) => s + of(skin), 0);
     const [a, b] = letters;
     events.onStatus({
@@ -396,18 +409,28 @@ export function createDrumScene(
       counted: sum(({ counted }) => counted),
       points: sum(({ cells }) => cells.length),
       took: strung.took,
-      thread: able ? "worker" : "main",
+      thread: desk.thread,
       apart:
         params.twins && phase === "ready"
           ? a.pitches.reduce((most, hz, k) => Math.max(most, Math.abs(hz / b.pitches[k] - 1)), 0)
           : null,
+      bending: busy ? { name: strung.names[busy.letter], cents: strung.bending!.cents } : null,
+      tuned: bent.length
+        ? {
+            skins: bent.length,
+            before: worst("before"),
+            cents: worst("cents"),
+            moved: worst("moved"),
+            reached: worst("cents") <= IN_TUNE,
+          }
+        : null,
     });
   };
 
   const unstring = () => {
     if (!strung) return;
-    const { modes, owner, state, height, letters } = strung;
-    for (const resource of [modes, owner, state, height, letters]) resource.release();
+    const { modes, owner, state, height, letters, drawn } = strung;
+    for (const resource of [modes, owner, state, height, letters, drawn]) resource.release();
     strung = null;
   };
 
@@ -416,9 +439,10 @@ export function createDrumScene(
     rest();
     const { width, height } = surface.size;
     const font = getComputedStyle(canvas).fontFamily;
-    // A font comes in parts, and this word may be the first to need one of them.
-    await document.fonts.load(`800 64px ${font}`, params.word || "A").catch(() => {});
+    await typeReady(canvas, params.word, 800);
     if (destroyed || mine !== id) return;
+    desk.stop();
+    idle = false;
     unstring();
     const lettering = width && height ? letter(params, width / height, font) : null;
     if (!lettering) {
@@ -440,21 +464,71 @@ export function createDrumScene(
       state: createTarget(ctx, TILES + 1, 256, exact),
       height: createTarget(ctx, 2 * W, 2 * H, field),
       letters: uploadTexture(ctx, lettering.picture),
+      drawn: uploadTexture(ctx, lettering.picture),
+      ink: lettering.job.alpha.slice(),
+      layers: new Map(),
+      last: null,
+      bending: null,
       skinOf: new Int16Array(W * H).fill(-1),
       indexOf: new Int32Array(W * H),
       took: 0,
     };
-    solve(id, lettering.job);
+    desk.start({
+      ...lettering.job,
+      chords: chordFor(0)
+        ? lettering.places.map((place, i) => ({ ...place, ratios: chordFor(i)!.ratios }))
+        : undefined,
+    });
     report();
     surface.wake();
   };
 
-  /** All letters share one lowest pitch, so a late, larger one retunes the rest. */
-  const tune = () => {
+  /**
+   * All letters share one lowest pitch, so a late, larger one retunes the rest. With a chord to
+   * sound, each has a tension of its own instead, which puts its lowest pitch on the root.
+   */
+  const tension = () => {
     const skins = strung?.skins.filter((skin) => !!skin) ?? [];
     const base = Math.min(...skins.map(({ values }) => values[0]));
-    for (const skin of skins) skin.voice = voice(skin.values, base, params.lowest, params.ring);
+    for (const skin of skins) {
+      const chord = chordFor(skin.letter);
+      const root = chord ? skin.values[0] / chord.root ** 2 : base;
+      skin.voice = voice(skin.values, root, params.lowest, params.ring);
+    }
   };
+
+  /** A letter has bent a little further. */
+  function redraw(bend: Bend) {
+    if (!strung) return;
+    const skin = strung.skins[bend.index]!;
+    strung.bending = { index: bend.index, cents: bend.cents };
+    const last = { ...bend, was: bend.was ?? strung.last?.was };
+    strung.last = null;
+    if (surface.reduced) {
+      // One change, when it is done: until then the letter stands as it was, and so do its marks.
+      skin.passing = skin.voice.pitches;
+      strung.last = last;
+      report("bending");
+      return;
+    }
+    paint(last);
+    const lowest = params.lowest * chordFor(skin.letter)!.root;
+    skin.passing = bend.values.map((value) => lowest * Math.sqrt(value / bend.values[0]));
+    report("bending");
+    surface.wake();
+  }
+
+  /** A bent letter takes the place in the picture that it had before. */
+  function paint(bend: Bend) {
+    const { ink, layers, job, letters } = strung!;
+    const { left, top, width, height, alpha, index } = bend;
+    const part = inlay(ink, job.width * FINER, bend, layers.get(index)?.alpha ?? bend.was!, alpha);
+    layers.set(index, bend);
+    const box = new Uint8Array(4 * width * height);
+    part.forEach((a, i) => (box[4 * i + 3] = a));
+    gl.bindTexture(gl.TEXTURE_2D, letters.texture);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, left, top, width, height, gl.RGBA, gl.UNSIGNED_BYTE, box);
+  }
 
   function receive(skin: Skin) {
     if (!strung) return;
@@ -462,14 +536,23 @@ export function createDrumScene(
     const { cells, shapes, width } = skin;
     const n = cells.length;
     strung.skins.length = skin.count;
+    const old = strung.skins[skin.index];
+    if (old) for (const cell of old.cells) skinOf[cell] = -1;
+    if (strung.last) paint(strung.last);
+    strung.last = null;
     // Unit length to unit height, near enough: a skin's size should not decide how bright it is.
     for (let i = 0; i < shapes.length; i++) shapes[i] *= Math.sqrt(n);
 
     let [x0, x1, y0, y1, sum, best] = [Infinity, 0, Infinity, 0, 0, 0];
+    const stretch = (cell: number) => {
+      const x = cell % width;
+      const y = (cell - x) / width;
+      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+    };
+    old?.cells.forEach(stretch);
     for (let i = 0; i < n; i++) {
       const x = cells[i] % width;
-      const y = (cells[i] - x) / width;
-      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+      stretch(cells[i]);
       sum += x;
       if (Math.abs(shapes[i]) > Math.abs(shapes[best])) best = i;
       skinOf[cells[i]] = skin.index;
@@ -478,17 +561,18 @@ export function createDrumScene(
     const count = shapes.length / n;
     strung.skins[skin.index] = {
       ...skin,
-      letter: letterAt(sum / n),
+      letter: old?.letter ?? letterAt(sum / n),
       voice: { pitches: new Float64Array(count), decays: new Float64Array(count) },
       sine: new Float64Array(count),
       cosine: new Float64Array(count),
-      shown: 0,
+      shown: old?.shown ?? 0,
+      passing: null,
       middle: [(cells[best] % width) + 1.5, Math.floor(cells[best] / width) - 1],
     };
     strung.took += skin.took;
-    tune();
+    tension();
     upload(x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5);
-    report();
+    report(old ? "bending" : "solving");
     surface.wake();
   }
 
@@ -533,6 +617,8 @@ export function createDrumScene(
   }
 
   function finish() {
+    idle = true;
+    if (strung) strung.bending = null;
     report("ready");
     // Shown once, in silence: a page should not start to make noise by itself.
     if (!surface.reduced) roll(false);
@@ -604,12 +690,21 @@ export function createDrumScene(
     );
   };
 
-  const hit = (skin: PlacedSkin, x: number, y: number) => {
+  /** Where nothing may move, a new pattern takes the place of the last. */
+  const still = (skin: PlacedSkin) => {
+    if (!surface.reduced) return;
+    skin.sine.fill(0);
+    skin.cosine.fill(0);
+  };
+
+  /** `level` makes every blow as loud as the next, however far the skin gives there. */
+  const hit = (skin: PlacedSkin, x: number, y: number, level = false) => {
     // A cell is about a hundredth of a letter: from a stick's tip to the heel of a hand.
     const push = blow(skin, x, y, 1.2 + params.soft * 9);
-    if (surface.reduced) {
-      skin.sine.fill(0);
-      skin.cosine.fill(0);
+    if (level) {
+      const loud = push.reduce((sum, p, k) => sum + p ** 2 / skin.voice.pitches[k], 0);
+      const by = Math.sqrt(1 / skin.voice.pitches[0] / (loud || 1));
+      push.forEach((p, k) => (push[k] = p * by));
     }
     const { pitches } = skin.voice;
     push.forEach((p, k) => (skin.cosine[k] += (p * pitches[0]) / pitches[k]));
@@ -620,8 +715,15 @@ export function createDrumScene(
   /** Near the middle of each of its skins. Unless `aloud`, only to be seen. */
   const strike = (index: number, aloud = true) => {
     const skins = (strung?.skins ?? []).filter((skin) => skin?.letter === index) as PlacedSkin[];
-    if (!skins.length) return;
-    const blows = skins.map((skin) => hit(skin, ...skin.middle));
+    if (!skins.length || skins.some((skin) => skin.passing)) return;
+    skins.forEach(still);
+    const blows = skins.flatMap((skin) => {
+      if (!skin.tuned) return [hit(skin, ...skin.middle)];
+      // One mallet for each note, in the place where that note is.
+      return skin.tuned.spots.map((cell) =>
+        hit(skin, cell % skin.width, Math.floor(cell / skin.width), true),
+      );
+    });
     if (!aloud) return;
     if (params.sound) sound(blows, skins[0].middle[0] / skins[0].width);
     events.onStrike(index);
@@ -649,7 +751,7 @@ export function createDrumScene(
     const y = Math.floor(((event.clientY - box.top) / box.height) * height);
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
     const skin = strung.skins[strung.skinOf[y * width + x]];
-    return skin ? { skin, x, y } : null;
+    return skin && !skin.passing ? { skin, x, y } : null;
   };
 
   interface Pointer {
@@ -664,6 +766,7 @@ export function createDrumScene(
   const play = (event: PointerEvent, pointer: Pointer) => {
     const found = under(event);
     if (found && found.skin !== pointer.last) {
+      still(found.skin);
       const blow = hit(found.skin, found.x, found.y);
       if (params.sound) sound([blow], found.x / found.skin.width);
       events.onStrike(found.skin.letter);
@@ -704,7 +807,7 @@ export function createDrumScene(
 
   const state = new Float32Array((TILES + 1) * 4 * 256);
   const draw = (dt: number, reduced: boolean) => {
-    const { skins, state: target, modes, owner, height, letters, columns, job } = strung!;
+    const { skins, state: target, modes, owner, height, letters, drawn, columns, job } = strung!;
     const alone = params.mode - 1;
     let busy = false;
     skins.forEach((skin, row) => {
@@ -746,6 +849,8 @@ export function createDrumScene(
     passes.skin.run(null, {
       uHeight: height,
       uLetters: letters,
+      uDrawn: drawn,
+      uBent: Number(strung!.layers.size > 0),
       uSand: Number(alone >= 0),
       uPulse: reduced ? 0.7 : Math.sin(time * 5),
       uPixels: [canvas.width, canvas.height],
@@ -787,10 +892,15 @@ export function createDrumScene(
     restring,
     strike: (letter) => strike(letter),
     roll: () => roll(true),
+    outline: () => {
+      const { ink, job } = strung!;
+      return toSvg(ink, job.width * FINER, job.height * FINER);
+    },
     wake() {
       if (!params.sound) hush();
-      tune();
-      if (strung?.skins.length && strung.skins.every((skin) => !!skin)) report("ready");
+      tension();
+      if (strung?.skins.length && strung.skins.every((skin) => !!skin))
+        report(idle ? "ready" : "bending");
       surface.wake();
     },
     destroy() {
@@ -799,7 +909,7 @@ export function createDrumScene(
       clearTimeout(settling);
       for (const [name, listener] of Object.entries(listeners))
         canvas.removeEventListener(name, listener as EventListener);
-      worker?.terminate();
+      desk.destroy();
       void speaker?.ctx.close();
       surface.destroy();
       ctx.dispose();

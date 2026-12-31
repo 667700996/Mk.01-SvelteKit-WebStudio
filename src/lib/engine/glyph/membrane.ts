@@ -48,7 +48,7 @@ export interface Modes {
 const NEAREST = 1e-3;
 
 /** Fraction of the way from an inside point to an outside one at which the outline crosses. */
-function crossing(level: Level, x: number, y: number, dx: number, dy: number) {
+export function crossing(level: Level, x: number, y: number, dx: number, dy: number) {
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 14; i++) {
@@ -59,7 +59,7 @@ function crossing(level: Level, x: number, y: number, dx: number, dy: number) {
   return Math.max(NEAREST, (lo + hi) / 2);
 }
 
-const STEPS = [
+export const STEPS = [
   [-1, 0],
   [1, 0],
   [0, -1],

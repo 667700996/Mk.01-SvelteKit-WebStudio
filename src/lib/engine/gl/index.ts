@@ -6,6 +6,7 @@
  *   createProgram  compile, link, reflect uniforms; errors quote the GLSL line
  *   createTarget   a framebuffer-backed texture
  *   createSwap     two targets that ping-pong (simulation state)
+ *   createStack    a pile of layers a pass writes several of at once
  *   createPass     a full-screen triangle pass: bind inputs, set uniforms, draw
  *   mountScene     run a scene for its canvas's lifetime, across context losses
  *
@@ -331,6 +332,100 @@ export function createSwap(
   return pair;
 }
 
+/** What a pass can draw into. */
+export type Drawable = Pick<Target, "framebuffer" | "width" | "height">;
+
+/** Layers of one size, for shaders that need more than four numbers per pixel. */
+export interface Stack {
+  /** Read as a `sampler2DArray`. */
+  texture: WebGLTexture;
+  layered: true;
+  width: number;
+  height: number;
+  /** Written up to eight layers at a time: the first eight, the next eight… */
+  parts: Drawable[];
+  release(): void;
+}
+
+export const LAYERS_AT_ONCE = 8;
+
+export function createStack(
+  ctx: GLContext,
+  width: number,
+  height: number,
+  layers: number,
+  { internalFormat }: TargetFormat,
+): Stack {
+  const { gl } = ctx;
+  const texture = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, internalFormat, width, height, layers);
+
+  const parts: Drawable[] = [];
+  for (let first = 0; first < layers; first += LAYERS_AT_ONCE) {
+    const count = Math.min(LAYERS_AT_ONCE, layers - first);
+    const slots = Array.from({ length: count }, (_, i) => gl.COLOR_ATTACHMENT0 + i);
+    const framebuffer = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    slots.forEach((slot, i) =>
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, slot, texture, 0, first + i),
+    );
+    gl.drawBuffers(slots);
+    parts.push({ framebuffer, width, height });
+  }
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const release = ctx.track(() => {
+    gl.deleteTexture(texture);
+    for (const { framebuffer } of parts) gl.deleteFramebuffer(framebuffer);
+  });
+  if (status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) {
+    release();
+    throw new GLUnsupportedError(
+      `This GPU cannot render to layers of this format (0x${status.toString(16)}).`,
+    );
+  }
+  return { texture, layered: true, width, height, parts, release };
+}
+
+// Reading back ---------------------------------------------------------------
+
+/** Resolves once the GPU has done everything asked of it so far. */
+export function settled({ gl }: GLContext) {
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  return new Promise<void>((resolve) => {
+    const poll = () => {
+      const waiting =
+        fence && !gl.isContextLost() && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED;
+      if (waiting) return void setTimeout(poll, 2);
+      gl.deleteSync(fence);
+      resolve();
+    };
+    poll();
+  });
+}
+
+/** Copies a target into a buffer on the GPU, and hands it over when it is ready. */
+export async function download(ctx: GLContext, from: Drawable) {
+  const { gl } = ctx;
+  const data = new Float32Array(from.width * from.height * 4);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, data.byteLength, gl.STREAM_READ);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, from.framebuffer);
+  gl.readPixels(0, 0, from.width, from.height, gl.RGBA, gl.FLOAT, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  await settled(ctx);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+  gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, data);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.deleteBuffer(buffer);
+  return data;
+}
+
 // Passes ---------------------------------------------------------------------
 
 export const FULLSCREEN_VERTEX = /* glsl */ `#version 300 es
@@ -342,7 +437,11 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-type UniformValue = number | boolean | readonly number[] | { texture: WebGLTexture };
+type UniformValue =
+  | number
+  | boolean
+  | readonly number[]
+  | { texture: WebGLTexture; layered?: boolean };
 
 /** A rectangle of a target, in pixels: one tile of an atlas. */
 export type Region = readonly [x: number, y: number, width: number, height: number];
@@ -353,7 +452,7 @@ export interface Pass {
    * Draws into `target` (or the canvas when null), or only into one region of
    * it, binding Target uniforms to texture units.
    */
-  run(target: Target | null, uniforms?: Record<string, UniformValue>, region?: Region): void;
+  run(target: Drawable | null, uniforms?: Record<string, UniformValue>, region?: Region): void;
 }
 
 export function createPass(ctx: GLContext, fragment: string): Pass {
@@ -397,7 +496,7 @@ export function setUniform(
   else if ("texture" in value) {
     const unit = nextUnit();
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, value.texture);
+    gl.bindTexture(value.layered ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, value.texture);
     gl.uniform1i(location, unit);
   } else if (value.length === 2) gl.uniform2fv(location, value);
   else if (value.length === 3) gl.uniform3fv(location, value);

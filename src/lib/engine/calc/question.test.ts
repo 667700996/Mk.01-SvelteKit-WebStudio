@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ask, leanings, open, type Question } from "./question";
+import { ask, leanings, open, prove, type Question } from "./question";
 import { Sheet } from "./sheet";
 
 const inputs = [
@@ -128,6 +128,24 @@ describe("a question", () => {
     // A test can be asked for too: it says true or false.
     sheet.assign(ask(sheet, opened(sheet, "fine"), "true")!);
     expect(sheet.get("fine")).toBe(true);
+  });
+
+  it("puts the slow proof off, and has it done elsewhere", () => {
+    const sheet = page();
+    const keep = { weight: 0.5 };
+    const loose = open(sheet, "lcp", inputs, new Set(), keep, true) as Question;
+    const tight = opened(sheet, "lcp", [], keep).reach!;
+    expect(loose.reach).toEqual(opened(sheet, "lcp").reach);
+    expect(tight.low).toBeGreaterThan(loose.reach!.low);
+    expect(tight.high).toBeLessThan(loose.reach!.high);
+
+    const sources = Object.fromEntries(
+      [...sheet.cells].map(([name, { source }]) => [name, source]),
+    );
+    const asked = { sources, inputs, held: [], keep };
+    expect([...prove({ ...asked, name: "lcp" })]).toEqual([{ reach: tight, words: [] }]);
+    // What can't be asked is not proven either.
+    expect([...prove({ ...asked, name: "label" })]).toEqual([]);
   });
 
   it("sees a circle in the branch that is not taken", () => {

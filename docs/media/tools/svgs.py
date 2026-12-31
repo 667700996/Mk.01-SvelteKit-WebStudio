@@ -14,6 +14,7 @@ blinks four times and each orbit drifts for 4.8 s.
 import io
 import math
 import os
+import re
 
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -172,7 +173,7 @@ def hero(theme, narrow=False):
     t = THEMES[theme]
     w, h = (640, 540) if narrow else (W, H)
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
-         f'aria-labelledby="title"><title id="title">MK.01 · Digital matter, engineered. Seven labs. Every engine '
+         f'aria-labelledby="title"><title id="title">MK.01 · Digital matter, engineered. Eight labs. Every engine '
          f'hand-written. Zero runtime dependencies.</title>']
     o.append(f"""<style>
 .rise {{ animation: rise .9s cubic-bezier(.2,.7,.2,1) backwards; }}
@@ -205,7 +206,7 @@ def hero(theme, narrow=False):
         eng = "engineered"
         o.append(rise(.3, text(SANS_BOLD, eng, margin - 3, 386, 92, t["fg"], -3.6)
                       + text(SANS_BOLD, ".", margin - 3 + SANS_BOLD.width(eng, 92, -3.6) - 3.6, 386, 92, t["accent"])))
-        o.append(rise(.5, text(SANS, "Seven labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
+        o.append(rise(.5, text(SANS, "Eight labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
                       + text(SANS, "Zero runtime dependencies.", margin, 490, 30, t["fg2"])))
         # The score sits beside the short first lines of the headline.
         o += score(t, 506, 196, 0.5)
@@ -224,7 +225,7 @@ def hero(theme, narrow=False):
     eng = "engineered"
     o.append(rise(.3, text(SANS_BOLD, eng, margin - 4, 296, 104, t["fg"], -4.2)
                   + text(SANS_BOLD, ".", margin - 4 + SANS_BOLD.width(eng, 104, -4.2) - 4.2, 296, 104, t["accent"])))
-    sub = "Seven labs. Every engine hand-written. Zero runtime dependencies."
+    sub = "Eight labs. Every engine hand-written. Zero runtime dependencies."
     sw = SANS.width(sub, 22)
     # The stack is listed in text right under the banner, so the banner doesn't repeat it.
     o.append(rise(.5, text(SANS, sub, margin, 360, 22, t["fg2"])
@@ -237,16 +238,29 @@ def hero(theme, narrow=False):
 
 # ── Metric wall ─────────────────────────────────────────────────────────────
 
-METRICS = [
-    ("6,864", "lines of engine source", "non-blank, with comments", "src/lib/engine"),
-    ("40", "GLSL shaders", "hand-written", "src/lib/engine"),
-    ("16,384", "instanced particles", "at most, in one draw call", "audio/orbit.ts"),
-    ("0", "runtime dependencies", "devDependencies only", "package.json"),
-    ("68 kB", "home page JavaScript", "gzip, 34 files", "production build"),
-    ("126", "unit tests", "Vitest, 12 files", "npm run test:unit"),
-    ("216", "browser tests", "desktop + Pixel 7", "npm run test:e2e"),
-    ("17", "routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
-]
+
+
+def metrics_from_readme():
+    """The figures come from the README's own description of the card wall, so the two cannot differ."""
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        said = re.search(r'alt="Eight figures: ([^"]+)\."', f.read()).group(1).split("; ")
+    figure = [re.search(r"\d[\d,]*", part).group() for part in said]
+    files = sum(name.endswith(".test.ts") for _, _, names in os.walk(os.path.join(ROOT, "src")) for name in names)
+    labels = [
+        ("lines of engine source", "non-blank, with comments", "src/lib/engine"),
+        ("GLSL shaders", "hand-written", "src/lib/engine"),
+        ("instanced particles", "at most, in one draw call", "audio/orbit.ts"),
+        ("runtime dependencies", "devDependencies only", "package.json"),
+        ("home page JavaScript", "gzip, first load", "production build"),
+        ("unit tests", f"Vitest, {files} files", "npm run test:unit"),
+        ("browser tests", "desktop + Pixel 7", "npm run test:e2e"),
+        ("routes checked by axe", "light and dark themes", "tests/a11y.test.ts"),
+    ]
+    units = ["", "", "", "", " kB", "", "", ""]
+    return [(value + unit, *label) for value, unit, label in zip(figure, units, labels)]
+
+
+METRICS = metrics_from_readme()
 
 
 def metrics(theme, narrow=False):

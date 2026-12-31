@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDesk } from "./desk";
+import { createCrew, createDesk, serve } from "./desk";
 
 type Message = { id: number; job: number };
 
@@ -26,13 +26,11 @@ class Clerk {
 const counting = function* (job: number) {
   for (let i = 0; i < 3; i++) yield job * 10 + i;
 };
-const open = (hire: () => Worker) => {
+const open = (hire: () => Worker, stays = false) => {
   const news: number[] = [];
   const failed = vi.fn();
-  const desk = createDesk<number, number>(hire, async () => counting, {
-    news: (n) => news.push(n),
-    failed,
-  });
+  const on = { news: (n: number) => news.push(n), failed };
+  const desk = createDesk<number, number>(hire, async () => counting, on, stays);
   return { desk, news, failed };
 };
 
@@ -79,5 +77,111 @@ describe("the desk", () => {
     desk.stop();
     await new Promise((turn) => setTimeout(turn, 20));
     expect(news).toEqual([]);
+  });
+
+  it("keeps a busy worker that may stay, and hears only the newest job", () => {
+    Clerk.all = [];
+    const { desk, news } = open(() => new Clerk() as unknown as Worker, true);
+    desk.start(1);
+    desk.start(2);
+    const [only, ...others] = Clerk.all;
+    expect(others).toEqual([]);
+    expect(only.terminated).toBe(false);
+    only.say({ id: 1, news: 10 });
+    only.say({ id: 2, news: 20 });
+    expect(news).toEqual([20]);
+    desk.stop();
+    expect(only.terminated).toBe(true);
+  });
+});
+
+describe("a crew", () => {
+  const gather = (hire: () => Worker) => {
+    const news: [number, number][] = [];
+    const [done, failed] = [vi.fn(), vi.fn()];
+    const on = { news: (part: number, n: number) => news.push([part, n]), done, failed };
+    return { crew: createCrew<number, number>(hire, async () => counting, on), news, done, failed };
+  };
+  const cores = (hardwareConcurrency: number) =>
+    vi.stubGlobal("navigator", { hardwareConcurrency });
+
+  it("shares the parts out, one core short, and says when the last is done", () => {
+    cores(3);
+    Clerk.all = [];
+    const { crew, news, done } = gather(() => new Clerk() as unknown as Worker);
+    crew.start([7, 8, 9]);
+    expect(Clerk.all.map(({ posted }) => posted[0].job)).toEqual([7, 8]);
+    Clerk.all[1].say({ id: 1, news: 80 });
+    Clerk.all[1].say({ id: 1, done: true });
+    expect(Clerk.all[1].posted[1].job).toBe(9);
+    Clerk.all[1].say({ id: 2, news: 90 });
+    Clerk.all[1].say({ id: 2, done: true });
+    // Nothing is left to do for this one.
+    expect(Clerk.all[1].terminated).toBe(true);
+    expect(done).not.toHaveBeenCalled();
+    Clerk.all[0].say({ id: 1, news: 70 });
+    Clerk.all[0].say({ id: 1, done: true });
+    expect(done).toHaveBeenCalledOnce();
+    expect(news).toEqual([
+      [1, 80],
+      [2, 90],
+      [0, 70],
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("lets everybody go when it is stopped, given a new job, or let down by one", () => {
+    cores(9);
+    Clerk.all = [];
+    const { crew, news, failed } = gather(() => new Clerk() as unknown as Worker);
+    crew.start([1, 2]);
+    crew.start([3, 4]);
+    const [a, b, c, d] = Clerk.all;
+    expect([a, b, c, d].map(({ terminated }) => terminated)).toEqual([true, true, false, false]);
+    a.say({ id: 1, news: 10 });
+    c.say({ id: 1, failed: "no" });
+    expect([c, d].map(({ terminated }) => terminated)).toEqual([true, true]);
+    d.say({ id: 1, news: 40 });
+    expect(failed).toHaveBeenCalledOnce();
+    expect(news).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it("does all of it here when no worker can start", async () => {
+    const { crew, news, done } = gather(() => {
+      throw new Error("blocked");
+    });
+    crew.start([1, 2]);
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(news.map(([, n]) => n).sort((a, b) => a - b)).toEqual([10, 11, 12, 20, 21, 22]);
+  });
+});
+
+describe("the worker's side", () => {
+  it("drops a job as soon as a newer one waits, and says what went wrong", async () => {
+    const said: object[] = [];
+    const scope = {
+      onmessage: null as unknown as (event: object) => void,
+      postMessage: (reply: object) => said.push(reply),
+    };
+    vi.stubGlobal("self", scope);
+    let steps = 0;
+    serve(function* (job: number) {
+      if (job < 0) throw new Error("no such job");
+      for (let i = 0; i < 1000 / job; i++) {
+        steps += 1;
+        yield job * 10 + i;
+      }
+    });
+    scope.onmessage({ data: { id: 1, job: 1 } });
+    scope.onmessage({ data: { id: 2, job: 500 } });
+    await vi.waitFor(() => expect(said).toContainEqual({ id: 2, done: true }));
+    // Time enough for the old job to run to its end, if it were still running.
+    await new Promise((turn) => setTimeout(turn, 60));
+    expect(said).not.toContainEqual({ id: 1, done: true });
+    expect(steps).toBeLessThan(10);
+    scope.onmessage({ data: { id: 3, job: -1 } });
+    await vi.waitFor(() => expect(said).toContainEqual({ id: 3, failed: "Error: no such job" }));
+    vi.unstubAllGlobals();
   });
 });

@@ -5,10 +5,11 @@
 	the main thread: the particles are re-paired with new letterforms along a
 	Hilbert curve, so they travel the shortest plausible way. Drum stretches a
 	skin over every letter and solves for the pitches its shape can sound; strike
-	one to hear it. Twins are two different shapes with the same pitches.
+	one to hear it. Ask for a chord, and each letter bends until its shape has it.
+	Twins are two different shapes with the same pitches.
 -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type {
 		DrumParams,
@@ -17,10 +18,16 @@
 	} from '$lib/engine/glyph/drum';
 	import type { FieldParams } from '$lib/engine/glyph/field';
 	import { createGlyphHost, type GlyphHost } from '$lib/engine/glyph/host';
+	import { follow, say } from '../address';
+	import { putDown } from '../made.svelte';
+	import { save } from '../save';
+	import { forgetWord, lastWord } from '../word';
+	import Chip from '../controls/Chip.svelte';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import Segmented from '../controls/Segmented.svelte';
 	import Toggle from '../controls/Toggle.svelte';
+	import WordField from '../controls/WordField.svelte';
 
 	type Mode = 'swarm' | 'drum';
 	const modes = [
@@ -29,9 +36,14 @@
 	] as const;
 	let mode = $state<Mode>('swarm');
 	// A link can open the drums: /labs/glyph-suite#drum
-	onMount(() => {
-		if (location.hash === '#drum') mode = 'drum';
+	follow((said, first) => {
+		if (said.drum !== undefined) mode = 'drum';
+		else if (!first) mode = 'swarm';
 	});
+	function turnTo(next: Mode) {
+		mode = next;
+		say({ drum: next === 'drum' ? '' : undefined, word: lastWord() || undefined });
+	}
 	let unsupported = $state<string | null>(null);
 	let paused = $state(false);
 
@@ -40,18 +52,26 @@
 	const drumDefaults: DrumParams = {
 		word: 'DRUM',
 		twins: false,
+		tuning: 'drawn',
 		lowest: 82,
 		ring: 0.7,
 		soft: 0.15,
 		mode: 0,
 		sound: true
 	};
+	const tunings = [
+		{ value: 'drawn', label: 'As drawn' },
+		{ value: 'major', label: 'Major' },
+		{ value: 'minor', label: 'Minor' },
+		{ value: 'song', label: 'Song' }
+	] as const;
 	const drumWords = ['DRUM', 'BOOM', 'Mk.01', 'Quartz', '북소리'];
 	let drum = $state<DrumParams>({ ...drumDefaults });
 	let drummer: DrumScene | null = null;
 	let drumFps = $state(0);
 	let status = $state<DrumStatus | null>(null);
 	let struckAt = $state<number | null>(null);
+	let spoken = $state('');
 	/** Read from the status, so that it follows the pitch slider. */
 	const struck = $derived(struckAt === null ? undefined : status?.letters[struckAt]);
 
@@ -65,11 +85,20 @@
 					if (gone) return;
 					const events = {
 						onStatus: (s: DrumStatus) => {
-							if (s.word !== status?.word) struckAt = null;
+							const turned = s.word !== status?.word || s.phase !== status.phase;
 							status = s;
+							if (!turned) return;
+							struckAt = null;
+							spoken = standing(s);
 						},
 						onStats: (f: number) => (drumFps = f),
-						onStrike: (index: number) => (struckAt = index)
+						onStrike: (index: number) => {
+							struckAt = index;
+							const { name, notes, pitches } = status!.letters[index];
+							spoken = notes.length
+								? `${name} rings a chord: ${notes.map(hz).join(', ')}.`
+								: `${name} rings, lowest at ${hz(pitches[0])}.`;
+						}
 					};
 					stop = mountScene<DrumScene>(
 						canvas,
@@ -79,6 +108,7 @@
 							lost: () => {
 								drummer = null;
 								status = struckAt = null;
+								spoken = '';
 								paused = true;
 								drumFps = 0;
 							},
@@ -93,6 +123,7 @@
 				stop();
 				drummer = null;
 				status = struckAt = unsupported = null;
+				spoken = '';
 				paused = false;
 				drumFps = 0;
 			};
@@ -121,6 +152,10 @@
 		if (status.phase === 'failed') return 'Skin / not solved';
 		if (status.phase === 'solving')
 			return `Solving / skin ${status.solved} of ${status.skins || '…'}`;
+		if (status.phase === 'bending')
+			return status.bending
+				? `Bending ${status.bending.name} / ${Math.round(status.bending.cents)} cents off`
+				: 'Bending';
 		return drum.mode ? `Skin / mode ${drum.mode}` : 'Skin / strike it';
 	});
 	/** Where a pitch stands on the scale under the letters: by octaves, from the lowest to the highest. */
@@ -129,17 +164,32 @@
 	);
 	const along = (pitch: number) =>
 		(2 + (996 * Math.log2(pitch / drum.lowest)) / (octaves || 1)).toFixed(1);
-	const announcement = $derived.by(() => {
-		if (unsupported) return '';
-		if (!status) return '';
-		if (status.phase === 'blank') return 'Type a word to string.';
-		if (status.phase === 'failed') return `“${status.word}” could not be solved.`;
-		if (!solved && drum.twins) return 'Working out how the twins sound.';
-		if (!solved) return `Working out how “${status.word}” sounds.`;
-		if (struck?.pitches.length)
-			return `${struck.name} rings, lowest at ${hz(struck.pitches[0])}.`;
-		return drum.twins ? 'Two drums, ready to strike.' : `“${status.word}” is ready to strike.`;
+	/** Said when things change, and not again when a slider moves the pitches. */
+	function standing({ phase, word, tuned }: DrumStatus) {
+		if (phase === 'blank') return 'Type a word to string.';
+		if (phase === 'failed') return `“${word}” could not be solved.`;
+		if (phase === 'bending') return `Bending the letters of “${word}” into tune.`;
+		if (phase === 'solving')
+			return drum.twins ? 'Working out how the twins sound.' : `Working out how “${word}” sounds.`;
+		if (tuned)
+			return tuned.reached
+				? `“${word}” is in tune, ready to strike.`
+				: `“${word}” is as near to its chord as it gets, ${cents(tuned.cents)} off, and ready to strike.`;
+		return drum.twins ? 'Two drums, ready to strike.' : `“${word}” is ready to strike.`;
+	}
+
+	$effect(() => {
+		if (status?.phase === 'ready' && !drum.twins && status.modes === status.counted)
+			putDown('Drums', status.word, `${status.modes} modes found, and a second method counts as many`);
 	});
+
+	const cents = (off: number | undefined) =>
+		off === undefined ? '--' : `${off < 10 ? off.toFixed(1) : Math.round(off)} cents`;
+
+	function saveOutline() {
+		const drawing = solved && drummer?.outline();
+		if (drawing) save(drawing, 'image/svg+xml', 'mk01-drum.svg');
+	}
 
 	// Swarm ---------------------------------------------------------------------
 
@@ -222,8 +272,10 @@
 	);
 
 	function reset() {
-		if (mode === 'drum') return restring({ ...drumDefaults });
+		forgetWord();
 		text = defaults.text;
+		if (mode === 'drum') return restring({ ...drumDefaults });
+		drum.word = drumDefaults.word;
 		weight = defaults.weight;
 		field = { tension: defaults.tension, turbulence: defaults.turbulence, damping: defaults.damping };
 	}
@@ -248,7 +300,7 @@
 	{#snippet stage()}
 		{#if mode === 'drum'}
 			<canvas class="drum" {@attach runDrum} aria-hidden="true"></canvas>
-			<p class="sr-only" aria-live="polite">{announcement}</p>
+			<p class="sr-only" aria-live="polite">{unsupported ? '' : spoken}</p>
 			{#if status?.letters.length && !unsupported}
 				<div class="spectrum" aria-hidden="true">
 					{#each status.letters as letter, i (i)}
@@ -256,6 +308,7 @@
 							<span class="name">{letter.name}</span>
 							<svg viewBox="0 0 1000 10" preserveAspectRatio="none">
 								<path d={letter.pitches.map((p) => `M${along(p)} 0V10`).join('')} />
+								<path class="notes" d={letter.notes.map((p) => `M${along(p)} 0V10`).join('')} />
 							</svg>
 						</div>
 					{/each}
@@ -268,43 +321,55 @@
 	{/snippet}
 
 	{#snippet controls()}
-		<Segmented name="gs-mode" legend="Mode" options={modes} bind:value={mode} />
+		<Segmented name="gs-mode" legend="Mode" options={modes} bind:value={() => mode, turnTo} />
+		<WordField
+			id="gs-word"
+			medium={mode === 'drum' ? 'Drums' : 'Particles'}
+			value={mode === 'drum' ? drum.word : text}
+			words={mode === 'drum' ? drumWords : words}
+			maxlength={mode === 'drum' ? 8 : 12}
+			aside={mode === 'drum' && drum.twins}
+			onword={(word, delay) =>
+				mode === 'drum' ? restring({ word, twins: false }, delay) : (text = word)}
+		>
+			{#snippet more()}
+				{#if mode === 'drum'}
+					<Chip pressed={drum.twins} onclick={() => restring({ twins: true })}>Twins</Chip>
+				{/if}
+			{/snippet}
+			{#if mode === 'swarm'}
+				Up to twelve letters. The particles find their way from one word to the next.
+			{:else if drum.twins}
+				Two shapes, one spectrum: every pitch of A is a pitch of B.
+			{:else}
+				Every connected piece of the word is a skin. Its shape alone sets the intervals between its pitches.
+			{/if}
+		</WordField>
 		{#if mode === 'drum'}
-			<div>
-				<label class="field-label" for="gs-drum">Word</label>
-				<input
-					id="gs-drum"
-					class="text"
-					value={drum.word}
-					oninput={(event) => restring({ word: event.currentTarget.value, twins: false }, 250)}
-					maxlength="8"
-					autocomplete="off"
-					spellcheck="false"
-				/>
-				<div class="words" role="group" aria-label="Suggestions">
-					{#each drumWords as word (word)}
-						<button
-							type="button"
-							class="chip"
-							aria-pressed={!drum.twins && drum.word.trim() === word}
-							onclick={() => restring({ word, twins: false })}>{word}</button
-						>
-					{/each}
-					<button
-						type="button"
-						class="chip"
-						aria-pressed={drum.twins}
-						onclick={() => restring({ twins: true })}>Twins</button
-					>
+			{#if !drum.twins}
+				<div>
+					<Segmented
+						name="gs-tuning"
+						legend="Bend the letters into"
+						options={tunings}
+						bind:value={() => drum.tuning, (tuning) => restring({ tuning })}
+					/>
+					<p class="note" style:--lines={3}>
+						{#if drum.tuning === 'drawn'}
+							Ask for a chord, and each outline moves until the three lowest pitches of its skin make it.
+						{:else if status?.tuned && solved}
+							{#if status.tuned.reached}
+								Every interval is within {cents(status.tuned.cents)}, checked on a finer grid. It was up to {cents(status.tuned.before)} off.
+							{:else}
+								As near as it gets: {cents(status.tuned.cents)} off, and {cents(status.tuned.before)} before.
+							{/if}
+							The thin line is the word before.
+						{:else}
+							The outlines are moving until every letter has its chord. The thin line is the word before.
+						{/if}
+					</p>
 				</div>
-				<p class="note">
-					{#if drum.twins}
-						Two shapes, one spectrum: every pitch of A is a pitch of B.
-					{:else}
-						Every connected piece of the word is a skin. Its shape alone sets the intervals between its pitches.
-					{/if}
-				</p>
-			</div>
+			{/if}
 			<div>
 				<span class="field-label" id="gs-strike">Strike</span>
 				<div class="keys" role="group" aria-labelledby="gs-strike">
@@ -313,7 +378,7 @@
 							type="button"
 							class="key"
 							class:lit={struckAt === i}
-							aria-disabled={!letter.pitches.length}
+							aria-disabled={!letter.pitches.length || letter.passing}
 							aria-label="Strike {letter.name}"
 							onclick={() => drummer?.strike(i)}>{letter.name}</button
 						>
@@ -325,11 +390,18 @@
 						onclick={() => solved && drummer?.roll()}>Roll</button
 					>
 				</div>
-				<p class="note">
+				<p class="note" style:--lines={2}>
 					{#if struck?.pitches.length}
-						{struck.name}: {struck.pitches.slice(0, 3).map(hz).join(', ')} …
+						{struck.name}{struck.chord ? ` (${struck.chord})` : ''}: {(struck.notes.length
+							? struck.notes
+							: struck.pitches.slice(0, 3)
+						)
+							.map(hz)
+							.join(', ')}{struck.notes.length ? ' and higher' : ' …'}
 					{:else}
-						Or strike the letters themselves. Where you hit changes the sound.
+						Or strike the letters themselves. {drum.tuning === 'drawn' || drum.twins
+							? 'Where you hit changes the sound.'
+							: 'Each note of the chord has its own place.'}
 					{/if}
 				</p>
 			</div>
@@ -370,28 +442,13 @@
 				format={(v) => (v ? `${v} of 40` : 'off')}
 			/>
 			<Toggle id="gs-sound" label="Sound" bind:checked={drum.sound} />
-		{:else}
 			<div>
-				<label class="field-label" for="gs-text">Word</label>
-				<input
-					id="gs-text"
-					class="text"
-					bind:value={text}
-					maxlength="12"
-					autocomplete="off"
-					spellcheck="false"
-				/>
-				<div class="words" role="group" aria-label="Suggestions">
-					{#each words as word (word)}
-						<button
-							type="button"
-							class="chip"
-							aria-pressed={text === word}
-							onclick={() => (text = word)}>{word}</button
-						>
-					{/each}
-				</div>
+				<button type="button" class="button button--quiet" onclick={saveOutline} aria-disabled={!solved}
+					>Save outline as SVG</button
+				>
+				<p class="note">One path, as large as fits a square of 300 mm.</p>
 			</div>
+		{:else}
 			<Range
 				id="gs-weight"
 				label="Weight"
@@ -446,6 +503,8 @@
 						<dt>Twins apart</dt>
 						<dd>{status?.apart == null ? '--' : `${(status.apart * 100).toFixed(2)}%`}</dd>
 					</div>
+				{:else if drum.tuning !== 'drawn'}
+					<div><dt>Out of tune</dt><dd>{cents(status?.tuned?.cents)}</dd></div>
 				{:else}
 					<div><dt>Thread</dt><dd>{status?.thread ?? '--'}</dd></div>
 				{/if}
@@ -503,6 +562,15 @@
 		vector-effect: non-scaling-stroke;
 	}
 
+	.row .notes {
+		stroke: var(--fg);
+		stroke-width: 3px;
+	}
+
+	.row.lit .notes {
+		stroke: var(--accent);
+	}
+
 	.row.lit {
 		color: var(--accent);
 	}
@@ -543,6 +611,8 @@
 
 	.note {
 		margin-top: var(--space-3);
+		/* Room for the longest text, so that a new one moves nothing below it. */
+		min-height: calc(var(--lines, 1) * 1lh);
 		color: var(--fg-2);
 		font-size: 0.8125rem;
 	}
@@ -554,53 +624,5 @@
 		font-weight: 520;
 	}
 
-	.text {
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: var(--hairline) solid var(--line-control);
-		border-radius: var(--radius-m);
-		background: var(--bg);
-		color: var(--fg);
-		font-size: 1.125rem;
-		font-weight: 560;
-		letter-spacing: -0.02em;
-	}
 
-	.text:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 1px;
-	}
-
-	.words {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		margin-top: var(--space-3);
-	}
-
-	.chip {
-		padding: 2px var(--space-3);
-		border: var(--hairline) solid var(--line);
-		border-radius: 999px;
-		background: none;
-		color: var(--fg-2);
-		font-size: 0.75rem;
-		transition:
-			border-color var(--duration-2) var(--ease-out),
-			color var(--duration-2) var(--ease-out);
-	}
-
-	.chip:hover,
-	.chip[aria-pressed='true'] {
-		border-color: var(--fg);
-		color: var(--fg);
-	}
-
-	@media (forced-colors: active) {
-		.chip[aria-pressed='true'] {
-			border-color: Highlight;
-			color: Highlight;
-			forced-color-adjust: none;
-		}
-	}
 </style>

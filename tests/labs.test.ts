@@ -59,7 +59,13 @@ test.describe("GPU scenes", () => {
 test.describe("a lost GPU context", () => {
   test.describe.configure({ mode: "serial" });
 
-  for (const slug of ["caustic-lens", "holo-cascade", "flicker-field", "sonic-orbit"]) {
+  for (const slug of [
+    "caustic-lens",
+    "bone-script",
+    "holo-cascade",
+    "flicker-field",
+    "sonic-orbit",
+  ]) {
     test(`${slug} says it is paused, then draws again`, async ({ page }) => {
       test.slow();
       const problems = watch(page);
@@ -86,6 +92,20 @@ test.describe("a lost GPU context", () => {
   }
 });
 
+for (const slug of [
+  "caustic-lens",
+  "bone-script",
+  "holo-cascade",
+  "flicker-field",
+  "sonic-orbit",
+  "glyph-suite",
+])
+  test(`${slug} opens on its own defaults, so there is nothing to reset`, async ({ page }) => {
+    await page.goto(`/labs/${slug}`);
+    await expect(page.getByText(/\d+ fps/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Reset" })).toBeDisabled();
+  });
+
 test("a lab whose chunk cannot be fetched says so", async ({ page }) => {
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
@@ -99,7 +119,7 @@ test("a lab whose chunk cannot be fetched says so", async ({ page }) => {
 test("glyph suite renders off the main thread and morphs to typed text", async ({ page }) => {
   await page.goto("/labs/glyph-suite");
   await expect(page.getByText("Render thread / Web Worker")).toBeVisible({ timeout: 10_000 });
-  await page.getByLabel("Word").fill("Signal");
+  await page.getByLabel("Word", { exact: true }).fill("Signal");
   await expect(page.getByRole("button", { name: "Signal" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -160,4 +180,25 @@ test("sonic orbit plays a score whose steps follow the audio clock", async ({ pa
 
   await page.getByRole("button", { name: "Stop" }).click();
   expect(problems).toEqual([]);
+});
+
+test("a finger can scroll the page past every lab that only turns sideways", async ({ page }) => {
+  for (const [address, action] of [
+    ["caustic-lens", "pan-y"],
+    ["caustic-lens#shadow", "pan-y"],
+    ["bone-script", "pan-y"],
+    ["sonic-orbit", "pan-y"],
+    ["holo-cascade", "pan-y"],
+    ["glyph-suite#drum", "pan-y"],
+    ["flicker-field", "pan-y"],
+    ["flicker-field#life", "pan-y"],
+    // Here a finger draws, stirs or scatters in every direction.
+    ["flicker-field#chemistry", "none"],
+    ["glyph-suite", "none"],
+    ["sense-grid", "none"],
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(`/labs/${address}`);
+    await expect(page.locator(".stage canvas").first(), address).toHaveCSS("touch-action", action);
+  }
 });

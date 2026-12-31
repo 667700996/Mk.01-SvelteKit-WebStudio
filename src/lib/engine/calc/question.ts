@@ -1,7 +1,7 @@
 /** A question put to one answer of a sheet: which inputs may move, how far it can go, and what gets it there. */
 import { leastChange, solve, tidy, type Goal } from "./ask";
 import { enclose, reach, type Range, type Reach } from "./interval";
-import type { Sheet } from "./sheet";
+import { Sheet } from "./sheet";
 import { choices, compile, NotAsked, run, slopes, sweep, type Tape } from "./tape";
 
 export interface Input {
@@ -28,6 +28,9 @@ export interface Question {
 /**
  * Opens a question, or says why the cell can't be asked. `keep` names the answers to keep, with how
  * far each may stray. An input that holds a formula is an answer, so it stays put.
+ *
+ * Proving how far an answer goes with others kept takes a while. `loose` puts that off, and gives
+ * the ends as they are with nothing kept: true as well, only further out.
  */
 export function open(
   sheet: Sheet,
@@ -35,6 +38,7 @@ export function open(
   inputs: readonly Input[],
   held: ReadonlySet<string> = new Set(),
   keep: Readonly<Record<string, number>> = {},
+  loose = false,
 ): Question | string {
   const cell = sheet.cells.get(name);
   if (!cell || cell.error) return `“${name}” has an error to put right first`;
@@ -67,13 +71,16 @@ export function open(
       return {
         ...question,
         tape: compile(sheet, name, names),
-        reach: bounds(sheet, question),
+        reach: bounds(sheet, question, undefined, loose),
       };
     const words = typeof cell.value === "boolean" ? ["true", "false"] : choices(sheet, name);
     if (words.length < 2) return "This text is put together, not chosen";
     return {
       ...question,
-      words: words.map((text) => ({ text, possible: bounds(sheet, question, text).high >= 0 })),
+      words: words.map((text) => ({
+        text,
+        possible: bounds(sheet, question, text, loose).high >= 0,
+      })),
     };
   } catch (caught) {
     if (caught instanceof NotAsked) return caught.message;
@@ -82,17 +89,36 @@ export function open(
   }
 }
 
+/** A question by its parts, to be opened on another thread. */
+export interface Inquiry {
+  sources: Record<string, string>;
+  name: string;
+  inputs: Input[];
+  held: string[];
+  keep: Record<string, number>;
+}
+
+export type Proof = Pick<Question, "reach" | "words">;
+
+/** The slow half of `open`: how far the answer goes with the others kept. */
+export function* prove({ sources, name, inputs, held, keep }: Inquiry): Generator<Proof> {
+  const question = open(new Sheet(sources), name, inputs, new Set(held), keep);
+  if (typeof question === "string") return;
+  const { reach, words } = question;
+  yield { reach, words };
+}
+
 /**
  * How far the answer can go, proven. With answers to keep, the proof is Lagrange's: for any
  * multipliers m, the answer plus m · (how far the kept ones stray) is the answer itself wherever
  * they stay, so a bound on that sum, over every choice of inputs, bounds the answer. Any m gives a
  * true bound. The ones that balance the slopes at the furthest point found give a close one.
  */
-function bounds(sheet: Sheet, question: Question, word?: string): Reach {
+function bounds(sheet: Sheet, question: Question, word?: string, loose = false): Reach {
   const { name, inputs, start, kept } = question;
   const tape = compile(sheet, name, inputs, word);
   const all = reach(tape, question.box);
-  if (!kept.length) return all;
+  if (loose || !kept.length) return all;
 
   const box = shave(kept, question.box);
   const sizes = sizesOf(question);

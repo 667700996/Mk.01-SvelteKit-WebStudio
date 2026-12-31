@@ -30,7 +30,7 @@ import {
   type InverseSolver,
 } from "./inverse";
 import { barRadius, inverseDefaults, type InverseParams } from "./spectral";
-import { rasteriseWord, type WordShape } from "../word";
+import { rasteriseWord, typeReady, type WordShape } from "../word";
 
 const HEADER = /* glsl */ `#version 300 es
 precision highp float;
@@ -339,6 +339,11 @@ export function createWritingScene(
   /** A bar of ink with as much in it as the word needs. */
   const layBar = () => {
     if (!solver || !ink) return;
+    void typeReady(canvas, word, 660, Infinity).then((late) => {
+      if (!late || !alive) return;
+      layBar();
+      surface?.wake();
+    });
     shape = rasteriseWord(word, solver.width, solver.height, font);
     const half = Math.min(shape.half, solver.width * 0.42);
     const radius = barRadius(solver.width, solver.height, half, shape.mass);
@@ -646,12 +651,6 @@ export function createWritingScene(
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
-
-  // The page may draw its first word before its typeface has arrived.
-  document.fonts?.ready.then(() => {
-    if (alive && solver && solver.attempts < 4) layBar();
-    surface?.wake();
-  });
 
   return {
     params,

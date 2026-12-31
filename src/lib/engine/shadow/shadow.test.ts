@@ -1,0 +1,350 @@
+import { describe, expect, it } from "vitest";
+import {
+  compose,
+  judge,
+  MOVES,
+  PLINTH,
+  polish,
+  search,
+  setOut,
+  STARTS,
+  type Found,
+} from "./arrange";
+import { brace, carve, columnsOf, createBlock, facing, hold, sideOf, type Drawing } from "./carve";
+import { FINE, partsOf, type Lettering } from "./letters";
+import { check, coarser, skin, toStl, type Skin } from "./skin";
+
+/** A drawing from rows of text, the lowest last, over a plinth one cell high. */
+const drawing = (...rows: string[]): Drawing => {
+  const width = rows[0].length;
+  const all = [...rows, "#".repeat(width)].reverse();
+  return {
+    ink: Uint8Array.from(all.flatMap((row) => [...row].map((sign) => (sign === "#" ? 1 : 0)))),
+    width,
+    height: all.length,
+  };
+};
+const T = drawing("########", "########", "...##...", "...##...", "...##...");
+const U = drawing("##....##", "##....##", "##....##", "########", "########");
+const X = drawing("##....##", ".##..##.", "..####..", ".##..##.", "##....##");
+
+/** The shadow of a solid, by looking along every ray. */
+function shadow(solid: Uint8Array, side: number, { width, height }: Drawing, angle: number) {
+  const columns = columnsOf(side, width, angle);
+  const dark = new Uint8Array(width * height);
+  solid.forEach((v, cell) => {
+    if (!v) return;
+    const z = Math.floor(cell / side ** 2);
+    const column = columns[cell - z * side ** 2];
+    expect(column).toBeGreaterThanOrEqual(0);
+    dark[z * width + column] = 1;
+  });
+  return dark;
+}
+/** How many cells can be reached from the plinth through faces. */
+function reached(solid: Uint8Array, side: number) {
+  const layer = side * side;
+  const stack = [...solid.keys()].filter((cell) => cell < layer && solid[cell]);
+  const seen = new Set(stack.slice(0, 1));
+  stack.length = Math.min(1, stack.length);
+  while (stack.length) {
+    const cell = stack.pop()!;
+    const x = cell % side;
+    const y = Math.floor(cell / side) % side;
+    const next = [cell - layer, cell + layer];
+    if (x > 0) next.push(cell - 1);
+    if (x < side - 1) next.push(cell + 1);
+    if (y > 0) next.push(cell - side);
+    if (y < side - 1) next.push(cell + side);
+    for (const other of next)
+      if (solid[other] && !seen.has(other)) {
+        seen.add(other);
+        stack.push(other);
+      }
+  }
+  return seen.size;
+}
+
+describe("a solid for its shadows", () => {
+  for (const thick of [0, 1.5])
+    it(`casts two words to the cell, in one piece, ${thick ? "with flesh" : "as bare bone"}`, () => {
+      const drawings = [T, U];
+      const found = carve({ drawings, thick, base: 1 });
+      drawings.forEach((word, k) =>
+        expect(shadow(found.solid, found.side, word, facing(k, 2))).toEqual(word.ink),
+      );
+      expect(found.missed).toEqual([0, 0]);
+      expect(reached(found.solid, found.side)).toBe(found.solid.reduce((sum, v) => sum + v, 0));
+      // The plinth is whole, and is not counted.
+      const plinth = found.side ** 2;
+      expect(found.solid.subarray(0, plinth).every(Boolean)).toBe(true);
+      expect(found.cells).toBe(found.solid.reduce((sum, v) => sum + v, 0) - plinth);
+      expect(found.floor).toBeLessThanOrEqual(found.lightest);
+      expect(found.lightest).toBeLessThan(0.5 * found.largest);
+      expect(found.cells).toBeLessThanOrEqual(found.largest);
+    });
+
+  it("takes every cell away that nothing needs", () => {
+    const { solid, side, height } = carve({ drawings: [T, U], thick: 0, base: 1 });
+    const layer = side * side;
+    const whole = reached(solid, side);
+    // Away with any one cell: a shadow has a hole, or the solid falls apart.
+    for (let cell = layer; cell < layer * height; cell++) {
+      if (!solid[cell]) continue;
+      const less = solid.slice();
+      less[cell] = 0;
+      const holed = [T, U].some(
+        (word, k) => shadow(less, side, word, facing(k, 2)).join() !== word.ink.join(),
+      );
+      const near = [-1, 1, -side, side, -layer, layer].filter((d) => solid[cell + d]).length;
+      if (!holed && near < 2) throw new Error(`cell ${cell} is a loose end`);
+      if (!holed && near === 0) expect(reached(less, side)).toBe(whole - 1);
+    }
+  });
+
+  it("says what three words cannot have, and is right", () => {
+    const drawings = [T, U, X];
+    const { solid, side, height, missed } = carve({ drawings, thick: 9, base: 1 });
+    const layer = side * side;
+    const columns = drawings.map((_, k) => columnsOf(side, 8, facing(k, 3)));
+    expect(Math.max(...missed)).toBeGreaterThan(0);
+    // Thick beyond need, it is the largest there is: no cell can be added that is allowed and
+    // touches it, so nothing in one piece with it could darken what is still lit.
+    for (let cell = 0; cell < layer * height; cell++) {
+      const z = Math.floor(cell / layer);
+      const allowed = drawings.every(({ ink }, k) => {
+        const column = columns[k][cell - z * layer];
+        return column >= 0 && ink[z * 8 + column];
+      });
+      if (solid[cell]) expect(allowed).toBeTruthy();
+      if (solid[cell] || !allowed) continue;
+      const x = cell % side;
+      const y = Math.floor(cell / side) % side;
+      expect(x > 0 && solid[cell - 1]).toBeFalsy();
+      expect(x < side - 1 && solid[cell + 1]).toBeFalsy();
+      expect(y > 0 && solid[cell - side]).toBeFalsy();
+      expect(y < side - 1 && solid[cell + side]).toBeFalsy();
+      expect(solid[cell - layer]).toBeFalsy();
+      expect(solid[cell + layer]).toBeFalsy();
+    }
+    drawings.forEach(({ ink }, k) => {
+      const dark = shadow(solid, side, drawings[k], facing(k, 3));
+      const wanted = ink.reduce((sum, v) => sum + v, 0) - 8;
+      const lit = ink.reduce((sum, v, at) => sum + (v && !dark[at] ? 1 : 0), 0);
+      expect(missed[k]).toBeCloseTo(lit / wanted, 10);
+    });
+  });
+
+  it("builds a bridge to what would hang in the air", () => {
+    const i = drawing("..##..", "......", "..##..", "..##..");
+    const before = i.ink.slice();
+    expect(brace(i, 1)).toBe(1);
+    expect(i.ink.reduce((sum, v, at) => sum + v - before[at], 0)).toBe(1);
+    expect(brace(i, 1)).toBe(0);
+  });
+});
+
+/** Letters that are plain strokes: a share of the width each, from one height to another. */
+const plain = (...strokes: [from: number, to: number][]): Lettering => ({
+  letters: strokes.map(([from, to]) => ({
+    ink: Uint8Array.from({ length: FINE * 17 }, (_, i) => {
+      const y = Math.floor(i / FINE);
+      return y >= from && y < to ? 255 : 0;
+    }),
+    wide: 100,
+    gap: 30,
+  })),
+  tall: 17,
+  share: 1,
+});
+
+describe("moving letters", () => {
+  const words = [
+    // The tall letters stand where no point lies in the light of all three.
+    plain([0, 17], [0, 6], [0, 4]),
+    plain([0, 17], [0, 4], [0, 6]),
+    plain([0, 5], [0, 4], [0, 17]),
+  ];
+  it("helps three words agree, and keeps the letters in order and in shape", () => {
+    const run = (work: Generator<{ tried: number }, Found>) => {
+      let step = work.next();
+      for (; !step.done; step = work.next()) expect(step.value.tried).toBeLessThan(MOVES);
+      return step.value;
+    };
+    const first = judge(words, words.map(setOut), [40, 20]).missing;
+    const found = Array.from({ length: STARTS }, (_, k) => run(search(words, k, [40, 20])));
+    const best = run(polish(words, found, [40, 20]));
+    expect(best.missing).toBeLessThanOrEqual(Math.min(first, ...found.map((f) => f.missing)));
+    // Nothing found, or worse than nothing: then the letters stay as they were set.
+    const worse = [{ places: found[0].places, missing: 1 }];
+    expect(run(polish(words, worse, [40, 20])).missing).toBeLessThanOrEqual(first);
+    const { places } = best;
+    const missing = (at: number[][]) => {
+      const drawings = words.map((word, k) => compose(word, at[k], 40, 20));
+      return Math.max(...carve({ drawings, thick: 0, base: PLINTH }).missed);
+    };
+    expect(first).toBeGreaterThan(0.02);
+    expect(missing(places)).toBeLessThan(0.5 * missing(words.map(setOut)));
+    places.forEach((ends, k) => {
+      const home = setOut(words[k]);
+      expect(ends[0]).toBeGreaterThanOrEqual(0);
+      expect(ends.at(-1)).toBeLessThanOrEqual(1);
+      for (let i = 1; i < ends.length; i++) {
+        expect(ends[i]).toBeGreaterThan(ends[i - 1]);
+        if (i % 2 === 0) continue;
+        const stretched = (ends[i] - ends[i - 1]) / (home[i] - home[i - 1]);
+        expect(stretched).toBeGreaterThanOrEqual(0.65);
+        expect(stretched).toBeLessThanOrEqual(1.5);
+      }
+    });
+  });
+
+  it("stands every word on the plinth", () => {
+    const { ink } = compose(words[0], setOut(words[0]), 40, 20);
+    expect(ink.subarray(0, 40 * PLINTH).every(Boolean)).toBe(true);
+    expect(brace({ ink, width: 40, height: 20 })).toBe(0);
+  });
+});
+
+/** How often each edge is walked, by its two ends, one way and the other. */
+function edgesOf({ corners }: Skin) {
+  const edges = new Map<string, number>();
+  for (let i = 0; i < corners.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const edge = `${corners[i + k]} ${corners[i + ((k + 1) % 3)]}`;
+      edges.set(edge, (edges.get(edge) ?? 0) + 1);
+    }
+  return edges;
+}
+
+describe("the surface", () => {
+  const { solid, side, height } = carve({ drawings: [T, U], thick: 1.5, base: 1 });
+  const made = skin(solid, side, height);
+
+  it("is closed, faces outwards and holds as much as the cells", () => {
+    const { points, corners } = made;
+    const edges = edgesOf(made);
+    let volume = 0;
+    for (let i = 0; i < corners.length; i += 3) {
+      const at = [0, 1, 2].map((k) => corners[i + k]);
+      const [a, b, c] = at.map((p) => points.subarray(3 * p, 3 * p + 3));
+      volume +=
+        (a[0] * (b[1] * c[2] - b[2] * c[1]) -
+          a[1] * (b[0] * c[2] - b[2] * c[0]) +
+          a[2] * (b[0] * c[1] - b[1] * c[0])) /
+        6;
+    }
+    // Every edge belongs to two triangles, which walk it in opposite ways.
+    for (const [edge, count] of edges) {
+      expect(count).toBe(1);
+      expect(edges.get(edge.split(" ").reverse().join(" "))).toBe(1);
+    }
+    const cells = solid.reduce((sum, v) => sum + v, 0);
+    expect(volume / cells).toBeGreaterThan(0.8);
+    expect(volume / cells).toBeLessThan(1.1);
+  });
+
+  it("casts the words, and its check sees what is missing or too much", () => {
+    [T, U].forEach((word, k) => {
+      const { lit, spilt } = check(made, facing(k, 2), word);
+      // On letters two cells thick, a third of a cell counts.
+      expect(lit).toBeLessThan(0.1);
+      expect(spilt).toBeLessThan(0.2);
+    });
+    const holed = solid.map((v, cell) => (Math.floor(cell / side ** 2) === 3 ? 0 : v));
+    const { lit } = check(made, 0, T);
+    expect(check(skin(holed, side, height), 0, T).lit).toBeGreaterThan(lit + 0.04);
+    expect(check(made, 0, X).spilt).toBeGreaterThan(0.2);
+  });
+
+  it("keeps posts apart that touch along an edge only", () => {
+    const pointsOf = (...full: number[]) =>
+      skin(
+        Uint8Array.from({ length: 8 }, (_, i) => +full.includes(i)),
+        2,
+        2,
+      ).points.length / 3;
+    // Two cells across an edge or a corner have eight corners each, and share none.
+    for (const other of [3, 5, 6, 7]) expect(pointsOf(0, other)).toBe(16);
+    // Two that share a face have twelve between them, and all but one have the middle in it.
+    expect(pointsOf(0, 1)).toBe(12);
+    expect(pointsOf(0, 1, 2, 3, 4, 5, 6)).toBe(26);
+  });
+
+  it("never meets itself, even in a thicket for three words", () => {
+    const words = [
+      plain([0, 17], [0, 9], [3, 12], [0, 14]),
+      plain([0, 12], [0, 17], [0, 7], [5, 17]),
+      plain([0, 17], [4, 11], [0, 17], [0, 10]),
+    ].map((word) => {
+      const drawing = compose(word, setOut(word), 60, 30);
+      brace(drawing);
+      return drawing;
+    });
+    for (const thick of [0, 1.6]) {
+      const { solid, side, height } = carve({ drawings: words, thick, base: PLINTH });
+      const thicket = skin(solid, side, height);
+      const twice = [...edgesOf(thicket).values()].filter((count) => count > 1);
+      // Bare bone is as thin as can be, and may touch itself; flesh has room to join.
+      if (thick) expect(twice.length).toBe(0);
+      const rough = coarser(thicket, 2.5);
+      expect(rough.corners.length).toBeLessThan(0.6 * thicket.corners.length);
+      expect(Math.max(...rough.corners)).toBeLessThan(rough.points.length / 3);
+      // It is the same thing, though: its shadow says so.
+      const lit = (made: Skin) => check(made, 0, words[0], PLINTH).lit;
+      if (thick) expect(lit(rough)).toBeLessThan(lit(thicket) + 0.12);
+    }
+  });
+
+  it("casts all three words where they belong, not half a cell beside", () => {
+    // Even and odd: the block is as wide as the first word needs, and a little more.
+    for (const width of [30, 31]) {
+      const words = [4, 9, 14].map((from) => {
+        const row = (gap: boolean) =>
+          Array.from({ length: width }, (_, x) => (gap && x >= from && x < from + 6 ? "." : "#"));
+        return drawing(...Array.from({ length: 20 }, (_, z) => row(z < 12).join("")));
+      });
+      const { solid, side, height, missed } = carve({ drawings: words, thick: 2, base: 1 });
+      expect((side - width) % 2).toBe(0);
+      const made = skin(solid, side, height);
+      words.forEach((word, k) => {
+        const { lit, spilt } = check(made, facing(k, 3), word, 1);
+        expect(lit - missed[k]).toBeLessThan(0.012);
+        expect(spilt).toBeLessThan(0.05);
+      });
+    }
+  });
+
+  it("becomes a file that a printer reads", () => {
+    const file = new DataView(toStl(made, 8, 100));
+    const count = file.getUint32(80, true);
+    expect(count).toBe(made.corners.length / 3);
+    expect(file.byteLength).toBe(84 + 50 * count);
+    let widest = 0;
+    for (let i = 0; i < count; i++)
+      for (let k = 0; k < 3; k++)
+        widest = Math.max(widest, file.getFloat32(84 + 50 * i + 12 + 12 * k, true));
+    expect(widest).toBeGreaterThan(48);
+    expect(widest).toBeLessThan(53);
+  });
+});
+
+it("leaves a block room enough for every word", () => {
+  for (const words of [2, 3]) {
+    const side = sideOf(30, words);
+    for (let k = 0; k < words; k++) {
+      const met = new Set(columnsOf(side, 30, facing(k, words)));
+      for (let column = 0; column < 30; column++) expect(met.has(column)).toBe(true);
+    }
+  }
+  const full = drawing("#".repeat(12), "#".repeat(12));
+  expect(hold([full, full, full], createBlock(3, 12, 3)).cells).toBeGreaterThan(3 * 100);
+});
+
+it("takes a word apart as people count letters, or not at all where they join", () => {
+  expect(partsOf("Cafe\u0301")).toEqual(["C", "a", "f", "é"]);
+  expect(partsOf("빛".normalize("NFD"))).toEqual(["빛"]);
+  expect(partsOf("👩‍🚀A")).toEqual(["👩‍🚀", "A"]);
+  expect(partsOf(" I AM ")).toEqual(["I", " ", "A", "M"]);
+  for (const word of ["שלום", "سلام", "नमस्ते"]) expect(partsOf(word)).toEqual([word]);
+});

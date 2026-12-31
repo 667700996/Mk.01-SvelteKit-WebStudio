@@ -93,8 +93,8 @@ test("any text is fair game: the longest word, and a glyph no font has", async (
     page.getByText(
       new RegExp(`The ink (flows into the word|gets no closer than this to) “${text}”`, "u"),
     );
-  await expect(word(page)).toHaveAttribute("maxlength", "8");
-  await word(page).fill("WWWWWWWW");
+  await word(page).fill("WWWWWWWWW");
+  await expect(word(page)).toHaveValue("WWWWWWWW");
   await expect(flows("WWWWWWWW")).toBeAttached(SOLVED);
   expect(await reading(page, "Correlation")).toBeGreaterThan(0.6);
   // So little ink that a full-size step would throw it out of sight of its target.

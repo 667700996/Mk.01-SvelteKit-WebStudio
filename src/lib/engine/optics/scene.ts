@@ -24,7 +24,7 @@ import {
   type Target,
 } from "../gl";
 import { createSurface, type Surface } from "../surface";
-import { rasteriseWord } from "../word";
+import { rasteriseWord, typeReady } from "../word";
 import type { LensJob, LensNews, LensProof } from "./design";
 import { glassDefaults, toStl } from "./glass";
 
@@ -409,10 +409,7 @@ export function createLensScene(
   const shape = async () => {
     const mine = ++asked;
     const word = params.word.trim();
-    // A font comes in parts, and this word may be the first to need one of them.
-    await document.fonts
-      .load(`700 64px ${getComputedStyle(canvas).fontFamily}`, word || "A")
-      .catch(() => {});
+    await typeReady(canvas, word);
     if (destroyed || mine !== asked) return;
     const font = (px: number) => `700 ${px}px ${getComputedStyle(canvas).fontFamily}`;
     const { coverage, mass } = rasteriseWord(word, width, height, font, 4);

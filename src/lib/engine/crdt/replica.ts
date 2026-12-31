@@ -7,22 +7,27 @@
  * Because merge is a semilattice join, the protocol needs no acknowledgements,
  * no ordering, and no exactly-once delivery: eventually-delivered is enough.
  */
-import { Clock } from "./hlc";
+import { Clock, RULES, type Stamp } from "./hlc";
 import { LWWMap, type Delta } from "./lww";
 
 export type SyncMessage<V> = { kind: "delta" | "state"; from: string; delta: Delta<V> };
 
 export class Replica<V> {
   readonly clock: Clock;
-  readonly map = new LWWMap<V>();
+  readonly map: LWWMap<V>;
   /** Called with the keys whose visible value changed, local or remote. */
   onChange: (keys: string[], origin: "local" | "remote") => void = () => {};
 
   constructor(
     readonly id: string,
     now?: () => number,
+    rules = RULES,
+    /** Where another left off: its last stamp, and its map. */
+    from?: { last: Stamp; state: Delta<V> },
   ) {
-    this.clock = new Clock(id, now);
+    this.clock = new Clock(id, now, rules, from?.last);
+    this.map = new LWWMap<V>(rules);
+    if (from) this.map.merge(from.state);
   }
 
   write(key: string, value: V | null): SyncMessage<V> | null {

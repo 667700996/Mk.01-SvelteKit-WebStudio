@@ -15,8 +15,11 @@
 import { mixOklab, readTokens, type RGB } from "../color";
 import { createGL, createPass, createSwap, formats, uploadTexture, type Swap } from "../gl";
 import { createSurface, type Surface } from "../surface";
+import { typeReady } from "../word";
 
 export interface ReactionParams {
+  /** What the pattern grows out of. */
+  word: string;
   feed: number;
   kill: number;
   /** Solver iterations per frame. */
@@ -91,7 +94,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 4375
 
 void main() {
   float mask = texture(uMask, vec2(vUv.x, 1.0 - vUv.y)).a;
-  // A sparse dusting of square nuclei so the field also grows away from the wordmark.
+  // A sparse dusting of square nuclei so the field also grows away from the word.
   vec2 cell = floor(gl_FragCoord.xy / 9.0);
   float nucleus = step(0.9965, hash(cell));
   float v = max(step(0.5, mask), nucleus) * 0.5;
@@ -172,23 +175,33 @@ export function createReactionScene(
   // GPU, so a long interval means the burst is too big for this device.
   let burst = 32;
   const brush = { x: 0, y: 0, down: false };
+  let gone = false;
 
   const maskTexture = (width: number, height: number) => {
     const mask = document.createElement("canvas");
     mask.width = width;
     mask.height = height;
     const g = mask.getContext("2d")!;
-    const size = Math.min(height * 0.42, width / 3.4);
-    g.font = `640 ${size}px ${getComputedStyle(canvas).fontFamily}`;
+    const font = (px: number) => `640 ${px}px ${getComputedStyle(canvas).fontFamily}`;
+    g.font = font(100);
+    const size = Math.min(
+      height * 0.42,
+      (100 * width * 0.9) / Math.max(1, g.measureText(params.word).width),
+    );
+    g.font = font(size);
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.lineWidth = Math.max(1.5, size * 0.035);
-    g.strokeText("MK.01", width / 2, height / 2);
+    // A thinner line than this is too little to live on, and the word would die out.
+    g.lineWidth = Math.max(5, size * 0.05);
+    // Beads, not a line: close neighbours starve each other, and a whole line dies out.
+    g.setLineDash([8, 10]);
+    g.strokeText(params.word, width / 2, height / 2);
     return uploadTexture(ctx, mask);
   };
 
   const reseed = () => {
     if (!state) return;
+    void typeReady(canvas, params.word, 640, Infinity).then((late) => late && !gone && reseed());
     const mask = maskTexture(state.read.width, state.read.height);
     seed.run(state.read, { uMask: mask, uSeed: (seedValue = (seedValue + 17.31) % 1000) });
     mask.release();
@@ -300,6 +313,7 @@ export function createReactionScene(
       surface?.wake();
     },
     destroy() {
+      gone = true;
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);

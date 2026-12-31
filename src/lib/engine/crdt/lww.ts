@@ -10,7 +10,7 @@
  * `merge` returns the keys whose visible value changed, which is what a
  * renderer needs to repaint incrementally.
  */
-import { compare, type Stamp } from "./hlc";
+import { compare, RULES, type Stamp } from "./hlc";
 
 export interface Entry<V> {
   value: V | null;
@@ -21,6 +21,8 @@ export type Delta<V> = Record<string, Entry<V>>;
 
 export class LWWMap<V> {
   #entries = new Map<string, Entry<V>>();
+
+  constructor(private readonly rules = RULES) {}
 
   get size() {
     let n = 0;
@@ -80,8 +82,9 @@ export class LWWMap<V> {
 
   #apply(key: string, incoming: Entry<V>) {
     const current = this.#entries.get(key);
-    if (current && compare(current.stamp, incoming.stamp) >= 0) return false;
-    this.#entries.set(key, incoming);
-    return current?.value !== incoming.value;
+    if (current && compare(current.stamp, incoming.stamp, this.rules) >= 0) return false;
+    if (incoming.value === null && !this.rules.marks) this.#entries.delete(key);
+    else this.#entries.set(key, incoming);
+    return (current?.value ?? null) !== incoming.value;
   }
 }

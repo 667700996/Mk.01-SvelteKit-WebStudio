@@ -23,8 +23,10 @@ import {
   createProgram,
   createSwap,
   createTarget,
+  download,
   formats,
   GLUnsupportedError,
+  settled,
   type GLContext,
   type Pass,
   type Region,
@@ -427,40 +429,6 @@ export function createInverseSolver(
   }
   let current = attempt();
 
-  // Reading back --------------------------------------------------------------
-
-  const settled = () => {
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
-    return new Promise<void>((resolve) => {
-      const poll = () => {
-        const waiting =
-          fence && !gl.isContextLost() && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED;
-        if (waiting) return void setTimeout(poll, 2);
-        gl.deleteSync(fence);
-        resolve();
-      };
-      poll();
-    });
-  };
-
-  /** Copies a target into a buffer on the GPU, and hands it over when it is ready. */
-  const download = async (from: Target) => {
-    const data = new Float32Array(from.width * from.height * 4);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
-    gl.bufferData(gl.PIXEL_PACK_BUFFER, data.byteLength, gl.STREAM_READ);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, from.framebuffer);
-    gl.readPixels(0, 0, from.width, from.height, gl.RGBA, gl.FLOAT, 0);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    await settled();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
-    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, data);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    gl.deleteBuffer(buffer);
-    return data;
-  };
-
   const restart = () => {
     current = attempt();
     takeLength = 0;
@@ -547,7 +515,7 @@ export function createInverseSolver(
         uColumns: 1,
       });
       passes.sumColumn.run(single, { uSource: singleRows, uKeep: 0 });
-      const [mass, cross, power] = await download(single);
+      const [mass, cross, power] = await download(ctx, single);
       const n = width * height;
       const covariance = cross - (mass * wordMass) / n;
       const spread = (power - mass ** 2 / n) * (wordPower - wordMass ** 2 / n);
@@ -588,8 +556,8 @@ export function createInverseSolver(
           gl.bindFramebuffer(gl.FRAMEBUFFER, flow.framebuffer);
           gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, k, 0, 0, 0, 1, 1);
         });
-        const [value] = await download(single);
-        const totals = await download(along);
+        const [value] = await download(ctx, single);
+        const totals = await download(ctx, along);
         current();
         let drift = 0;
         for (let k = 0; k < steps; k++) drift += (totals[k * 4 + 3] - wordMass) ** 2;
@@ -609,7 +577,7 @@ export function createInverseSolver(
           ...layout,
         });
         passes.sumColumn.run(along, { uSource: gradientRows, uKeep: 0 });
-        const slopes = await download(along);
+        const slopes = await download(ctx, along);
         current();
         let adjoint = 0;
         for (let k = 0; k < steps; k++) adjoint += slopes[k * 4];
@@ -664,7 +632,7 @@ export function createInverseSolver(
       return data;
     },
 
-    settled,
+    settled: () => settled(ctx),
 
     release() {
       edition += 1;

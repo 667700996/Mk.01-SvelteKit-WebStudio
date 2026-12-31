@@ -30,8 +30,8 @@
   "chapters": [
     {
       "id": "labs",
-      "title": "Seven labs",
-      "description": "A pane of glass that writes with light, a fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, and a document whose numbers are formulas."
+      "title": "Eight labs",
+      "description": "A pane of glass that writes with light, a fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, a document whose numbers are formulas, and bone that grows to hold a weight."
     },
     {
       "id": "core",

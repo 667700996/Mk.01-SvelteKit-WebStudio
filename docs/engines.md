@@ -12,9 +12,13 @@ src/lib/engine
 ├── color.ts        design tokens → floats, OKLab mixing and hue rotation
 ├── random.ts       Mulberry32, FNV-1a, weighted choice
 ├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
+├── optics/         a glass shaped for its light      → /labs/caustic-lens
+├── shadow/         a solid with a word on every side → /labs/caustic-lens
+├── bone/           a plate grown for its weight      → /labs/bone-script
 ├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
+├── tissue/         cells that grow into a word       → /labs/flicker-field
 ├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
-├── audio/          synthesiser, sequencer, orbits    → /labs/sonic-orbit
+├── audio/          found sounds, synthesiser, orbits → /labs/sonic-orbit
 ├── glyph/          letters as drums, particle type   → /labs/glyph-suite
 ├── crdt/           HLC, LWW-Map, lossy network       → /labs/sense-grid
 └── calc/           Pratt parser, reactive sheet      → /labs/quantum-docs
@@ -55,6 +59,75 @@ enough to read in a sitting.
   takes the context away (`webglcontextlost`) it destroys the scene, and when the
   context comes back it creates a new one. Parameters survive; the simulation's
   state was on the GPU, so it starts over.
+
+## Optics — Caustic Lens
+
+One question: which pane of clear glass throws this word?
+
+- **Transport** (`transport.ts`): the map that brings even light into the word and
+  moves it least, by the back-and-forth method of Jacobs and Léger (2020). Rays that
+  follow it never cross, so one smooth surface can do it. The c-transform is an
+  envelope of parabolas, one sweep per row and column.
+- **Cosine transform** (`cosine.ts`): solves the Poisson equations. Its waves meet the
+  edges as light in a frame does.
+- **Glass** (`lens.ts`): Snell's law solved for the slope of the surface, then slopes
+  to heights. The check is written apart from it: rays refract, as vectors, at a
+  surface known only by its heights. The same heights leave as an STL solid.
+
+The tests hold the envelope to a search over all pairs, the map to the closed form in
+one dimension, and the solid to being closed.
+
+## Shadow — Caustic Lens
+
+One question: which solid has this word in its shadow, and that one from the side?
+
+- **Letters** (`letters.ts`, `arrange.ts`): each letter of a word by itself, so that it can
+  be moved and stretched. Three words contradict each other here and there; simulated
+  annealing (Kirkpatrick, Gelatt and Vecchi 1983) moves them until they agree: 240 moves from
+  each of five starts, on a grid half as fine, and 100 more for the best on the real one. Each
+  move is judged by the largest solid it allows. Scripts whose letters join move as a whole.
+- **Carving** (`carve.ts`): the largest solid is every cell that no word forbids, as far
+  as it hangs together with the plinth. What it leaves lit, no solid in one piece could
+  darken. Then cells are peeled off while every ray through them still meets another, and
+  while their neighbours hang together without them. Flesh goes back on inside the largest.
+- **Surface** (`skin.ts`): surface nets whose points stay within 0.3 cells of home (Gibson
+  1998), smoothed in and out by turns so that thin posts keep their width (Taubin 1995).
+  Where two sheets of surface pass one corner there are two points, so the net never meets
+  itself. The check casts its triangles, and compares them with the words at four times
+  their resolution.
+- **Scene** (`scene.ts`): the net as the lamp sees it, keeping how far each ray gets, and
+  then as the visitor does. Sixteen looks at the lamp's picture soften the edges.
+
+The idea of several pictures in one solid's shadows, and of bending them until they agree,
+is Mitra and Pauly's (Shadow Art, 2009). Moving letters, one connected solid and the
+statement of what cannot be are this project's.
+
+## Bone — Bone Script
+
+One question: how little material joins these letters and carries this weight?
+
+- **Plate** (`plate.ts`): plane stress on square cells, solved by conjugate gradients
+  with one multigrid W-cycle as the preconditioner. The coarse grids are Galerkin
+  products, so thin struts in empty space do not upset them.
+- **Growth** (`grow.ts`): density-based topology optimisation (Bendsøe 1989). A cell
+  gains by the energy it stores for what it weighs. A blur and a step that sharpens
+  round by round keep struts from getting thinner than can be cut. The amount of bone
+  follows the wish: how far the weight may sag. A second load knocks on the letters.
+  Pads, loads and holds are laid out in millimetres and integrated over the cells, so
+  that every grid is asked the same question.
+- **Struts** (`struts.ts`): the grown field is thinned to its centre lines (Zhang and
+  Suen 1984), loose ends are pruned, lines are pulled straight between joints, and a
+  loose letter gets the shortest bridge there is. Painted back, each strut is as thick
+  as the energy in it asks.
+- **Proof** (`prove.ts`): a lower bound on the bone of _any_ shape. For every
+  displacement v, compliance s satisfies (f·v)² ≤ s · Σ energy(v) over the bone, so the
+  cells with the most energy, taken first, give the least number that could do. Each
+  cell counts as hard as its hardest corner, which keeps the bound safe.
+- **Order of events** (`design.ts`): grow on 128 × 80, draw and tune on 256 × 160, fit
+  the thickness so that the sag on 512 × 320 is the one allowed.
+
+The tests bend a textbook beam, check the slopes by small changes, and hold the floor
+against plates of random bone and plain columns.
 
 ## Fluid — Holo Cascade
 
@@ -114,6 +187,32 @@ is carried at up to 720, so the picture stays sharp while the solver stays cheap
 When idle, an emitter moves along a Lissajous path; each splat's velocity is the
 path's analytic derivative, so the stream always flows along its own wake.
 
+## Tissue — Flicker Field
+
+One question: what must every cell know for a word to grow, and to heal?
+
+- **The rule** (`rule.ts`): a cell holds twelve numbers and eight genes. It sees itself and
+  its eight neighbours through four filters, and one hidden layer of 56 units turns that
+  into a change. 3,864 numbers, the same for every cell. Of each pair of cells one moves
+  at a time, drawn by lot. A new cell takes the genes of its most solid neighbour.
+- **Planting** (`plan.ts`): one cell for every connected piece of a letter, always at the
+  same place in it, with genes that stand for the letter.
+- **Steps and their derivative** (`shaders.ts`): the step and its adjoint, by hand, in GLSL.
+  Only cells whose turn it was are worked out on the way back, in passes half as wide.
+- **Lessons** (`cells.ts`): backpropagation through 48 steps, for eight dishes from a pool of 32. Every eighth state is kept, and the seven between are grown again. The slopes are
+  summed by blending and scaled to length one, sort by sort; Adam moves the rule, which
+  never leaves the GPU.
+- **Reference** (`reference.ts`): both once more in float64 on the CPU. The tests hold it to
+  finite differences, and `cell-proof.mjs` holds the GPU to it.
+
+- **Scene** (`scene.ts`): a word grows for 96 steps, is measured and rests: the rule was taught
+  to build and to mend, not to stand for ever. A word that is far off, or has a sign from
+  outside the alphabet, is taught at once.
+
+The recipe (a neural cellular automaton, a pool, damage) is that of Mordvintsev, Randazzo,
+Niklasson and Levin (2020). Genes that are handed down, one rule for a whole alphabet and
+teaching in the page are this project's.
+
 ## Reaction — Flicker Field
 
 Gray–Scott on a torus, integrated with explicit Euler in RG32F ping-pong textures:
@@ -125,12 +224,35 @@ Gray–Scott on a torus, integrated with explicit Euler in RG32F ping-pong textu
 
 The Laplacian is the 9-point stencil (orthogonal 0.2, diagonal 0.05, centre −1),
 which is isotropic to second order, so patterns don't align to the grid. The field
-is seeded from the stroked `MK.01` wordmark plus a sparse dusting of nuclei. The
+is seeded with beads along the outline of a word plus a sparse dusting of nuclei. The
 display pass treats v as a height field: central differences give a normal, which
 is lit and mapped through an OKLab ramp built from the live tokens. Under reduced
 motion the solver runs in bounded bursts of up to 2,400 steps, then holds still.
 
 ## Audio — Sonic Orbit
+
+The lab has two modes. **A word** finds a sound whose spectrogram is the word; **Score** plays.
+
+### A word: from the picture to the sound
+
+- **The picture** (`picture.ts`): a short-time Fourier transform at 8 kHz through a Gaussian window
+  of σ = 60 samples (Gabor, 1946), 512 columns of 257 pitches, 48 samples apart. Any further apart,
+  and the search hides its misses between the columns.
+- **The search** (`find.ts`): the squared difference between |V|² and the drawing, over all 24,576
+  samples, by L-BFGS with a memory of 8. Along a line the objective is a quartic whose coefficients
+  come from one transform of the direction, so the step is exact. `transpose` is the exact adjoint of
+  `analyse`, and a test checks it on random numbers.
+- **What cannot be done**: an even patch has a zero for every unit of area in the time–frequency
+  plane. On Abrikosov's triangular lattice β = ⟨|V|⁴⟩/⟨|V|²⟩² = 1.1596, and the miss is
+  √(1 − 1/β) = 37.1%. `missOfLattice` sums it for any lattice; `holesIn` counts the zeros by the
+  turns of the phase.
+- **One note**: only overtones 3 to 24 of 110 Hz are asked for. The start is additive synthesis, and
+  the search takes the last few points off.
+- **The way back** (`ring.ts`): the word goes around the compressor. An analyser keeps the last 32,768
+  samples, and each frame they are looked at through the same bell, stretched to the device's rate.
+  What lights up is that picture, and "Heard" is its distance from the drawing.
+
+### Score
 
 **Theory** (`theory.ts`, pure and unit-tested):
 
@@ -145,7 +267,8 @@ motion the solver runs in bounded bursts of up to 2,400 steps, then holds still.
 falls within the next 120 ms against the audio clock, following Chris Wilson's
 "A Tale of Two Clocks". The voices are a pitch-swept sine kick, high-passed noise
 hats, a sawtooth bass through an enveloped low-pass, a two-operator FM bell
-(ratio 3.5) and a detuned triangle pad. All of them go through a compressor, and
+(ratio 3.5) and a detuned triangle pad. All of them go through a compressor, and a soft
+limiter catches what they and a word have too much together;
 the bell and pad also go through a convolver whose impulse response is
 exponentially decaying noise generated at runtime. The UI learns about steps from
 `requestAnimationFrame`, and only once `currentTime` has reached each one, so what
@@ -190,6 +313,15 @@ pitches that go as √λ. The question is Mark Kac's, "Can One Hear the Shape of
 - **Twins** (`twins.ts`): seven copies of one triangle, unfolded in two orders, make two
   shapes with one spectrum (Gordon, Webb and Wolpert, Bull. AMS 27(1), 1992; Buser, Conway,
   Doyle and Semmler, 1994).
+- **Tuning** (`tune.ts`, `distance.ts`, `chords.ts`): the way back, from a chord to a shape.
+  Pushing the outline out by h changes the matrix only where a point looks across it, so
+  ∂λ/∂h there is −φ²/θ², which is Hadamard's −(∂φ/∂n)² (1908) for this matrix. The slopes of
+  the two intervals, spread by a Gaussian, are the swells; the least mix of them that closes
+  every gap by the same share is the step. The outline is a level set, a signed distance
+  (Felzenszwalb and Huttenlocher, 2012) plus the pushes so far. When its own grid is
+  satisfied, the letter is cut afresh, solved on a finer grid, and aimed off by the
+  difference. A last grid, finer again, has the final word.
+- **Outline** (`outline.ts`): marching squares and Douglas–Peucker, saved as one SVG path.
 - **Proof**: `node docs/tools/drum-proof.mjs` compares the solver with shapes of known pitch,
   the twins with Driscoll's published values (SIAM Review 39(1), 1997), the sound with the
   wave equation stepped through time, and the speed with Lanczos on A itself.
@@ -226,6 +358,17 @@ lands near the particle budget. It transfers the points to a worker that owns an
 - **Network**: a deterministic simulator with latency jitter (which reorders
   messages), loss, duplication and partitions. Time is passed in, so a test can
   drive it as easily as `requestAnimationFrame` does.
+
+- **Every order** (`check.ts`): an explicit-state search over a few writes to one
+  cell. A move is a write, a deletion or an arrival at one replica, whose clock
+  says any of a few times. The search is breadth-first, so a failure that it finds
+  is among the shortest. Each state is handed to the `Replica` class itself, which
+  makes the move, and is packed into four 32-bit words. Two properties are checked
+  after each move: replicas that have had the same writes show the same, and no
+  write gives way to one that its author had seen. Each of the three rules behind
+  them (`Rules` in `hlc.ts`) can be switched off to see the shortest failure.
+- **Tree** (`tree.ts`): the states as dots, a ring per move. A dot is one byte; its
+  place follows from its number, in GLSL and in TypeScript alike.
 
 The tests are property-based without a library. 25 seeds each replay 60 conflicting
 deltas in 8 shuffled orders with random duplicates, and all of them must reach the

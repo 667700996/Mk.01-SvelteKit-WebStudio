@@ -8,6 +8,7 @@ import { mulberry32 } from "../random";
 import { createSurface } from "../surface";
 import { GlyphField, sampleText, type FieldColors, type FieldParams } from "./field";
 import type { WorkerCommand, WorkerTelemetry } from "./glyph.worker";
+import { typeReady } from "../word";
 
 export interface GlyphOptions {
   text: string;
@@ -53,9 +54,11 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
   let field: GlyphField | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
   let colors = tokens(canvas);
+  let alive = true;
   let surface: ReturnType<typeof createSurface> | null = null;
 
   const retarget = () => {
+    void typeReady(canvas, text, weight, Infinity).then((late) => late && alive && retarget());
     if (!width || !height) return;
     const points = sampleText(text, width, height, { font, weight, budget: count * 0.9, random });
     if (worker) send({ type: "targets", points }, [points.buffer]);
@@ -159,9 +162,6 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
   canvas.addEventListener("pointerleave", onLeave);
   canvas.addEventListener("pointerup", onLeave);
 
-  // Web fonts may land after mount; re-sample once they have.
-  document.fonts?.ready.then(retarget);
-
   return {
     thread,
     setText(nextText, nextWeight) {
@@ -175,6 +175,7 @@ export function createGlyphHost(canvas: HTMLCanvasElement, options: GlyphOptions
       surface?.wake();
     },
     destroy() {
+      alive = false;
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerdown", onMove);
       canvas.removeEventListener("pointerleave", onLeave);

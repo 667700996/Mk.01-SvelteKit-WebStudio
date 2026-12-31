@@ -77,7 +77,7 @@
 				one connected problem.
 			</p>
 			<p class="secondary">
-				This site is the work of one person: the design, the copy, the seven labs and the engines under
+				This site is the work of one person: the design, the copy, the eight labs and the engines under
 				them. All of it is open to read in the
 				<a class="link" href="https://github.com/667700996/Mk.01-SvelteKit-WebStudio">public repository</a>.
 			</p>

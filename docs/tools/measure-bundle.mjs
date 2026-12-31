@@ -19,6 +19,7 @@ const gz = (s) => gzipSync(readFileSync(client + s), { level: 9 }).length;
 const sum = (fs, f = gz) => fs.reduce((a, x) => a + f(x), 0);
 const LABS = [
   "caustic-lens",
+  "bone-script",
   "holo-cascade",
   "flicker-field",
   "sonic-orbit",
@@ -61,17 +62,34 @@ const walk = (d) => {
 walk("/_app");
 const used = new Set([...home, ...Object.values(labs).flat()]);
 const rest = all.filter((f) => !used.has(f));
-// Glyph Suite's workers, and what it imports only when it needs it: Drum, and its solver for
-// browsers without workers.
+// What a lab fetches only when it needs it: Drum, the workers of a mode or a question, and the
+// solvers for browsers without workers.
 const manifest = JSON.parse(readFileSync(client + "/.vite/manifest.json", "utf8"));
-const later = new Set();
-const reach = (key) => {
-  if (later.has("/" + manifest[key].file)) return;
-  later.add("/" + manifest[key].file);
-  [...(manifest[key].imports ?? []), ...(manifest[key].dynamicImports ?? [])].forEach(reach);
+const keyOf = Object.fromEntries(
+  Object.entries(manifest).map(([key, { file }]) => ["/" + file, key]),
+);
+const reach = (key, seen = new Set()) => {
+  const { file, imports = [], dynamicImports = [] } = manifest[key];
+  if (seen.has("/" + file)) return seen;
+  seen.add("/" + file);
+  [...imports, ...dynamicImports].forEach((k) => reach(k, seen));
+  return seen;
 };
-reach("src/lib/components/labs/experiments/GlyphSuite.svelte");
-const lazy = rest.filter((f) => f.includes("worker") || later.has(f));
+const lazy = Object.fromEntries(
+  LABS.map((s) => {
+    const files = [
+      ...labs[s]
+        .filter((f) => uses.get(f) === 1 && keyOf[f])
+        .reduce((seen, f) => reach(keyOf[f], seen), new Set()),
+    ];
+    // The manifest does not list workers, but the files that hire them name them.
+    const text = files.map((f) => readFileSync(client + f, "utf8")).join("");
+    const mine = (f) =>
+      files.includes(f) || (f.includes("/workers/") && text.includes(f.split("/").pop()));
+    return [s, rest.filter(mine)];
+  }),
+);
+const allLazy = new Set(Object.values(lazy).flat());
 const shared = [...uses].filter(([, c]) => c > 1).map(([f]) => f);
 const out = {
   measured: new Date().toISOString(),
@@ -83,12 +101,12 @@ const out = {
   own: Object.fromEntries(
     LABS.map((s) => {
       const own = labs[s].filter((f) => uses.get(f) === 1);
-      const extra = s === "glyph-suite" ? lazy : [];
+      const extra = lazy[s];
       return [s, { files: own.length + extra.length, gzip: sum(own) + sum(extra) }];
     }),
   ),
   sharedByLabs: { files: shared.length, gzip: sum(shared) },
-  otherPages: { files: rest.length - lazy.length, gzip: sum(rest) - sum(lazy) },
+  otherPages: { files: rest.length - allLazy.size, gzip: sum(rest) - sum([...allLazy]) },
   all: { files: all.length, gzip: sum(all) },
 };
 console.log(JSON.stringify(out, null, 1));

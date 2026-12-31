@@ -157,7 +157,9 @@ it("takes a picture of letters apart into skins, left to right", () => {
   };
   paint(20, 100);
   paint(130, 210);
-  const skins = [...solveSkins({ alpha, width, height, finer, wanted: 40 })];
+  const skins = [...solveSkins({ alpha, width, height, finer, wanted: 40 })].filter(
+    (news) => news.type === "skin",
+  );
   expect(skins.map(({ index, count }) => [index, count])).toEqual([
     [0, 2],
     [1, 2],

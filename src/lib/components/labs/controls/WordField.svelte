@@ -1,60 +1,103 @@
 <!--
-	The one thing you say to a lab: a word. A field for up to eight letters,
-	a few suggestions under it, and room for a line about what it does.
+	The one thing you say to a lab: a word. A field for it, a few suggestions, a
+	line about what the lab does with it, and the way to the other labs that take
+	a word. The word goes with you, and into the address, where a link can carry it.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, onMount, type Snippet, untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { turn } from '../address';
+	import {
+		clip,
+		followWord,
+		giveWord,
+		lastWord,
+		leaveWord,
+		linkTo,
+		media,
+		saidOf,
+		type Medium
+	} from '../word';
+	import Chip from './Chip.svelte';
+	import WordInput from './WordInput.svelte';
 
 	let {
 		id,
-		label = 'Word',
 		value,
 		words,
+		medium,
 		maxlength = 8,
+		aside = false,
 		onword,
+		more,
 		children
 	}: {
 		id: string;
-		label?: string;
 		value: string;
 		words: readonly string[];
+		/** What this lab makes of the word, by its name in `media`. */
+		medium: Medium['name'];
 		maxlength?: number;
+		/** Set while the lab shows something else than the word. */
+		aside?: boolean;
 		/** A word, and how long to wait for more letters before taking it seriously. */
 		onword: (word: string, delay: number) => void;
+		/** More suggestions, which are not words. */
+		more?: Snippet;
 		children?: Snippet;
 	} = $props();
 
-	/** Letters as people count them: maxlength would cut an accent or an emoji in two. */
-	const letters = new Intl.Segmenter();
-	function typed(event: Event & { currentTarget: HTMLInputElement }) {
-		const all = [...letters.segment(event.currentTarget.value)];
-		const word = all.slice(0, maxlength).map(({ segment }) => segment).join('');
-		if (all.length > maxlength) event.currentTarget.value = word;
-		onword(word, 250);
+	function take(word: string, delay: number) {
+		onword(word, delay);
+		giveWord(word, delay);
 	}
+	onDestroy(leaveWord);
+
+	/** Shows as much of the word as there is room for, and leaves the rest of it to the next lab. */
+	function hear(word: string) {
+		const shown = clip(word, maxlength);
+		if (shown !== value) onword(shown, 0);
+	}
+	followWord(hear);
+	// Another medium of the same lab may still show a word of its own.
+	$effect(() => {
+		void medium;
+		untrack(() => lastWord() && hear(lastWord()));
+	});
+
+	function go(event: MouseEvent, other: Medium) {
+		// The router takes a link to the page it is on for one that leads nowhere.
+		if (page.params.slug !== other.slug || event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		turn(saidOf(other, lastWord() || value));
+	}
+
+	// The links hold the word, and there is no word to hold before the page is live.
+	let live = $state(false);
+	onMount(() => void (live = true));
 </script>
 
 <div>
-	<label class="field-label" for={id}>{label}</label>
-	<input
-		{id}
-		class="text"
-		{value}
-		oninput={typed}
-		autocomplete="off"
-		spellcheck="false"
-	/>
+	<label class="field-label" for={id}>Word</label>
+	<WordInput {id} {value} {maxlength} ontyped={(word) => take(word, 250)} />
 	<div class="words" role="group" aria-label="Suggestions">
 		{#each words as word (word)}
-			<button
-				type="button"
-				class="chip"
-				aria-pressed={value.trim() === word}
-				onclick={() => onword(word, 0)}>{word}</button
-			>
+			<Chip pressed={!aside && value.trim() === word} onclick={() => take(word, 0)}>{word}</Chip>
 		{/each}
+		{@render more?.()}
 	</div>
 	{#if children}<p class="note">{@render children()}</p>{/if}
+	<nav class="media" aria-label="The same word in">
+		<span aria-hidden="true">Same word in</span>
+		{#each media as other (other.name)}
+			<a
+				class="link"
+				href={live ? linkTo(other, value && (lastWord() || value)) : `/labs/${other.slug}`}
+				onclick={(event) => go(event, other)}
+				aria-current={other.name === medium ? 'true' : undefined}>{other.name}</a
+			>
+		{/each}
+	</nav>
 </div>
 
 <style>
@@ -65,23 +108,6 @@
 		font-weight: 520;
 	}
 
-	.text {
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: var(--hairline) solid var(--line-control);
-		border-radius: var(--radius-m);
-		background: var(--bg);
-		color: var(--fg);
-		font-size: 1.125rem;
-		font-weight: 560;
-		letter-spacing: -0.02em;
-	}
-
-	.text:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 1px;
-	}
-
 	.words {
 		display: flex;
 		flex-wrap: wrap;
@@ -89,27 +115,24 @@
 		margin-top: var(--space-3);
 	}
 
-	.chip {
-		padding: 2px var(--space-3);
-		border: var(--hairline) solid var(--line);
-		border-radius: 999px;
-		background: none;
-		color: var(--fg-2);
-		font-size: 0.75rem;
-		transition:
-			border-color var(--duration-2) var(--ease-out),
-			color var(--duration-2) var(--ease-out);
-	}
-
-	.chip:hover,
-	.chip[aria-pressed='true'] {
-		border-color: var(--fg);
-		color: var(--fg);
-	}
-
 	.note {
 		margin-top: var(--space-3);
 		color: var(--fg-2);
 		font-size: 0.8125rem;
+	}
+
+	.media {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		margin-top: var(--space-3);
+		color: var(--fg-2);
+		font-size: 0.8125rem;
+	}
+
+	.media [aria-current] {
+		color: var(--fg-2);
+		text-decoration: none;
+		background: none;
 	}
 </style>

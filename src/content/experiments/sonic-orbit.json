@@ -1,8 +1,8 @@
 {
   "slug": "sonic-orbit",
   "title": "Sonic Orbit",
-  "summary": "A generative synthesiser whose live spectrum steers 16,384 GPU-instanced particles on orbital shells.",
-  "tech": ["Web Audio API", "WebGL2 instancing", "Euclidean rhythms"],
+  "summary": "Type a word and it is sung: the page finds the sound whose spectrogram is the word, and draws what it hears. Or let the synthesiser play, and orbits follow its spectrum.",
+  "tech": ["Phase retrieval", "Gabor frames", "Web Audio API", "WebGL2"],
   "status": "production",
   "links": {
     "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/audio"

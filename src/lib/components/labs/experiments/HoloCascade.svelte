@@ -22,6 +22,9 @@
 	import Range from '../controls/Range.svelte';
 	import Segmented from '../controls/Segmented.svelte';
 	import Toggle from '../controls/Toggle.svelte';
+	import WordField from '../controls/WordField.svelte';
+	import { putDown } from '../made.svelte';
+	import { forgetWord } from '../word';
 
 	type Mode = 'write' | 'stir';
 	const modes = [
@@ -127,6 +130,7 @@
 	function reset() {
 		if (mode === 'stir') return void Object.assign(fluid, fluidDefaults);
 		Object.assign(writing, writingDefaults);
+		forgetWord();
 		write(writingDefaults.word);
 	}
 
@@ -159,7 +163,10 @@
 		if (step === status.steps) return 'Flow / the word';
 		return step < status.steps ? `Flow / step ${step} of ${status.steps}` : 'Flow / drifting';
 	});
-	const word = $derived(writing.word.trim());
+	$effect(() => {
+		if (ready && status?.correlation)
+			putDown('Ink', status.word, `The ink correlates ${status.correlation.toFixed(2)} with the drawing`);
+	});
 	/** What the scene is writing, which a word half typed is not yet. */
 	const announcement = $derived.by(() => {
 		if (unsupported) return '';
@@ -249,29 +256,9 @@
 	{#snippet controls()}
 		<Segmented name="fl-mode" legend="Mode" options={modes} bind:value={mode} />
 		{#if mode === 'write'}
-			<div>
-				<label class="field-label" for="fl-word">Word</label>
-				<input
-					id="fl-word"
-					class="text"
-					value={writing.word}
-					oninput={(event) => write(event.currentTarget.value, 250)}
-					maxlength="8"
-					autocomplete="off"
-					spellcheck="false"
-				/>
-				<div class="words" role="group" aria-label="Suggestions">
-					{#each words as suggestion (suggestion)}
-						<button
-							type="button"
-							class="chip"
-							aria-pressed={word === suggestion}
-							onclick={() => write(suggestion)}>{suggestion}</button
-						>
-					{/each}
-				</div>
-				<p class="note">Up to eight letters. Or drag across the ink: it finds its way back.</p>
-			</div>
+			<WordField id="fl-word" medium="Ink" value={writing.word} {words} onword={write}>
+				Up to eight letters. Or drag across the ink: it finds its way back.
+			</WordField>
 			<Range
 				id="fl-pace"
 				label="Steps per second"
@@ -391,55 +378,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(6rem, auto));
 		gap: var(--space-2);
-	}
-
-	.field-label {
-		display: block;
-		margin-bottom: var(--space-2);
-		font-size: var(--text-small);
-		font-weight: 520;
-	}
-
-	.text {
-		width: 100%;
-		padding: var(--space-2) var(--space-3);
-		border: var(--hairline) solid var(--line-control);
-		border-radius: var(--radius-m);
-		background: var(--bg);
-		color: var(--fg);
-		font-size: 1.125rem;
-		font-weight: 560;
-		letter-spacing: -0.02em;
-	}
-
-	.text:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 1px;
-	}
-
-	.words {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		margin-top: var(--space-3);
-	}
-
-	.chip {
-		padding: 2px var(--space-3);
-		border: var(--hairline) solid var(--line);
-		border-radius: 999px;
-		background: none;
-		color: var(--fg-2);
-		font-size: 0.75rem;
-		transition:
-			border-color var(--duration-2) var(--ease-out),
-			color var(--duration-2) var(--ease-out);
-	}
-
-	.chip:hover,
-	.chip[aria-pressed='true'] {
-		border-color: var(--fg);
-		color: var(--fg);
 	}
 
 	.note {

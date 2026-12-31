@@ -58,6 +58,62 @@ test("works out every pitch of a word, and sounds only when struck", async ({ pa
   expect(problems).toEqual([]);
 });
 
+test("bends every letter until its shape has the chord", async ({ page }) => {
+  const problems = await open(page);
+  await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
+  const word = page.getByLabel("Word", { exact: true });
+  await word.fill("Lo");
+  await expect(said(page, "“Lo” is ready to strike.")).toBeAttached(SOLVED);
+  await page.getByRole("radio", { name: "Song" }).check();
+  await expect(said(page, "Bending the letters of “Lo” into tune.")).toBeAttached(SOLVED);
+  await expect(said(page, "“Lo” is in tune, ready to strike.")).toBeAttached(SOLVED);
+  const cents = async (name: string) => parseFloat(await reading(page, name).innerText());
+  expect(await cents("Out of tune")).toBeLessThan(5);
+  await expect(reading(page, "Missed")).toHaveText("0 of 80");
+
+  // A major chord on the lowest pitch, then a minor one on the sixth above it, a mallet to a note.
+  const chord = async (letter: string) => {
+    await page.getByRole("button", { name: "Strike " + letter }).click();
+    const line = said(page, new RegExp(`^${letter} rings a chord: `));
+    await expect(line).toBeAttached();
+    return Array.from((await line.innerText()).matchAll(/[\d.]+(?= Hz)/g), Number);
+  };
+  const [major, minor] = [await chord("L"), await chord("o")];
+  [82, 102.5, 123].forEach((hz, i) => expect(Math.abs(major[i] / hz - 1)).toBeLessThan(0.006));
+  [136.7, 164, 205].forEach((hz, i) => expect(Math.abs(minor[i] / hz - 1)).toBeLessThan(0.006));
+  await sounds(page).toBe(2);
+
+  // The bent word can be cut out: one path, with the hole of the o.
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (file: Blob) => create(Object.assign(window, { file }).file);
+  });
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save outline as SVG" }).click();
+  expect((await saved).suggestedFilename()).toBe("mk01-drum.svg");
+  const svg = await page.evaluate(() => (window as unknown as { file: Blob }).file.text());
+  expect(svg).toMatch(/^<svg [^>]+><path fill-rule="evenodd" d="[MLZ\d. -]+"\/><\/svg>\n$/);
+  expect(svg.split("M")).toHaveLength(4);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(page.getByRole("radio", { name: "As drawn" })).toBeChecked();
+  await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
+  expect(problems).toEqual([]);
+});
+
+test("a new word may come while the last is still bending", async ({ page }) => {
+  const problems = await open(page);
+  await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
+  await page.getByRole("radio", { name: "Major" }).check();
+  await expect(said(page, "Bending the letters of “DRUM” into tune.")).toBeAttached(SOLVED);
+  await page.getByLabel("Word", { exact: true }).fill("I");
+  await expect(said(page, "“I” is in tune, ready to strike.")).toBeAttached(SOLVED);
+  await page.getByRole("button", { name: "Twins" }).click();
+  await expect(said(page, "Two drums, ready to strike.")).toBeAttached(SOLVED);
+  await expect(page.getByRole("radio", { name: "Major" })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test("a letter rings where it is hit", async ({ page }) => {
   const problems = await open(page);
   await page.getByLabel("Word", { exact: true }).fill("II");

@@ -141,8 +141,29 @@
 		return marks;
 	}
 
+	/** The frame of least weight that carries a load from two feet: every bar meets the next squarely. */
+	function truss(): Mark[] {
+		const at = (i: number, j: number) => {
+			const s = i + j - 2;
+			return `${round(62 + s * 34.5)} ${round(125 + ((j - i) * 41) / (1 + s * 0.27))}`;
+		};
+		const marks: Mark[] = [];
+		for (let i = 0; i <= 5; i++)
+			for (let j = 0; j <= 5; j++) {
+				if (i + j < 2) continue;
+				const faint = i !== 5 && j !== 5 && i !== 0 && j !== 0;
+				if (i < 5) marks.push({ d: `M${at(i, j)}L${at(i + 1, j)}`, faint });
+				if (j < 5) marks.push({ d: `M${at(i, j)}L${at(i, j + 1)}`, faint });
+			}
+		marks.push({ d: 'M44 30V220', faint: true });
+		marks.push({ d: 'M338 125V152' });
+		marks.push({ d: 'M329 152H347L352 174H324z', accent: true, fill: true });
+		return marks;
+	}
+
 	const drawings: Record<string, (rand: () => number) => Mark[]> = {
 		'caustic-lens': lens,
+		'bone-script': truss,
 		'sonic-orbit': orbit,
 		'holo-cascade': cascade,
 		'glyph-suite': glyphs,

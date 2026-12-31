@@ -11,9 +11,15 @@
  *
  *   kick ─┐
  *   hat  ─┤
- *   bass ─┼─▶ bus ─▶ compressor ─▶ master ─▶ analyser ─▶ destination
- *   bell ─┼─▶ send ─▶ convolver (procedural impulse) ─┘
- *   pad  ─┘
+ *   bass ─┼─▶ bus ─▶ compressor ─▶ master ─┬─▶ analyser ─▶ destination
+ *   bell ─┼─▶ send ─▶ convolver ─┘         │
+ *   pad  ─┘   (procedural impulse)         │
+ *   word ──────────────────────────────────┘
+ *
+ * On the way out a soft limiter catches what the two of them together may have too much.
+ *
+ * The word is a sound that was found, not played. It goes around the compressor, which would
+ * squeeze the picture in it.
  *
  * The UI is told what happened through `onStep`, called from requestAnimationFrame
  * only once the audio clock actually reaches each step: sight and sound agree.
@@ -45,7 +51,28 @@ export interface EngineSettings {
   density: number;
   seed: number;
   swing: number;
+  /** Off: only the word is heard, and nothing is played. */
+  band: boolean;
 }
+
+/** A sound found for a word, and how loud it goes out. */
+interface Song {
+  buffer: AudioBuffer;
+  level: number;
+}
+
+/** One time that it goes out. */
+interface Sung {
+  time: number;
+  level: number;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+/** Seconds that the reverb goes on for. */
+const ROOM = 3.2;
+/** Silence after a word, at least, in seconds. */
+const BREATH = 0.35;
 
 export interface StepEvent {
   step: number;
@@ -100,6 +127,8 @@ function envelope(param: AudioParam, time: number, peak: number, attack: number,
 export class GenerativeEngine {
   readonly ctx: AudioContext;
   readonly analyser: AnalyserNode;
+  /** Keeps the last samples that went out. */
+  readonly scope: AnalyserNode;
   settings: EngineSettings;
   patterns: Patterns;
   onStep: (event: StepEvent) => void = () => {};
@@ -118,6 +147,13 @@ export class GenerativeEngine {
   #previous = 4;
   #queue: { time: number; event: StepEvent }[] = [];
   #pads: OscillatorNode[] = [];
+  #song: Song | null = null;
+  #sung: Sung[] = [];
+  /** When the next word may begin, and when the last sound of the score has died away. */
+  #free = 0;
+  #still = 0;
+  /** Counts presses: one that waits for the audio to wake gives way to any later one. */
+  #press = 0;
 
   constructor(settings: EngineSettings) {
     this.settings = { ...settings };
@@ -135,13 +171,25 @@ export class GenerativeEngine {
     });
     this.#bus = new GainNode(ctx, { gain: 0.8 });
     this.#send = new GainNode(ctx, { gain: 0.45 });
-    const reverb = new ConvolverNode(ctx, { buffer: impulse(ctx, 3.2, 3.5, mulberry32(7)) });
+    const reverb = new ConvolverNode(ctx, { buffer: impulse(ctx, ROOM, 3.5, mulberry32(7)) });
     this.analyser = new AnalyserNode(ctx, { fftSize: 512, smoothingTimeConstant: 0.78 });
+    // Two thirds of a second, so that a page held up for a moment misses nothing.
+    this.scope = new AnalyserNode(ctx, { fftSize: 32768 });
+    // Leaves everything below nine tenths as it is, and bends the rest so that it never clips.
+    const half = new GainNode(ctx, { gain: 0.5 });
+    const curve = Float32Array.from({ length: 4097 }, (_, i) => {
+      const x = Math.abs(i / 1024 - 2);
+      const kept = x < 0.9 ? x : 0.9 + 0.1 * Math.tanh((x - 0.9) / 0.1);
+      return i < 2048 ? -kept : kept;
+    });
+    const limiter = new WaveShaperNode(ctx, { curve });
     this.#noise = noise(ctx, mulberry32(11));
 
     this.#bus.connect(compressor);
     this.#send.connect(reverb).connect(compressor);
-    compressor.connect(this.#master).connect(this.analyser).connect(ctx.destination);
+    compressor.connect(this.#master).connect(this.analyser);
+    this.analyser.connect(half).connect(limiter).connect(ctx.destination);
+    this.analyser.connect(this.scope);
   }
 
   get playing() {
@@ -154,11 +202,15 @@ export class GenerativeEngine {
 
   async start() {
     if (this.playing) return;
+    const mine = ++this.#press;
     await this.ctx.resume();
+    if (mine !== this.#press || this.playing) return;
     const now = this.ctx.currentTime;
     this.#master.gain.cancelScheduledValues(now);
     this.#master.gain.setTargetAtTime(0.9, now, 0.08);
     this.#nextTime = now + 0.06;
+    // A word begins with a bar, and so with the first.
+    if (this.#song) this.#step = this.#bar = 0;
     this.#timer = window.setInterval(() => this.#schedule(), TICK_MS);
     this.#schedule();
     const drain = () => {
@@ -169,6 +221,7 @@ export class GenerativeEngine {
   }
 
   stop() {
+    this.#press += 1;
     if (!this.playing) return;
     clearInterval(this.#timer);
     cancelAnimationFrame(this.#frame);
@@ -178,6 +231,53 @@ export class GenerativeEngine {
     this.#master.gain.setTargetAtTime(0, now, 0.12);
     for (const pad of this.#pads) pad.stop(now + 0.6);
     this.#pads = [];
+    this.#hush(now);
+  }
+
+  /** The sound to sing from now on, or none. It starts with the next bar. */
+  sing(samples: Float32Array<ArrayBuffer> | null, rate: number) {
+    if (this.playing) this.#hush(this.ctx.currentTime);
+    if (!samples) return void (this.#song = null);
+    const buffer = this.ctx.createBuffer(1, samples.length, rate);
+    buffer.copyToChannel(samples, 0);
+    let peak = 0;
+    let power = 0;
+    for (const s of samples) {
+      peak = Math.max(peak, Math.abs(s));
+      power += s * s;
+    }
+    // As loud as the score, and never so loud that it clips.
+    const level = Math.min(0.14 / Math.sqrt(power / samples.length), 0.8 / peak);
+    this.#song = { buffer, level };
+    // A new word does not wait for its turn.
+    this.#free = 0;
+  }
+
+  /** The newest word that has begun: how long ago, in seconds, and how loud it goes out. */
+  get sung() {
+    const now = this.ctx.currentTime;
+    const last = this.#sung.findLast(({ time }) => time <= now);
+    return last ? { since: now - last.time, level: last.level } : null;
+  }
+
+  /** Seconds from one word to the next: whole bars, for every word begins with one. */
+  get round() {
+    const bar = this.stepDuration * STEPS;
+    return bar * Math.ceil(((this.#song?.buffer.duration ?? 0) + BREATH) / bar);
+  }
+
+  /** Nothing of the score can be heard any more, not even the room it was in. */
+  get alone() {
+    return !this.settings.band && this.ctx.currentTime > this.#still;
+  }
+
+  #hush(now: number) {
+    for (const { source, gain } of this.#sung) {
+      gain.gain.setTargetAtTime(0, now, 0.02);
+      source.stop(now + 0.15);
+    }
+    this.#sung = [];
+    this.#free = 0;
   }
 
   reseed(seed: number) {
@@ -212,7 +312,26 @@ export class GenerativeEngine {
     }
   }
 
+  #word({ buffer, level: full }: Song, time: number) {
+    // The score takes half of the room there is.
+    const level = this.settings.band ? full / 2 : full;
+    const source = new AudioBufferSourceNode(this.ctx, { buffer });
+    const gain = new GainNode(this.ctx, { gain: level });
+    source.connect(gain).connect(this.analyser);
+    source.start(time);
+    this.#free = time + buffer.duration + BREATH;
+    this.#sung = [...this.#sung.slice(-1), { time, level, source, gain }];
+  }
+
   #play(step: number, time: number) {
+    // Asked anew at every bar, for the tempo may have changed since the last word.
+    if (step === 0 && this.#song && time >= this.#free) this.#word(this.#song, time);
+    if (!this.settings.band) {
+      const event = { step, bar: this.#bar, voices: [], note: null, chord: 0 };
+      this.#queue.push({ time, event });
+      return;
+    }
+    this.#still = time + 1.2 * STEPS * this.stepDuration + ROOM;
     const progression = progressions[this.settings.seed % progressions.length];
     const chord = progression[this.#bar % progression.length];
     const scale = scales[this.settings.scale];

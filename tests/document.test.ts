@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+/** Keys and drags count from the moment the page is live. */
+const open = async (page: Page) => {
+  await page.goto("/labs/quantum-docs");
+  await page.waitForLoadState("networkidle");
+};
+
 // Quantum Docs run backwards: an answer is asked for, and the inputs move.
 const answer = (page: Page, name: string) => page.getByRole("slider", { name: `Answer: ${name}` });
 const input = (page: Page, name: string) => page.getByRole("slider", { name, exact: true });
@@ -17,7 +23,7 @@ test("opens without asking anything", async ({ page }) => {
 test("dragging an answer moves every input a little, and dragging back undoes it", async ({
   page,
 }) => {
-  await page.goto("/labs/quantum-docs");
+  await open(page);
   const lcp = answer(page, "lcp");
   await lcp.scrollIntoViewIfNeeded();
   const before = await Promise.all(NAMES.map((name) => amount(input(page, name))));
@@ -38,7 +44,7 @@ test("dragging an answer moves every input a little, and dragging back undoes it
 });
 
 test("an answer takes the arrow keys, and stops where the proof says", async ({ page }) => {
-  await page.goto("/labs/quantum-docs");
+  await open(page);
   const lcp = answer(page, "lcp");
   await lcp.focus();
   await page.keyboard.press("PageDown");
@@ -113,6 +119,40 @@ test("a word can be asked for, or is proven impossible", async ({ page }) => {
   await expect(page.getByText("every choice of inputs is ruled out").first()).toBeVisible();
   await expect(input(page, "fonts")).toHaveText("60");
 });
+
+for (const thread of ["a worker", "the page itself"])
+  test(`${thread} proves how far an answer goes with others kept`, async ({ page }) => {
+    if (thread !== "a worker") await page.addInitScript("delete window.Worker");
+    await page.goto("/labs/quantum-docs");
+    const proof = page.getByText(/^Proven: nothing/);
+    await expect(proof).toHaveText("Proven: nothing below 15 ms or above 121 s");
+    const keep = page.getByRole("group", { name: "Answers to keep as they are" });
+    await keep.getByRole("button", { name: "weight", exact: true }).click();
+    // By hand: 5 ms of rtt and a fast line give 67.8 ms; the slowest of all is 12.68 s. A proof may
+    // stand a little outside of that, and never inside.
+    await expect(proof).toHaveText(/below 6[5-8] ms or above (12\.[7-9]|13\.0) s$/);
+    expect(page.workers().length).toBe(thread === "a worker" ? 1 : 0);
+    // An edit makes the last proof old at once, not when the next one starts.
+    // The new proof may be there within a few frames, so the page itself keeps watch.
+    const stale = page.evaluate(
+      (text) =>
+        new Promise((seen) =>
+          new MutationObserver((_, watch) => {
+            if (!document.body.textContent!.includes(text)) return;
+            watch.disconnect();
+            seen(true);
+          }).observe(document.body, { subtree: true, childList: true, characterData: true }),
+        ),
+      "Proving how far, with the rest kept",
+    );
+    await input(page, "rtt").press("ArrowRight");
+    expect(await stale).toBe(true);
+    await expect(proof).toBeVisible();
+    // An answer asked for while the proof was under way still keeps the other.
+    await page.getByRole("slider", { name: "What it should be" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(answer(page, "weight")).toHaveText("660 KB");
+  });
 
 test("a formula that is broken, or that joins words, says so", async ({ page }) => {
   await page.goto("/labs/quantum-docs");

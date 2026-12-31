@@ -47,6 +47,8 @@ export interface SurfaceOptions {
 
 export interface Surface {
   wake(): void;
+  /** Renders at another fraction of the device resolution from now on. */
+  rescale(scale: number): void;
   destroy(): void;
   readonly size: SurfaceSize;
   readonly reduced: boolean;
@@ -67,6 +69,7 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   let frames = 0;
   let sampleStart = 0;
   let alive = true;
+  let { scale = 1 } = options;
 
   const running = () => alive && visible && !document.hidden;
 
@@ -96,7 +99,7 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
 
   const measure = () => {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, options.maxDpr ?? 2) * (options.scale ?? 1);
+    const dpr = Math.min(devicePixelRatio || 1, options.maxDpr ?? 2) * scale;
     size.width = rect.width;
     size.height = rect.height;
     size.dpr = dpr;
@@ -136,6 +139,10 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
 
   return {
     wake,
+    rescale(next) {
+      scale = next;
+      measure();
+    },
     size,
     get reduced() {
       return reduced;

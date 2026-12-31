@@ -54,6 +54,33 @@ export function blow(
 }
 
 /**
+ * Where to hit a skin for each of its `count` lowest modes: the cells where that
+ * mode has the largest share of the blow. A letter with a chord keeps its notes
+ * in different places, as a steel pan does.
+ */
+export function mallets(
+  skin: { cells: Int32Array; shapes: Float32Array; width: number },
+  count: number,
+  soft: number,
+) {
+  const n = skin.cells.length;
+  return Array.from({ length: count }, (_, k) => {
+    const shape = skin.shapes.subarray(k * n, (k + 1) * n);
+    const top = shape.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+    let [best, purest] = [0, -1];
+    for (let i = 0; i < n; i++) {
+      // Every fifth cell of those that move enough: a mallet covers far more than one.
+      if (i % 5 || Math.abs(shape[i]) < 0.5 * top) continue;
+      const cell = skin.cells[i];
+      const push = blow(skin, cell % skin.width, Math.floor(cell / skin.width), soft);
+      const share = push[k] ** 2 / push.reduce((sum, p) => sum + p * p, 0);
+      if (share > purest) [best, purest] = [cell, share];
+    }
+    return best;
+  });
+}
+
+/**
  * The sound itself: Σ gain e^(−decay t) sin(2π pitch t). Each sine is a
  * two-term recurrence, y[n] = 2r cos θ · y[n−1] − r² · y[n−2], so a sample
  * costs two multiplications a mode and no call to sin(). Each waits on its own

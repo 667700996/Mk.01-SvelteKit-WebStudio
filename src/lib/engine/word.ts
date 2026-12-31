@@ -6,6 +6,23 @@
 /** Space added between letters, in ems: ink has to get in and out of there. */
 const TRACKING = 0.04;
 
+/**
+ * Waits for the typeface, and says whether it was late. A font comes in parts, one for each
+ * alphabet, and this word may be the first to need one of them. A slow line does not hold a lab up:
+ * after `patience` milliseconds the word is drawn in what the system has.
+ */
+export async function typeReady(canvas: Element, word: string, weight = 700, patience = 1500) {
+  const font = `${weight} 64px ${getComputedStyle(canvas).fontFamily}`;
+  const text = word || "A";
+  if (document.fonts.check(font, text)) return false;
+  const loaded = document.fonts.load(font, text).then(
+    () => true,
+    () => false,
+  );
+  if (patience === Infinity) return loaded;
+  return Promise.race([loaded, new Promise<boolean>((turn) => setTimeout(turn, patience, false))]);
+}
+
 export interface WordShape {
   /** Coverage 0…1 per cell, row 0 at the bottom, as textures are. */
   coverage: Float32Array;
@@ -13,6 +30,8 @@ export interface WordShape {
   mass: number;
   /** Half the width of the word, in cells. */
   half: number;
+  /** Where the middle of each letter lies across, in cells. */
+  middles: number[];
 }
 
 export function rasteriseWord(
@@ -49,5 +68,11 @@ export function rasteriseWord(
       coverage[(height - 1 - Math.floor(y / finer)) * width + Math.floor(x / finer)] += alpha;
       mass += alpha;
     }
-  return { coverage, mass, half: Math.max(4, box.width / 2 / finer) };
+  const wide = (part: string) => g.measureText(part).width;
+  const letters = [...text];
+  const middles = letters.map((letter, i) => {
+    const before = wide(letters.slice(0, i).join(""));
+    return (canvas.width / 2 - box.width / 2 + before + wide(letter) / 2) / finer;
+  });
+  return { coverage, mass, half: Math.max(4, box.width / 2 / finer), middles };
 }

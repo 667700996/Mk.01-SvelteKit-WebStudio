@@ -1,14 +1,16 @@
 // Checks what the README claims about the drums in Glyph Suite (5 · Deep dives).
-// Five parts, run alone or all together:
+// Seven parts, run alone or all together:
 //
 //   node docs/tools/drum-proof.mjs shapes   # square, disc and L against their known pitches
 //   node docs/tools/drum-proof.mjs twins    # two shapes, one spectrum, and a shape that differs
 //   node docs/tools/drum-proof.mjs rivals   # against Lanczos without the inverse, and plain numbering
 //   node docs/tools/drum-proof.mjs wave     # against the wave equation, stepped through time
+//   node docs/tools/drum-proof.mjs tune     # letters bent into chords, against the wave equation, and how rough they are
 //   node docs/tools/drum-proof.mjs lab      # 22 words in the lab: missed modes, times, frames
+//   node docs/tools/drum-proof.mjs chords   # the same 22 words, bent into four chords
 //
-// `lab` opens the production build: run `npm run build` and `npm run preview`
-// first. Its browser is Playwright's Chromium on the machine's own GPU, never
+// `lab` and `chords` open the production build: run `npm run build` and `npm run preview`
+// first. Their browser is Playwright's Chromium on the machine's own GPU, never
 // SwiftShader. The rest is Node alone. esbuild comes with Vite.
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
@@ -21,7 +23,7 @@ const WORDS =
 
 const { outputFiles } = await build({
   stdin: {
-    contents: `export * from "./membrane"; export * from "./twins"; export * from "./strike"; export * from "../random";`,
+    contents: `export * from "./membrane"; export * from "./twins"; export * from "./strike"; export * from "../random"; export * from "./tune"; export * from "./chords";`,
     resolveDir: ENGINE + "glyph",
     loader: "ts",
   },
@@ -43,6 +45,13 @@ const {
   voice,
   synthesise,
   mulberry32,
+  mallets,
+  blow,
+  cut,
+  tune,
+  check,
+  mistuned,
+  TUNINGS,
 } = engine;
 
 const { PI, abs, max, min, hypot, sqrt } = Math;
@@ -125,6 +134,104 @@ const LETTERS = {
     [0, 1.62],
   ],
 };
+
+/**
+ * Strikes a skin, steps u″ = ∇²u through time, and looks for peaks near the pitches it should
+ * have. One point is the ear, or, in a letter that keeps its notes apart, one for each note.
+ */
+function listen(skin, width, values, phi, apart = false) {
+  const n = skin.size;
+  const omega = Array.from(values, sqrt);
+  // A step may not outrun the stiffest point, which is one that the outline all but touches.
+  let stiffest = 0;
+  const [rows, cols, data] = [new Int32Array(n + 1), [], []];
+  for (let i = 0; i < n; i++) {
+    for (let j = skin.first[i]; j <= i; j++) {
+      const a = skin.values[skin.start[i] + j - skin.first[i]];
+      if (a) [cols[cols.length], data[data.length]] = [j, a];
+    }
+    rows[i + 1] = cols.length;
+    stiffest = max(stiffest, data.at(-1));
+  }
+  const [C, V] = [Int32Array.from(cols), Float64Array.from(data)];
+  const dt = min(0.25, 1.2 / sqrt(2 * stiffest));
+  const steps = 1 << 16;
+  const loudest = (shape) =>
+    shape.reduce((best, p, i) => (abs(p) > abs(shape[best]) ? i : best), 0);
+  const one = Math.floor(mulberry32(5)() * n);
+  const ears = phi.map((shape) => (apart ? loudest(shape) : one));
+  const struck = apart ? ears : [Math.floor(n * 0.4)];
+  const u = new Float64Array(n);
+  const v = new Float64Array(n);
+  for (const point of struck)
+    for (let i = 0; i < n; i++) {
+      const dx = (skin.cells[i] % width) - (skin.cells[point] % width);
+      const dy = Math.floor(skin.cells[i] / width) - Math.floor(skin.cells[point] / width);
+      v[i] += Math.exp(-(dx * dx + dy * dy) / 4);
+    }
+  const heard = ears.map(() => new Float64Array(steps));
+  const force = new Float64Array(n);
+  for (let s = 0; s < steps; s++) {
+    force.fill(0);
+    for (let i = 0; i < n; i++)
+      for (let e = rows[i]; e < rows[i + 1]; e++) {
+        const j = C[e];
+        force[i] += V[e] * u[j];
+        if (j < i) force[j] += V[e] * u[i];
+      }
+    for (let i = 0; i < n; i++) v[i] -= dt * force[i];
+    for (let i = 0; i < n; i++) u[i] += dt * v[i];
+    ears.forEach((ear, k) => (heard[k][s] = u[ear] * (0.5 - 0.5 * Math.cos((2 * PI * s) / steps))));
+  }
+  const bin = (2 * PI) / (steps * dt);
+  const errors = [];
+  omega.forEach((w, k) => {
+    // The time step bends high pitches a little: sin(ω dt / 2) = dt √λ / 2. Look around that,
+    // two bins to each side. A mode that stands still at the ear is silent there.
+    if (abs(phi[k][ears[k]]) * sqrt(n) < 0.05) return;
+    w = (2 / dt) * Math.asin((dt * w) / 2);
+    const near = Array.from({ length: 81 }, (_, i) => w + ((i - 40) / 20) * bin);
+    const heights = near.map((w) => {
+      let [re, im] = [0, 0];
+      for (let s = 0; s < steps; s++) {
+        re += heard[k][s] * Math.cos(w * s * dt);
+        im += heard[k][s] * Math.sin(w * s * dt);
+      }
+      return hypot(re, im);
+    });
+    errors.push(near[heights.indexOf(max(...heights))] / bin - w / bin);
+  });
+  return { errors, bin, omega, steps };
+}
+
+/** A letter as opacities, four pixels to a cell, with room around it, and nobody next to it. */
+function cutLetter(points, tall) {
+  const [level, across, down] = boxed(points);
+  const fine = tall / down;
+  const [w, h] = [across, down].map((length) => 4 * (Math.ceil(length * fine) + 28));
+  const alpha = Uint8Array.from({ length: w * h }, (_, i) => {
+    const [x, y] = [i % w, Math.floor(i / w)];
+    const inside = level(((x + 0.5) / 4 - 14) / fine, ((y + 0.5) / 4 - 14) / fine) * fine * 4;
+    return 255 * min(1, max(0, inside + 0.5));
+  });
+  return cut(alpha, new Uint8Array(w * h), w, h, 4);
+}
+
+/**
+ * How rough a sound is to the ear: the curve that Plomp and Levelt measured in 1965, as
+ * Sethares wrote it in 1993, for every two partials. A sound twice as loud counts the same.
+ */
+function roughness(pitches, loud) {
+  const all = loud.reduce((sum, a) => sum + a, 0);
+  let sum = 0;
+  for (let i = 0; i < pitches.length; i++)
+    for (let j = 0; j < i; j++) {
+      const [low, high] = [min(pitches[i], pitches[j]), max(pitches[i], pitches[j])];
+      const apart = (0.24 / (0.021 * low + 19)) * (high - low);
+      sum += min(loud[i], loud[j]) * (Math.exp(-3.5 * apart) - Math.exp(-5.75 * apart));
+    }
+  return (100 * sum) / all;
+}
 
 const parts = {
   shapes() {
@@ -253,46 +360,8 @@ const parts = {
     for (const [name, points, fine] of shapes) {
       const skin = string(...boxed(points), fine);
       const { values, shapes: phi } = modes(skin, 12);
-      const omega = Array.from(values, sqrt);
-      const dt = 0.25;
-      const steps = 1 << 16;
-      const random = mulberry32(5);
-      const ear = Math.floor(random() * skin.size);
-      const u = new Float64Array(skin.size);
-      const v = new Float64Array(skin.size);
       const width = Math.ceil(boxed(points)[1] * fine) + 6;
-      const at = skin.cells[Math.floor(skin.size * 0.4)];
-      for (let i = 0; i < skin.size; i++) {
-        const dx = (skin.cells[i] % width) - (at % width);
-        const dy = Math.floor(skin.cells[i] / width) - Math.floor(at / width);
-        v[i] = Math.exp(-(dx * dx + dy * dy) / 4);
-      }
-      const heard = new Float64Array(steps);
-      for (let n = 0; n < steps; n++) {
-        const force = apply(skin, u);
-        for (let i = 0; i < skin.size; i++) v[i] -= dt * force[i];
-        for (let i = 0; i < skin.size; i++) u[i] += dt * v[i];
-        heard[n] = u[ear] * (0.5 - 0.5 * Math.cos((2 * PI * n) / steps));
-      }
-      const loudness = (w) => {
-        let [re, im] = [0, 0];
-        for (let n = 0; n < steps; n++) {
-          re += heard[n] * Math.cos(w * n * dt);
-          im += heard[n] * Math.sin(w * n * dt);
-        }
-        return hypot(re, im);
-      };
-      const bin = (2 * PI) / (steps * dt);
-      const errors = [];
-      omega.forEach((w, k) => {
-        // The time step bends high pitches a little: sin(ω dt / 2) = dt √λ / 2. Look around that,
-        // two bins to each side. A mode that stands still at the ear is silent there.
-        if (abs(phi[k][ear]) * sqrt(skin.size) < 0.05) return;
-        w = (2 / dt) * Math.asin((dt * w) / 2);
-        const near = Array.from({ length: 81 }, (_, i) => w + ((i - 40) / 20) * bin);
-        const heights = near.map(loudness);
-        errors.push(near[heights.indexOf(max(...heights))] / bin - w / bin);
-      });
+      const { errors, bin, omega, steps } = listen(skin, width, values, phi);
       console.log(
         `  ${name.padEnd(7)} ${skin.size} points, ${steps} steps: ${errors.length} of 12 modes audible at the ear, peaks within ${(max(...errors.map(abs)) + 0.025).toFixed(3)} of a frequency bin (${percent(bin / omega[0], 2)} of the lowest pitch)`,
       );
@@ -306,6 +375,56 @@ const parts = {
     console.log(
       `  the recurrence against sin() and exp(), worst sample: ${worst.toExponential(1)}`,
     );
+  },
+
+  tune() {
+    const rough = [];
+    for (const [name, points] of Object.entries(LETTERS))
+      for (const [tuning, [{ ratios }]] of Object.entries({
+        major: TUNINGS.major,
+        minor: TUNINGS.minor,
+      })) {
+        const cutting = cutLetter(points, 80);
+        const began = performance.now();
+        const rounds = [...tune(cutting, ratios)];
+        const took = performance.now() - began;
+        const [first, last] = [rounds[0], rounds.at(-1)];
+        console.log(
+          `  ${name} to ${tuning.padEnd(6)} ${first.cents.toFixed(0)} cents off, after ${last.round} rounds and ${took.toFixed(0)} ms ${check(last, cutting, ratios).toFixed(2)} on a grid that had no part in it; outline moved ${percent(last.moved / 80, 1)} of its height`,
+        );
+        // Three mallets, one on each note, on the letter as it was and as it is.
+        const [before, after] = [first, last].map(({ skin, level }) => {
+          const [piece] = discover(level, cutting.width, cutting.height);
+          const { values, shapes } = modes(piece, 40);
+          const flat = new Float32Array(values.length * piece.size);
+          shapes.forEach((shape, k) => flat.set(shape, k * piece.size));
+          const drum = { cells: skin.cells, shapes: flat, width: cutting.width };
+          const { pitches } = voice(values, values[0], 82, 0.7);
+          const loud = new Array(values.length).fill(0);
+          for (const cell of mallets(drum, 3, 3)) {
+            const x = cell % drum.width;
+            const push = Array.from(blow(drum, x, (cell - x) / drum.width, 3.75));
+            const by = sqrt(push.reduce((sum, p, k) => sum + p ** 2 / pitches[k], 0));
+            push.forEach((p, k) => (loud[k] += p ** 2 / by ** 2 / pitches[k]));
+          }
+          return roughness(pitches, loud);
+        });
+        rough.push([before, after]);
+        console.log(
+          `    rough to the ear, struck with three mallets: ${before.toFixed(1)} before, ${after.toFixed(1)} after`,
+        );
+        if (tuning === "minor") continue;
+        const { errors, bin, omega } = listen(
+          last.skin,
+          cutting.width,
+          last.found.values,
+          last.found.shapes,
+          true,
+        );
+        console.log(
+          `    in the wave equation: ${errors.length} of its 3 notes audible at the ear, within ${(max(...errors.map(abs)) + 0.025).toFixed(3)} of a bin, or ${(1200 * Math.log2(1 + (bin / omega[0]) * (max(...errors.map(abs)) + 0.025))).toFixed(2)} cents`,
+        );
+      }
   },
 
   async lab() {
@@ -394,6 +513,47 @@ const parts = {
     console.log(
       `  frames while striking: median ${median(frames).toFixed(1)} ms, p95 ${quantile(frames, 0.95).toFixed(1)}, long tasks ${tasks}`,
     );
+    await browser.close();
+  },
+
+  async chords() {
+    const { chromium } = await import("@playwright/test");
+    const browser = await chromium.launch({
+      channel: "chromium",
+      args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
+    });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(LAB);
+    await page.getByText("“DRUM” is ready to strike.").first().waitFor({ state: "attached" });
+    await page.getByRole("radio", { name: "Song" }).check();
+    const reading = async (name) =>
+      parseFloat(
+        await page.locator(".telemetry div").filter({ hasText: name }).locator("dd").innerText(),
+      );
+    const all = [];
+    for (const word of WORDS.split(" ")) {
+      await page.getByLabel("Word", { exact: true }).fill(word);
+      const said = page.locator("p[aria-live]");
+      await said
+        .filter({ hasText: new RegExp(`“${word}” is (in tune|as near)`) })
+        .waitFor({ state: "attached", timeout: 60_000 });
+      const [before, cents] = await page.evaluate(() => {
+        const note = [...document.querySelectorAll(".note")].map((p) => p.innerText).join(" ");
+        // "within 1 cents … up to 600 cents", or "gets: 15 cents off, and 600 cents before".
+        const [, is, was] = /(?:within|gets:)\s+([\d.]+).*?(?:up to|and)\s+([\d.]+) cents/s.exec(
+          note,
+        );
+        return [was, is].map(Number);
+      });
+      const took = await reading("Solved in");
+      all.push({ cents, took, before });
+      console.log(`  ${word.padEnd(8)} up to ${before} cents off, then ${cents}, ${took} ms`);
+    }
+    const of = (key) => all.map((one) => one[key]);
+    console.log(
+      `  the worst letter of a word, on a finer grid, median and worst: before ${median(of("before"))} and ${max(...of("before"))} cents, after ${median(of("cents"))} and ${max(...of("cents"))}`,
+    );
+    console.log(`  time, median ${median(of("took"))} ms, worst ${max(...of("took"))} ms`);
     await browser.close();
   },
 };
