@@ -540,11 +540,11 @@ function seenFrom({ points, corners }: Skin, height: number): Picture {
   const near = new Float32Array(WIDE * HIGH).fill(-Infinity);
   const [turn, tilt] = [0.62, 0.42];
   const [c, s, ct, st] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
-  const scale = 2.05;
+  const scale = 1.95;
   const seen = (i: number) => {
-    const [x, y, z] = [points[3 * i], points[3 * i + 1], points[3 * i + 2] - 0.34 * height];
+    const [x, y, z] = [points[3 * i], points[3 * i + 1], points[3 * i + 2] - 0.3 * height];
     const [a, b] = [x * c + y * s, y * c - x * s];
-    return [WIDE / 2 + scale * a, HIGH / 2 - scale * (z * ct + b * st), z * st - b * ct];
+    return [WIDE / 2 + scale * a, 0.47 * HIGH - scale * (z * ct + b * st), z * st - b * ct];
   };
   const light = [-0.45, -0.75, 0.5];
   for (let i = 0; i < corners.length; i += 3) {

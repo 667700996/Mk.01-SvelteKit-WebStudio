@@ -157,9 +157,23 @@ describe("what is to grow", () => {
     });
   });
 
+  it("cuts two letters apart that touch, where the least ink joins them", () => {
+    // Two stems under one bar, as in TT, and the same as one letter, as in a Π.
+    const both = Float32Array.from({ length: 20 * 8 }, (_, i) => {
+      const [x, y] = [i % 20, Math.floor(i / 20)];
+      const bar =
+        y === 7 && x > 0 && x < 19 && !(x === 10) ? 1 : y === 6 && x > 0 && x < 19 ? 0.8 : 0;
+      return x === 5 || x === 14 ? 1 : bar;
+    });
+    const two = sow(both, 20, 8, ["T", "T"], [5, 14]);
+    expect(two.map(({ x }) => x)).toEqual([5, 14]);
+    expect(two[0].holds).toEqual(two[1].holds);
+    expect(sow(both, 20, 8, ["Π"], [9.5])).toHaveLength(1);
+  });
+
   it("begins an O on its left, however it falls on the grid", () => {
     // A ring, and the same ring with its right side a little nearer.
-    for (const nudge of [0, 0.4]) {
+    for (const nudge of [-0.4, 0, 0.4]) {
       const ring = Float32Array.from({ length: 169 }, (_, i) => {
         const [x, y] = [(i % 13) - 6 + nudge, Math.floor(i / 13) - 6];
         return Math.abs(Math.hypot(x, 0.8 * y) - 4) < 1 ? 1 : 0;

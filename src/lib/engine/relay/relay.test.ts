@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../random";
 import { blank, eye, HIGH, likeness, soften, stroke, WIDE, type Picture } from "./picture";
-import { LINE, read, sameWord, type Alphabet } from "./reader";
+import { LINE, read, sameWord, settled, type Alphabet } from "./reader";
 import { hands, pass, type HandName } from "./stations";
 import { relay, type Leg, type RelayNews } from "./work";
 
@@ -54,6 +54,7 @@ const SHAPES: Record<string, Line[]> = {
       [0, 0],
     ],
   ],
+  ".": [[[0, 1.4]]],
   E: [
     [
       [0.8, 0],
@@ -123,13 +124,16 @@ describe("the eye", () => {
 });
 
 describe("the reader", () => {
-  it.each(["HOTEL", "LITHO", "TO LIE", "I"])("reads %s in the size that fits", (text) => {
-    for (const size of [50, 58]) {
-      const { text: heard, left } = read(eye(printed(text, size)), sizes);
-      expect(heard).toBe(text);
-      expect(left).toBeLessThan(0.1);
-    }
-  });
+  it.each(["HOTEL", "LITHO", "TO LIE", "I", "T.O", "."])(
+    "reads %s in the size that fits",
+    (text) => {
+      for (const size of [50, 58]) {
+        const { text: heard, left } = read(eye(printed(text, size)), sizes);
+        expect(heard).toBe(text);
+        expect(left).toBeLessThan(0.1);
+      }
+    },
+  );
 
   it("reads a word that stands two rows too low, and one with dust on it", () => {
     const low = blank();
@@ -144,6 +148,20 @@ describe("the reader", () => {
 
   it("reads nothing where there is nothing", () => {
     expect(read(eye(blank()), sizes)).toEqual({ text: "", left: 1 });
+  });
+
+  it("takes a bar or a ring for what stands beside it", () => {
+    for (const [seen, meant] of [
+      ["LlGHT", "LIGHT"],
+      ["HeIIo", "Hello"],
+      ["2O26", "2026"],
+      ["lsland", "lsland"],
+      ["B0NES", "BONES"],
+      ["3l4", "314"],
+      ["Mk.01", "Mk.01"],
+      ["I0", "I0"],
+    ])
+      expect(settled(seen)).toBe(meant);
   });
 
   it("does not quarrel about signs that look the same", () => {
@@ -161,6 +179,10 @@ function finish<R>(work: Generator<unknown, R>): R {
 }
 
 // Every hand works in earnest, on whatever machine this is.
+type Hand = {
+  find(seen: Uint8Array): Generator<void, unknown>;
+  happen(cause: unknown): Generator<void, Picture> | Picture;
+};
 describe("the hands", { timeout: 90_000 }, () => {
   const seen = eye(word);
   const result = <T>(come: Generator<void, T> | T): T =>
@@ -228,7 +250,11 @@ describe("the hands", { timeout: 90_000 }, () => {
 
   it("shows its cause, and says something of it", () => {
     for (const name of ["marbles", "life"] as const) {
-      const { cause, said } = finish(pass(name, word));
+      const { cause, said, out } = finish(pass(name, word));
+      // What is passed on is what came of the cause, to the last point.
+      const hand = hands[name] as unknown as Hand;
+      const made = result(hand.happen(finish(hand.find(seen))));
+      expect(out.ink.every((v, i) => v === made.ink[i])).toBe(true);
       expect(said).toMatch(/\d/);
       expect(cause.ink.some((v) => v > 0.5)).toBe(true);
       const { width, height } = cause;
@@ -245,9 +271,28 @@ describe("the hands", { timeout: 90_000 }, () => {
   });
 
   it("leaves out what has no past that is found, instead of drawing it", () => {
-    const cause = finish(hands.life.find(seen));
-    const said = hands.life.show({ ...cause, without: 2 }).said;
-    expect(said).toMatch(/For 2 pieces of the picture no past was found$/);
+    // A field of noise is hopeless, and a bar is easy.
+    const random = mulberry32(9);
+    const mixed = blank();
+    const cells = Array.from({ length: 22 * 18 }, () => random() < 0.5);
+    for (let y = 40; y < 220; y++)
+      for (let x = 20; x < 240; x++)
+        if (cells[Math.floor((y - 40) / 10) * 22 + Math.floor((x - 20) / 10)])
+          mixed.ink[y * WIDE + x] = 1;
+    stroke(
+      mixed,
+      [
+        [420, 80],
+        [420, 180],
+      ],
+      24,
+    );
+    const { out, said } = finish(pass("life", mixed));
+    expect(said).toMatch(/For \d+ pieces? of the picture no past was found$/);
+    const inkIn = (from: number, to: number) =>
+      out.ink.reduce((sum, v, i) => sum + (i % WIDE >= from && i % WIDE < to ? v : 0), 0);
+    expect(inkIn(0, 256)).toBe(0);
+    expect(inkIn(256, WIDE)).toBeGreaterThan(1000);
   });
 });
 

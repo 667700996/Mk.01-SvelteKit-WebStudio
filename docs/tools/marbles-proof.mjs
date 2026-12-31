@@ -37,7 +37,7 @@ for (const word of WORDS) {
   await at(0);
   console.log(`${word}, the word: ${await read()}`);
   await page.getByRole("button", { name: "Nudge one" }).click();
-  await says("will not come");
+  await says("marble was moved by one unit, and");
   await at(0);
   console.log(`${word}, after a nudge: ${await read()}`);
   await page.getByRole("button", { name: "Put it back" }).click();

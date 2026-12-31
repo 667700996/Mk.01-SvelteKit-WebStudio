@@ -59,9 +59,14 @@
 			edits and on formulas.
 		</p>
 		<p class="note">
-			Or have six of them pass it on, each from the picture that the one before it made:
-			<a class="link" href={live ? `/labs/relay${fragment({ word: word.trim() || undefined })}` : '/labs/relay'}>the relay</a>.
+			Or have six of them pass it on, each from the picture that the one before it made.
 		</p>
+		<a
+			class="button button--quiet"
+			href={live ? `/labs/relay${fragment({ word: word.trim() || undefined })}` : '/labs/relay'}
+			>Pass it on</a
+		>
+
 	</div>
 	<ul role="list">
 		{#each media as medium (medium.name)}
@@ -102,6 +107,10 @@
 		max-width: 30em;
 		color: var(--fg-2);
 		font-size: var(--text-small);
+	}
+
+	.button {
+		margin-top: var(--space-4);
 	}
 
 	li {

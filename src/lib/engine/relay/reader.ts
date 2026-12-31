@@ -139,7 +139,31 @@ export function read(mask: Uint8Array, sizes: Alphabet[]): Reading {
     if (now.left < best.left) [best, size] = [now, i];
   });
   for (const down of [-2, -1, 1, 2]) best = better(best, readAs(line, sizes[size], down));
-  return best;
+  return { ...best, text: settled(best.text) };
+}
+
+const KINDS = [/[A-HJ-NP-Z]/, /[a-km-z]/, /[2-9]/];
+/**
+ * A bar may be an I, an l or a 1, and a ring an O or a 0. Anybody who reads goes by the company it
+ * keeps: the nearest signs to the left and to the right that can be only one thing.
+ */
+export function settled(text: string): string {
+  const kindOf = (sign: string) => KINDS.findIndex((kind) => kind.test(sign));
+  const open = (sign: string | undefined) => sign !== undefined && /[Il1O0]/.test(sign);
+  return [...text]
+    .map((sign, i, all) => {
+      if (!open(sign)) return sign;
+      let [left, right] = [i - 1, i + 1];
+      while (open(all[left])) left -= 1;
+      while (open(all[right])) right += 1;
+      const near = [all[left], all[right]].filter((one) => one !== undefined).map(kindOf);
+      const kind = near[0] ?? -1;
+      if (kind < 0 || near.some((one) => one !== kind)) return sign;
+      // What begins a word in small letters may well be a capital.
+      if (kind === 1) return left < 0 || /[O0]/.test(sign) ? sign : "l";
+      return /[O0]/.test(sign) ? "O0"[kind / 2] : "I1"[kind / 2];
+    })
+    .join("");
 }
 
 /** Some signs are the same but for their height, or the same altogether: a word cannot turn on them. */

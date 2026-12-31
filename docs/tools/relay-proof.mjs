@@ -16,10 +16,10 @@ const browser = await chromium.launch({
 for (const word of WORDS) {
   const page = await browser.newPage();
   await page.goto(`http://localhost:4173/labs/relay#word=${encodeURIComponent(word)}`);
-  const verdict = page.locator(".verdict p[aria-live]");
+  const verdict = page.locator(".verdict:not(.now)");
   const done = async (text) => {
     await page.waitForFunction(
-      (text) => document.querySelector(".verdict p[aria-live]")?.textContent.includes(text),
+      (text) => document.querySelector(".verdict:not(.now)")?.textContent.includes(text),
       text,
       { timeout: 180_000 },
     );
@@ -29,9 +29,12 @@ for (const word of WORDS) {
   const from = Date.now();
   await done(`“${word}”`);
   const took = ((Date.now() - from) / 1000).toFixed(1);
-  const said = await page.locator(".line figure:last-child figcaption").allInnerTexts();
+  const printed = await page.locator(".line figcaption").first().innerText();
+  const said = await page
+    .locator(".line > li:not(:first-child) figure:last-child figcaption")
+    .allInnerTexts();
   console.log(
-    `${word}, ${took} s: ${said.map((text) => text.replace(" like what it was given", "")).join("; ")}`,
+    `${word}, ${took} s, printed ${printed.trim() || "not read"}: ${said.map((text) => text.replace(" like what it was given", "")).join("; ")}`,
   );
   const all = page.getByRole("button", { name: "Until it cannot be read" });
   if ((await all.getAttribute("aria-disabled")) !== "true") {

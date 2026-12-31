@@ -285,9 +285,9 @@
 	const verdict = $derived.by(() => {
 		if (failed) return 'The relay stopped. Reload the page to try again.';
 		if (!ready) return '';
-		if (!first) return 'Type a word to pass on.';
+		if (!word.trim() && !given) return 'Type a word to pass on.';
 		if (!hands.length) return 'Nobody is left to pass it on.';
-		if (!done) return '';
+		if (!first || !done) return '';
 		const many = lap === 1 ? '' : ` after ${lap} laps`;
 		if (!readable) return `“${given}” has been passed on${many}. What is left of it is for you to say.`;
 		// Then what comes out says little.

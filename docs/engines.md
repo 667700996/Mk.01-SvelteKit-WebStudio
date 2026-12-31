@@ -396,8 +396,9 @@ One question: how must a thousand marbles move now to stand as a word later?
 - **Forwards** (`gas/work.ts`): the same steps lead back. Every marble is compared with its place
   in the word, as whole numbers.
 - **One unit** (`nudge`): one marble of the gas is moved by one unit, and both stories
-  run side by side. A mix-up grows until no marble is where it was.
-- **Box taken** (`spreadOf`): e to the entropy of the marbles over 160 squares, as a share of
+  run side by side. The difference doubles at a steady pace, which `doubling` fits, and the page is
+  told ahead how many marbles will miss their place (`fate`).
+- **Spread** (`spreadOf`): e to the entropy of the marbles over 160 squares, as a share of
   the box. Loschmidt's question to Boltzmann (1876) is whether it can shrink. It does here.
 
 ### Swarm: particles off the main thread
@@ -468,13 +469,17 @@ One question: what is left of a word when six engines pass it on, and none of th
 - **Picture** (`picture.ts`): what goes from hand to hand is 512 × 256 greys, and nothing else. `eye` is
   how every engine looks at it: slightly out of focus, then cut into ink and paper where both halves
   are as even as can be (Otsu 1979). `likeness` is the correlation of two such pictures.
-- **Hands** (`stations.ts`): each is a generator from a picture to its cause, what came of that cause, and
-  a measure to say. They use the engines above as they are: `build` and `run` for the cams, the
-  `keeper` of the gas, `findSound`, `transport` with `shapeLens` and `trace`, `past` with `step`,
+- **Hands** (`stations.ts`): each has three parts. `find` gets the picture and works out a cause;
+  `happen` gets the cause and nothing else, and what it makes is passed on; `show` draws the cause.
+  So no hand can hand on what it was given, and the tests spoil each cause to see that its picture
+  is spoiled with it. The hands use the engines above as they are: `build` and `run` for the cams, the
+  movers of the gas, `findSound`, `transport` with `shapeLens` and `trace`, `past` with `step`,
   and `carve` with `skin` and `cast`. For Life, a cell that is half ink may be either (`EITHER`
   in `life/past.ts`), and the cells are laid so that few are.
 - **Reader** (`reader.ts`): an alphabet of printed signs, and the row of them that leaves the least of the
   picture over. Where a sign ends and which one it is are settled together, column by column
-  (Bellman's principle). `sameWord` takes I, l and 1 for one sign, and O and 0.
+  (Bellman's principle). Rows added up in eights turn most signs away before they are compared in
+  full (Cauchy and Schwarz). A bar may be an I, an l or a 1: `settled` goes by the signs beside it, and
+  `sameWord` does not hold it against anybody.
 - **Line** (`work.ts`): one worker goes from hand to hand. One that throws has found nothing: the page
-  says so, and the next gets the same picture.
+  says so, and the next gets the same picture. The reader looks after each of them, and once before.

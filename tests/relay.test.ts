@@ -167,7 +167,7 @@ test("a word that the reader does not know is passed on all the same", async ({ 
 
 test("the bench sends its word to the relay, and the relay to a lab", async ({ page }) => {
   await page.goto("/labs#word=Hi");
-  const link = page.getByRole("link", { name: "the relay" });
+  const link = page.getByRole("link", { name: "Pass it on" });
   await expect(link).toHaveAttribute("href", /word=Hi$/);
   await link.click();
   await expect(page).toHaveURL(/labs\/relay#word=Hi$/);

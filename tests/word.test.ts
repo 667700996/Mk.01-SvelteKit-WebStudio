@@ -216,7 +216,7 @@ test("a syllable is not cut while it is composed", async ({ page }) => {
 test("the bench hands the word to every lab, and keeps what was made of it", async ({ page }) => {
   await page.goto("/labs");
   const bench = page.getByRole("region", { name: "One word, twelve ways to make it" });
-  const links = bench.getByRole("link");
+  const links = bench.getByRole("listitem").getByRole("link");
   await expect(links).toHaveCount(12);
   await expect(links.first()).toHaveAttribute("href", /#word=/);
   await word(page).fill("Quartz");
