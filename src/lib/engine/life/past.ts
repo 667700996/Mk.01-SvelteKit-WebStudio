@@ -9,6 +9,8 @@ import { createSolver, type Solver } from "./solver";
 const CLAUSES = [clausesFor(0), clausesFor(1)];
 /** Cells a pattern may be larger than what it becomes, at most: sideways, and up and down. */
 export const ROOM = { x: 3, y: 5 };
+/** For a cell of the goal that may come out alive or dead. */
+export const EITHER = 2;
 /** Conflicts before a generation is given up, and how many of its siblings are tried. */
 const PATIENCE = 6000;
 const SIBLINGS = 4;
@@ -93,7 +95,9 @@ function ask({ width, height, cells }: Field, back: number, random: Random): Sol
   for (let y = -1; y <= height; y++)
     for (let x = -1; x <= width; x++) {
       const inside = x >= 0 && y >= 0 && x < width && y < height;
-      for (const clause of CLAUSES[inside ? cells[y * width + x] : 0]) {
+      const wanted = inside ? cells[y * width + x] : 0;
+      if (wanted === EITHER) continue;
+      for (const clause of CLAUSES[wanted]) {
         const literals: number[] = [];
         let holds = false;
         for (const [place, alive] of clause) {

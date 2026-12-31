@@ -1,12 +1,11 @@
 /** What a worker does for the scene: makes the machine for a word, and turns its crank. */
 import { mulberry32 } from "../random";
 import { build, misses, run, sawn, type Turn, type Works } from "./machine";
+import { SHEET } from "./parts";
 import { lengthOf, write, type Point } from "./strokes";
 
-/** The most a word may take up, in millimetres. */
-export const SHEET = { width: 84, height: 21 };
 /** Steps in one turn of the crank. */
-export const STEPS = 3600;
+export const STEPS = 7200;
 
 export type WriterJob =
   /** A word, drawn in ink. The stroke is how thick its lines are. */
@@ -30,6 +29,7 @@ export function* machinist(job: WriterJob): Generator<WriterNews | null> {
   let works: Works;
   if (job.type === "make") {
     const { lines, twice } = write(job.shape, job.width, job.height, job.stroke);
+    if (!lines.length) throw new Error("nothing to write");
     yield null;
     const all = lines.flat();
     const span = (side: 0 | 1) => {

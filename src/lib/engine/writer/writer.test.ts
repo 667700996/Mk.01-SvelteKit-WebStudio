@@ -16,7 +16,7 @@ import {
   STEEP,
   type Works,
 } from "./machine";
-import { arm, sheet } from "./parts";
+import { arm, BRACKET, PIN, plates, SHAFT, sheet } from "./parts";
 import { lengthOf, route, thin, trace, write, type Line, type Point } from "./strokes";
 import { machinist } from "./work";
 
@@ -88,6 +88,21 @@ describe("the strokes of a word", () => {
       if (i % 100 < 99)
         expect(thinned[i] + thinned[i + 1] + thinned[i + 100] + thinned[i + 101]).toBeLessThan(4);
     thinned.forEach((on, i) => on && expect(shape[i]).toBe(1));
+  });
+
+  it("leave a point of every dot, round or square, odd or even", () => {
+    for (const size of [1, 2, 3, 7, 8, 20]) {
+      const dots = Uint8Array.from({ length: 100 * 40 }, (_, i) => {
+        const [x, y] = [(i % 100) - 25, Math.floor(i / 100) - 20];
+        const round = Math.hypot(x + 0.5, y + 0.5) < size / 2 + 0.3;
+        const square = x >= 40 && x < 40 + size && y >= 0 && y < size && y < 20;
+        return round || square ? 1 : 0;
+      });
+      const left = thin(dots, 100, 40);
+      const on = [...left.keys()].filter((i) => left[i]);
+      expect(on.some((i) => i % 100 < 50)).toBe(true);
+      expect(on.some((i) => i % 100 >= 50)).toBe(true);
+    }
   });
 
   it("have the ends and crossings of the letter", () => {
@@ -174,6 +189,34 @@ describe("the strokes of a word", () => {
   });
 });
 
+describe("a sign without strokes", () => {
+  it("is drawn round its edge, holes and all, and strokes beside it stay strokes", () => {
+    const shape = inked(160, 100, [
+      [
+        [140, 20],
+        [140, 80],
+      ],
+    ]);
+    // A disc with a hole.
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 100; x++) {
+        const far = Math.hypot(x - 50, y - 50);
+        if (far < 40 && far > 14) shape[y * 160 + x] = 1;
+      }
+    const { lines } = write(shape, 160, 100, 8);
+    expect(lines).toHaveLength(3);
+    const far = (line: Line) => line.map(([x, y]) => Math.hypot(x - 50, y - 50));
+    const rings = lines.filter((line) => line[0][0] < 100);
+    expect(rings).toHaveLength(2);
+    for (const ring of rings) {
+      const [least, most] = [Math.min(...far(ring)), Math.max(...far(ring))];
+      expect(most - least).toBeLessThan(2.5);
+      expect(ring[0]).toEqual(ring[ring.length - 1]);
+    }
+    expect(lines.find((line) => line[0][0] > 100)!.length).toBeGreaterThan(20);
+  });
+});
+
 describe("the linkage", () => {
   it("goes back from the pen to the arms, and forwards to the same place", () => {
     for (const radius of [25, 45, 80]) {
@@ -225,17 +268,61 @@ describe("the machine", () => {
     expect(lifts).toBe(2);
   });
 
-  it("has cams that rollers can climb, and no smaller ones do", () => {
-    const { machine, score } = made;
+  it("stands still where a line turns back on itself, and gets all the way there", () => {
+    // An x and a y that go over a part of themselves twice, and an A in one line.
+    const back: Line[] = [
+      [
+        [0, 0],
+        [12, 14],
+        [6, 7],
+        [20, 0],
+      ],
+      [
+        [30, 0],
+        [30, 20],
+        [30, 8],
+        [42, 3],
+        [30, 8],
+      ],
+      [
+        [50, 20],
+        [57, 0],
+        [64, 20],
+        [60.5, 10],
+        [53.5, 10],
+      ],
+    ];
+    const { machine, cams, way } = finish(build(back))!;
+    expect(misses(way, finish(run(machine, cams, 3600)))).toBeLessThan(0.05);
+  });
+
+  it("pushes no arm at more than 32 degrees from the way it goes, and no smaller cams do", () => {
+    const { machine } = made;
+    let most = 0;
     SIDES.forEach((hand, k) => {
-      const turns = score.arms[k];
-      for (let i = 0; i < turns.length; i += 7) {
-        const next = turns[(i + 1) % turns.length];
-        const rise = (Math.abs(next - turns[i]) * machine.short * turns.length) / (2 * Math.PI);
-        const away = Math.hypot(...rollerAt(machine, hand, turns[i]));
-        expect(Math.atan(rise / away)).toBeLessThan(STEEP + 0.03);
+      const arms = turn.arms[k];
+      const steps = arms.length;
+      /** The roller as the cam sees it, which has turned. */
+      const seen = (i: number): Point => {
+        const [x, y] = rollerAt(machine, hand, arms[(i + steps) % steps]);
+        const crank = (2 * Math.PI * i) / steps;
+        return [
+          x * Math.cos(crank) + y * Math.sin(crank),
+          y * Math.cos(crank) - x * Math.sin(crank),
+        ];
+      };
+      for (let i = 0; i < steps; i += 5) {
+        // Across the path of the roller stands the push, which has to turn back with the cam.
+        const [[ax, ay], [bx, by]] = [seen(i - 3), seen(i + 3)];
+        const crank = (2 * Math.PI * i) / steps;
+        const push = Math.atan2(by - ay, bx - ax) - Math.PI / 2 + crank;
+        const [p, q] = [arms[i] - 1e-4, arms[i] + 1e-4].map((t) => rollerAt(machine, hand, t));
+        const off = push - Math.atan2(q[1] - p[1], q[0] - p[0]);
+        most = Math.max(most, Math.abs(Math.asin(Math.sin(off))));
       }
     });
+    expect(most).toBeLessThan(STEEP + 0.01);
+    expect(most).toBeGreaterThan(STEEP - 0.05);
     const whole = (way: Works["way"]) => way.angles[way.points.length];
     expect(whole(made.way)).toBeLessThanOrEqual(2 * Math.PI);
     expect(whole(made.way)).toBeGreaterThan(2 * Math.PI * 0.99);
@@ -261,7 +348,12 @@ describe("the machine", () => {
   it("writes worse with a worse saw", () => {
     const off = (much: number) =>
       misses(made.way, finish(run(made.machine, sawn(made.cams, much, mulberry32(3)), 1800)));
-    const [little, much] = [off(0.1), off(0.4)];
+    const [little, much] = [off(0.05), off(0.2)];
+    // No cam is more off than it says, and none much less.
+    sawn(made.cams, 0.2, mulberry32(3)).forEach((cam, k) => {
+      const most = cam.reduce((a, far, i) => Math.max(a, Math.abs(far - made.cams[k][i])), 0);
+      expect(most).toBeCloseTo(0.2, 9);
+    });
     expect(little).toBeGreaterThan(0.05);
     expect(little).toBeLessThan(0.5);
     expect(much).toBeGreaterThan(2 * little);
@@ -276,11 +368,43 @@ describe("the machine", () => {
     expect(misses(made.way, long)).toBeGreaterThan(1);
   });
 
+  it("can turn: no cam meets a post, not even with a lot to write", () => {
+    const zigzag = (x: number): Line => [0, 1, 2, 3, 4].map((i) => [x + 2 * i, i % 2 ? 0 : 20]);
+    const { machine, cams } = finish(build([0, 12, 24, 36, 48, 60, 72].map(zigzag)))!;
+    const parts = plates(machine, cams);
+    const reach = (cam: number) => cams[cam].reduce((a, b) => Math.max(a, b));
+    // A post right under the right arm would be in the way, which is why it hangs.
+    expect(Math.hypot(machine.side, machine.up) - PIN).toBeLessThan(Math.max(reach(0), reach(1)));
+    // The left post ends below the cams of the arms, and the bracket of the right arm is above.
+    expect(parts.leftArm.high).toBeLessThan(parts.left.low);
+    expect(parts.rightArm.low).toBeGreaterThan(parts.right.high);
+    expect(parts.bracket.high).toBeLessThan(parts.handle.low);
+    const posts: [Point, number[]][] = [
+      [[machine.side, machine.up], [2]],
+      [
+        [machine.side + BRACKET, machine.up],
+        [0, 1, 2],
+      ],
+    ];
+    for (const [at, met] of posts)
+      for (const cam of met) expect(Math.hypot(...at) - PIN - reach(cam)).toBeGreaterThan(1);
+  });
+
   it("goes on a sheet with every hole where a pin has to be", () => {
+    const parts = plates(made.machine, made.cams);
+    // The pins of a cam lie in it, clear of the shaft, and only one way up.
+    for (const name of ["left", "right", "lift"] as const) {
+      const [, [a], [b]] = parts[name].holes;
+      expect(parts[name].holes[1]).toEqual(parts.left.holes[1]);
+      expect(Math.hypot(...a)).toBeGreaterThan(SHAFT + PIN);
+      const least = Math.min(...parts[name].points.map((point) => Math.hypot(...point)));
+      expect(Math.hypot(...b) + PIN).toBeLessThan(least);
+      expect(Math.abs(a[0] * b[0] + a[1] * b[1])).toBeLessThan(0.95 * Math.hypot(...a) ** 2);
+    }
     const svg = sheet(made.machine, made.cams, "N<c>");
-    expect(svg.match(/<path /g)).toHaveLength(8);
-    // Three cams with two holes, two arms with three, two rods with two, and five in the base.
-    expect(svg.match(/<circle /g)).toHaveLength(3 * 2 + 2 * 3 + 2 * 2 + 5);
+    expect(svg.match(/<path /g)).toHaveLength(Object.keys(parts).length + 3);
+    const holes = Object.values(parts).reduce((sum, part) => sum + part.holes.length, 3);
+    expect(svg.match(/<circle /g)).toHaveLength(holes);
     expect(svg).toContain("writes N&#60;c&#62;");
     expect(svg).not.toMatch(/NaN|Infinity/);
   });

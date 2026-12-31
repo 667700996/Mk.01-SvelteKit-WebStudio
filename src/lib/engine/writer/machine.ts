@@ -22,16 +22,17 @@ export interface Machine {
   up: number;
 }
 
-const SPLAY = (24 * Math.PI) / 180;
+const SPLAY = (20 * Math.PI) / 180;
+const LONG = 120;
 /** The machine for cams of about this radius. */
 export const machineOf = (radius: number): Machine => ({
   roller: 3,
-  short: 34,
-  long: 92,
+  short: 26,
+  long: LONG,
   splay: SPLAY,
-  rod: Math.hypot(radius + 92 * Math.sin(SPLAY), 58),
+  rod: Math.hypot(radius + LONG * Math.sin(SPLAY), 54),
   side: radius,
-  up: 34,
+  up: 26,
 });
 /** Where the pen rests when both arms stand upright. */
 export const restOf = (machine: Machine): Point => penFor(machine, 0, 0)!;
@@ -61,6 +62,12 @@ export const jointAt = (machine: Machine, hand: Side, turn: number): Point => [
   machine.up + machine.long * Math.cos(machine.splay - turn),
 ];
 
+/** The way from the shaft to a roller, along the way the roller goes and across it. */
+export function leanOf(machine: Machine, hand: Side, turn: number) {
+  const [x, y] = rollerAt(machine, hand, turn);
+  const [u, v] = [hand * Math.cos(turn), Math.sin(turn)];
+  return { along: x * u + y * v, across: x * v - y * u };
+}
 /** Backwards: how far an arm has to be turned for the pen to stand there. */
 export function armFor(machine: Machine, hand: Side, pen: Point): number | null {
   const at = pivot(machine, hand);
@@ -77,12 +84,10 @@ export const penFor = (machine: Machine, left: number, right: number): Point | n
 
 // Backwards: from the word to the cams ----------------------------------------------
 
-/** How steep a cam may be: the angle between the push of a roller and the way it can go. */
+/** How steep a cam may be: the angle between its push on a roller and the way the roller goes. */
 export const STEEP = (32 * Math.PI) / 180;
 /** The least radius of a corner that sticks out, on the path of a roller. */
 const ROUND = 4.2;
-/** How much of a turn it takes to lift the paper, or to let it down. */
-const LIFT = (5 * Math.PI) / 180;
 /** How far above the word the pen comes to rest. */
 const HOME = 9;
 /** Points along the way of the pen, one for so many millimetres. */
@@ -152,7 +157,19 @@ function hurry(machine: Machine, line: Line): Float64Array | null {
   const away = SIDES.map((hand, k) =>
     out[k]!.map((q) => Math.hypot(...rollerAt(machine, hand, q / machine.short))),
   );
-  const steep = away.map((all) => all.map((r) => Math.tan(STEEP) * r));
+  /**
+   * How fast each roller may go in and out for a turn of the crank. The cam pushes it along the
+   * normal of its edge, and that may lean from the way the roller goes by STEEP and no more. The
+   * roller goes round its pivot, not straight away from the shaft, which is why the two differ.
+   */
+  const [inwards, outwards] = [-1, 1].map((way) =>
+    SIDES.map((hand, k) =>
+      out[k]!.map((q) => {
+        const { along, across } = leanOf(machine, hand, q / machine.short);
+        return way * across + Math.tan(STEEP) * along;
+      }),
+    ),
+  );
   // Outwards a roller has to go round the tip of the cam. Inwards it only has to be held.
   const tip = away.map((all) => all.map((r) => Math.max(1, r ** 2 / ROUND - r)));
   const step = lengthBetween(line[0], line[1]);
@@ -173,11 +190,12 @@ function hurry(machine: Machine, line: Line): Float64Array | null {
   for (let i = 0; i < count; i++) {
     let x = Infinity;
     for (const k of [0, 1]) {
-      x = Math.min(x, (steep[k][i] / Math.max(1e-9, Math.abs(slope[k][i]))) ** 2);
+      const limit = Math.max(0, (slope[k][i] > 0 ? outwards : inwards)[k][i]);
+      x = Math.min(x, (limit / Math.max(1e-9, Math.abs(slope[k][i]))) ** 2);
       // Where the slope is nothing, the bend alone sets a limit.
-      const limit = bend[k][i] < 0 ? tip[k][i] : 1.6 * tip[k][i];
+      const sharp = bend[k][i] < 0 ? tip[k][i] : 1.6 * tip[k][i];
       if (Math.abs(slope[k][i]) < 0.05)
-        x = Math.min(x, limit / Math.max(1e-9, Math.abs(bend[k][i])));
+        x = Math.min(x, sharp / Math.max(1e-9, Math.abs(bend[k][i])));
     }
     most[i] = x;
   }
@@ -232,6 +250,7 @@ export function wayFor(machine: Machine, lines: Line[], home: Point): Way | null
   const down: boolean[] = [];
   const angles: number[] = [];
   let at = 0;
+  const pause = liftOf(machine);
   const go = (line: Line, writes: boolean) => {
     for (const stretch of stretches(line)) {
       const even = spaced(stretch, APART);
@@ -244,7 +263,7 @@ export function wayFor(machine: Machine, lines: Line[], home: Point): Way | null
       });
       at += own[own.length - 1];
     }
-    at += LIFT;
+    at += pause;
     return true;
   };
   let here = home;
@@ -323,11 +342,13 @@ function armCam(machine: Machine, hand: Side, turns: Float64Array): Cam {
 export const RISE = 1.2;
 /** Where the roller of the slide runs, with the paper down. The slide goes straight up the drawing. */
 export const slideOf = ({ side, roller }: Machine) => 0.85 * side + roller;
+/** How much of a turn it takes to lift the paper without getting too steep, or to let it down. */
+const liftOf = (machine: Machine) => (1.5 * RISE) / (Math.tan(STEEP) * slideOf(machine));
 /** Paper above this height meets the pen. */
 const MEETS = RISE / 2;
 function liftCam(machine: Machine, down: Uint8Array): Cam {
   const steps = down.length;
-  const ramp = Math.round((LIFT / TURN) * steps);
+  const ramp = Math.round((liftOf(machine) / TURN) * steps);
   // The paper is up as long as the pen writes, and on its way in the pause before and after it.
   const heights = Float64Array.from(down, Number);
   for (let i = 0; i < steps; i++)
@@ -355,8 +376,12 @@ export interface Works {
   cams: [Cam, Cam, Cam];
 }
 const STEPS = 7200;
+/** The smallest cams that have room for a shaft and its pins, and the largest that are tried. */
+export const LEAST = 18;
+export const MOST = 140;
 export function* build(lines: Line[]): Generator<{ radius: number; turn: number }, Works | null> {
   const spread = lines.flat();
+  if (!spread.length) return null;
   const [left, right] = [Math.min(...spread.map(([x]) => x)), Math.max(...spread.map(([x]) => x))];
   const [top, bottom] = [
     Math.min(...spread.map(([, y]) => y)),
@@ -374,7 +399,7 @@ export function* build(lines: Line[]): Generator<{ radius: number; turn: number 
     );
     return { machine, way: wayFor(machine, placed, [x, y - (bottom - top) / 2 - HOME]) };
   };
-  let [low, high] = [22, 140];
+  let [low, high] = [LEAST, MOST];
   let best: ReturnType<typeof attempt> | null = null;
   for (let round = 0; round < 12; round++) {
     const radius = round ? (low + high) / 2 : high;
@@ -411,7 +436,9 @@ export function pushed(machine: Machine, hand: Side, cam: Cam, crank: number): n
   let most = -Infinity;
   // Only what is near the roller can touch it.
   const middle = ((hand > 0 ? 0 : Math.PI) - crank) / TURN;
-  const reach = Math.ceil(0.16 * TEETH);
+  const reach = Math.ceil(
+    (((machine.roller + 0.2 * machine.short) / machine.side + 0.1) / TURN) * TEETH,
+  );
   for (let k = -reach; k <= reach; k++) {
     const tooth = Math.round(middle * TEETH) + k;
     const place = ((tooth % TEETH) + TEETH) % TEETH;
@@ -431,7 +458,7 @@ export function pushed(machine: Machine, hand: Side, cam: Cam, crank: number): n
 /** How high the paper stands. */
 export function lifted(machine: Machine, cam: Cam, crank: number): number {
   const middle = ((Math.PI / 2 - crank) / TURN) * TEETH;
-  const reach = Math.ceil((machine.roller / machine.side / 5) * TEETH);
+  const reach = Math.ceil((machine.roller / slideOf(machine) / 5) * TEETH);
   let most = -Infinity;
   for (let k = -reach; k <= reach; k++) {
     const tooth = Math.round(middle) + k;
@@ -483,8 +510,7 @@ export function misses(way: Way, { pen, down }: Turn): number {
   const written = pen.map((point, i) => (down[i] ? point : null));
   const farthest = (from: (Point | null)[], to: (Point | null)[]) =>
     from.reduce((most, point) => (point ? Math.max(most, toLine(point, to)) : most), 0);
-  const some = (line: (Point | null)[]) => line.filter((_, i) => i % 4 === 0);
-  return Math.max(farthest(some(written), wanted), farthest(some(wanted), written));
+  return Math.max(farthest(written, wanted), farthest(wanted, written));
 }
 /** The distance from a point to the nearest stretch of a line with gaps. */
 function toLine([x, y]: Point, line: (Point | null)[]) {
@@ -510,16 +536,12 @@ export function sawn(cams: Works["cams"], off: number, random: () => number): Wo
       at: TURN * random(),
       much: random(),
     }));
-    const all = waves.reduce((sum, { much }) => sum + much, 0);
-    return cam.map((far, tooth) => {
-      const angle = (TURN * tooth) / TEETH;
-      return (
-        far +
-        waves.reduce(
-          (sum, { often, at, much }) => sum + (off * much * Math.sin(often * angle + at)) / all,
-          0,
-        )
-      );
-    });
+    const wave = Float64Array.from(cam, (_, tooth) =>
+      waves.reduce((sum, { often, at, much }) => {
+        return sum + much * Math.sin((often * TURN * tooth) / TEETH + at);
+      }, 0),
+    );
+    const most = wave.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+    return cam.map((far, tooth) => far + (off * wave[tooth]) / most);
   }) as Works["cams"];
 }

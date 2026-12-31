@@ -1,10 +1,10 @@
 {
   "slug": "glyph-suite",
   "title": "Glyph Suite",
-  "summary": "A word of thousands of particles, drawn off the main thread. Or a drum: every letter rings with the pitches its own shape allows, or bends until it rings a chord.",
-  "tech": ["Web Workers", "Eigenvalues", "OffscreenCanvas"],
+  "summary": "A gas of marbles comes together as your word, by the laws of motion alone, and one nudge undoes it. Or the word is a drum: every letter rings with the pitches its own shape allows.",
+  "tech": ["Reversible dynamics", "Eigenvalues", "Web Workers", "OffscreenCanvas"],
   "status": "production",
   "links": {
-    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/glyph"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine"
   }
 }

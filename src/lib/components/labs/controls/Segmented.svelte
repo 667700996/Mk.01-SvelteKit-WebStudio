@@ -1,5 +1,7 @@
 <!-- A radio group drawn as a segmented control. Arrow keys move between options natively. -->
 <script lang="ts" generics="T extends string">
+	import { tick } from 'svelte';
+
 	let {
 		name,
 		legend,
@@ -11,6 +13,13 @@
 		options: readonly { value: T; label: string }[];
 		value: T;
 	} = $props();
+
+	/** A choice may put another panel here, with the same choice in it. The focus goes along. */
+	const chosen = () =>
+		tick().then(() => {
+			if (document.activeElement === document.body)
+				document.querySelector<HTMLElement>(`input[name='${name}']:checked`)?.focus();
+		});
 </script>
 
 <fieldset class="control">
@@ -18,7 +27,7 @@
 	<div class="segmented" style:--count={options.length}>
 		{#each options as option (option.value)}
 			<label>
-				<input type="radio" {name} value={option.value} bind:group={value} />
+				<input type="radio" {name} value={option.value} bind:group={value} onchange={chosen} />
 				<span>{option.label}</span>
 			</label>
 		{/each}

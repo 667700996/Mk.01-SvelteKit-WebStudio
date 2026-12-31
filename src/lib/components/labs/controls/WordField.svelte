@@ -4,7 +4,7 @@
 	a word. The word goes with you, and into the address, where a link can carry it.
 -->
 <script lang="ts">
-	import { onDestroy, onMount, type Snippet, untrack } from 'svelte';
+	import { onDestroy, onMount, type Snippet, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { turn } from '../address';
 	import {
@@ -70,6 +70,11 @@
 		if (page.params.slug !== other.slug || event.metaKey || event.ctrlKey || event.shiftKey) return;
 		event.preventDefault();
 		turn(saidOf(other, lastWord() || value));
+		// The lab may have put another panel in the place of this one, with the same links.
+		tick().then(() => {
+			if (document.activeElement === document.body)
+				document.querySelector<HTMLElement>('.media [aria-current]')?.focus();
+		});
 	}
 
 	// The links hold the word, and there is no word to hold before the page is live.

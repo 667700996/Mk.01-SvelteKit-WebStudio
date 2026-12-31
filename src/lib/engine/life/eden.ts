@@ -37,7 +37,7 @@ const BEDS = 24;
 export interface Growth {
   /** Column by column. The last one may be short: whatever stands there, it is impossible. */
   cells: number[];
-  /** Pasts still possible at the edge where it grows. */
+  /** In how many ways a past of these cells can end at the edge where they grow. */
   left: number;
 }
 
@@ -45,8 +45,8 @@ export interface Growth {
  * Grows a garden cell by cell. A past is read along with it, column by column, and all that the
  * cells to come can still see of it are its last two columns and three cells: `2 (TALL + 2) + 3`
  * bits. So one bit for each such ending holds every past there could be. Each new cell, alive or
- * dead, rules some out, and the gardens with the fewest left go on. At none, nothing can have come
- * before.
+ * dead, rules some out, and the gardens with the fewest endings go on. At none, nothing can have
+ * come before.
  */
 export function* grow(): Generator<Growth> {
   const rows = TALL + 2;

@@ -1,10 +1,10 @@
 {
   "slug": "bone-script",
   "title": "Bone Script",
-  "summary": "Hang a weight on a word and say how far it may sag. The page grows the bone that holds it, as little as it can, and says how little any shape could do with.",
-  "tech": ["Topology optimisation", "Multigrid", "Duality bound", "WebGL2"],
+  "summary": "Hang a weight on a word, and the page grows as little bone as it can to hold it. Or turn a crank, and the word is written by three cams that the page cut for it.",
+  "tech": ["Topology optimisation", "Duality bound", "Cam synthesis", "WebGL2"],
   "status": "production",
   "links": {
-    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/bone"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine"
   }
 }

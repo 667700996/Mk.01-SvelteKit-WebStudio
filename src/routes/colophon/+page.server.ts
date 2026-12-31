@@ -20,6 +20,11 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
     lab: "bone-script",
     technique: "Topology optimisation, multigrid",
   },
+  writer: {
+    name: "Writer",
+    lab: "bone-script",
+    technique: "Cam synthesis, route inspection",
+  },
   fluid: {
     name: "Fluid",
     lab: "holo-cascade",
@@ -29,7 +34,9 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
   life: { name: "Life", lab: "flicker-field", technique: "SAT solver, checked proofs" },
   reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
   audio: { name: "Audio", lab: "sonic-orbit", technique: "Phase retrieval, look-ahead scheduler" },
+  gas: { name: "Gas", lab: "glyph-suite", technique: "Reversible dynamics in whole numbers" },
   glyph: { name: "Glyph", lab: "glyph-suite", technique: "Drum equation, Hilbert pairing" },
+  relay: { name: "Relay", lab: "relay", technique: "Six engines in a row, and a blind reader" },
   crdt: { name: "CRDT", lab: "sense-grid", technique: "HLC + LWW-Map, anti-entropy" },
   calc: { name: "Calc", lab: "quantum-docs", technique: "Pratt parser, Kahn + Tarjan" },
   gl: { name: "GL", lab: "", technique: "WebGL2 passes, targets, diagnostics" },

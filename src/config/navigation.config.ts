@@ -50,6 +50,7 @@ export const footerNav: NavGroup[] = [
 export const paletteNav: NavLink[] = [
   { label: "Home", href: "/", description: "Digital matter, engineered." },
   ...primaryNav,
+  { label: "Relay", href: "/labs/relay", description: "One word through six engines" },
   { label: "Colophon", href: "/colophon", description: "How this site is built, measured live" },
   { label: "Privacy", href: "/privacy", description: "What this site keeps, and where" },
 ];

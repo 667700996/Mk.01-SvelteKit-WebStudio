@@ -247,12 +247,9 @@ const RAYS = Array.from({ length: 32 }, (_, i) => {
 /** Cells of the check to a cell of the drawing. */
 const FINER = 4;
 
-/**
- * The shadow the triangles cast, drawn finer than the word was, and how it compares: the shares of
- * the word that stay lit, and that are dark beside it. It knows nothing of the cells.
- */
-export function check({ points, corners }: Skin, angle: number, drawing: Drawing, base = 0) {
-  const [w, h] = [drawing.width * FINER, drawing.height * FINER];
+/** The shadow that the triangles cast on a wall of so many cells, drawn finer than they are. */
+export function cast({ points, corners }: Skin, angle: number, width: number, height: number) {
+  const [w, h] = [width * FINER, height * FINER];
   const dark = new Uint8Array(w * h);
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const across = (i: number) => (points[3 * i] * c + points[3 * i + 1] * s) * FINER + w / 2;
@@ -276,6 +273,15 @@ export function check({ points, corners }: Skin, angle: number, drawing: Drawing
           dark[y * w + x] = 1;
       }
   }
+  return { dark, width: w, height: h };
+}
+
+/**
+ * How that shadow compares with the word: the shares of the word that stay lit, and that are dark
+ * beside it. It knows nothing of the cells.
+ */
+export function check(solid: Skin, angle: number, drawing: Drawing, base = 0) {
+  const { dark, width: w, height: h } = cast(solid, angle, drawing.width, drawing.height);
   let [ink, lit, spilt] = [0, 0, 0];
   for (let y = base * FINER; y < h; y++)
     for (let x = 0; x < w; x++) {

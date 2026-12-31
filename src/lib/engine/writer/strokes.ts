@@ -2,6 +2,8 @@
  * How a word is written: the middle of every stroke, thinned out of the drawn word, and one way to
  * go along all of it with as little as possible gone over twice.
  */
+import { loops } from "../glyph/outline";
+
 export type Point = [x: number, y: number];
 export type Line = Point[];
 
@@ -40,6 +42,30 @@ export function thin(shape: Uint8Array, width: number, height: number): Uint8Arr
       changed ||= gone.length > 0;
     }
   }
+  // A dot that is as wide as it is high goes from all sides at once, and nothing would be left of it.
+  const seen = new Uint8Array(shape.length);
+  shape.forEach((inside, start) => {
+    if (!inside || seen[start]) return;
+    const own = [start];
+    seen[start] = 1;
+    for (const i of own)
+      for (const [dx, dy] of RING) {
+        const [x, y] = [(i % width) + dx, Math.floor(i / width) + dy];
+        const next = y * width + x;
+        if (x < 0 || y < 0 || x >= width || y >= height || !shape[next] || seen[next]) continue;
+        seen[next] = 1;
+        own.push(next);
+      }
+    if (own.some((i) => on[i])) return;
+    const middle = [0, 0];
+    for (const i of own) {
+      middle[0] += (i % width) / own.length;
+      middle[1] += Math.floor(i / width) / own.length;
+    }
+    const off = (i: number) =>
+      Math.hypot((i % width) - middle[0], Math.floor(i / width) - middle[1]);
+    on[own.reduce((best, i) => (off(i) < off(best) ? i : best))] = 1;
+  });
   return on;
 }
 
@@ -323,26 +349,72 @@ export function parts({ nodes, edges }: Web): Web[] {
   const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i])));
   for (const { from, to } of edges) group[root(from)] = root(to);
   const roots = [...new Set(edges.map(({ from }) => root(from)))];
-  return roots
-    .map((one) => {
-      const own = edges.filter(({ from }) => root(from) === one);
-      const used = [...new Set(own.flatMap(({ from, to }) => [from, to]))];
-      return {
-        nodes: used.map((i) => nodes[i]),
-        edges: own.map((edge) => ({
-          ...edge,
-          from: used.indexOf(edge.from),
-          to: used.indexOf(edge.to),
-        })),
-      };
-    })
-    .sort((a, b) => leftOf(a) - leftOf(b));
+  return roots.map((one) => {
+    const own = edges.filter(({ from }) => root(from) === one);
+    const used = [...new Set(own.flatMap(({ from, to }) => [from, to]))];
+    return {
+      nodes: used.map((i) => nodes[i]),
+      edges: own.map((edge) => ({
+        ...edge,
+        from: used.indexOf(edge.from),
+        to: used.indexOf(edge.to),
+      })),
+    };
+  });
 }
 const leftOf = ({ edges }: Web) =>
   edges.reduce((min, { line }) => line.reduce((low, [x]) => Math.min(low, x), min), Infinity);
 
+/** How far every pixel is from the nearest one that is set, near enough: steps of 3 and 4 thirds. */
+function awayFrom(set: Uint8Array, width: number): Float32Array {
+  const away = Float32Array.from(set, (on) => (on ? 0 : 1e6));
+  const pass = (i: number, way: 1 | -1) => {
+    for (const [step, far] of [
+      [1, 1],
+      [width - 1, 4 / 3],
+      [width, 1],
+      [width + 1, 4 / 3],
+    ]) {
+      const other = away[i - way * step];
+      if (other + far < away[i]) away[i] = other + far;
+    }
+  };
+  for (let i = 0; i < away.length; i++) pass(i, 1);
+  for (let i = away.length - 1; i >= 0; i--) pass(i, -1);
+  return away;
+}
+
+/**
+ * Takes the signs out of a shape that are not made of strokes, such as a heart: a line down their
+ * middle leaves more than a tenth of them too far from the pen. Gives their edges, to be drawn.
+ */
+export function solids(shape: Uint8Array, width: number, height: number, stroke: number): Line[] {
+  const away = awayFrom(thin(shape, width, height), width);
+  const lines: Line[] = [];
+  const seen = new Uint8Array(shape.length);
+  shape.forEach((on, start) => {
+    if (!on || seen[start]) return;
+    const own = [start];
+    seen[start] = 1;
+    for (const i of own)
+      for (const by of [-width - 1, -width, 1 - width, -1, 1, width - 1, width, width + 1])
+        if (shape[i + by] && !seen[i + by]) {
+          seen[i + by] = 1;
+          own.push(i + by);
+        }
+    if (own.filter((i) => away[i] > 0.9 * stroke).length < 0.1 * own.length) return;
+    const alone = new Uint8Array(shape.length);
+    for (const i of own) [alone[i], shape[i]] = [255, 0];
+    for (const loop of loops(alone, width, height))
+      if (loop.length > 4 * stroke) lines.push(smooth([...loop, loop[0]], Math.round(stroke / 4)));
+  });
+  return lines;
+}
+
 /** The whole word as lines, one for each part, in the order in which the pen gets least far. */
-export function write(shape: Uint8Array, width: number, height: number, stroke: number) {
+export function write(ink: Uint8Array, width: number, height: number, stroke: number) {
+  const shape = ink.slice();
+  const edges = solids(shape, width, height, stroke);
   const web = trace(thin(shape, width, height), width, height, 0.9 * stroke);
   const rounds = Math.round(stroke);
   const smoothed = {
@@ -353,8 +425,15 @@ export function write(shape: Uint8Array, width: number, height: number, stroke: 
   let here: Point | null = null;
   let twice = 0;
   const lines: Line[] = [];
-  for (const part of parts(smoothed)) {
-    const ways = route(part).flatMap(({ line, twice }) => [
+  const all = [
+    ...parts(smoothed).map((part) => ({ left: leftOf(part), ways: () => route(part) })),
+    ...edges.map((line) => ({
+      left: line.reduce((min, [x]) => Math.min(min, x), Infinity),
+      ways: () => [{ line, twice: 0 }],
+    })),
+  ].sort((a, b) => a.left - b.left);
+  for (const part of all) {
+    const ways = part.ways().flatMap(({ line, twice }) => [
       { line, twice },
       { line: line.slice().reverse(), twice },
     ]);

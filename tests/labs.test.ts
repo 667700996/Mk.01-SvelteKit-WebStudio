@@ -187,9 +187,11 @@ test("a finger can scroll the page past every lab that only turns sideways", asy
     ["caustic-lens", "pan-y"],
     ["caustic-lens#shadow", "pan-y"],
     ["bone-script", "pan-y"],
+    ["bone-script#machine", "pan-y"],
     ["sonic-orbit", "pan-y"],
     ["holo-cascade", "pan-y"],
     ["glyph-suite#drum", "pan-y"],
+    ["glyph-suite#marbles", "pan-y"],
     ["flicker-field", "pan-y"],
     ["flicker-field#life", "pan-y"],
     // Here a finger draws, stirs or scatters in every direction.

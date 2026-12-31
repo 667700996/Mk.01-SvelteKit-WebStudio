@@ -11,8 +11,8 @@ import { chromium } from "@playwright/test";
 const WORDS = [
   "LIGHT",
   "ALIVE",
-  "Hello",
-  "Mk.01",
+  "HELLO",
+  "MK.01",
   "2026",
   "QUARTZ",
   "BONES",
@@ -53,7 +53,7 @@ for (const word of WORDS) {
   );
 }
 
-await page.getByRole("button", { name: "Eden", exact: true }).click();
+await page.getByRole("button", { name: "Grow a garden of Eden" }).click();
 await says("Proven");
 const [size, alive, steps, checked, took] = await Promise.all(
   ["Size", "Alive", "Steps of the proof", "Checked", "Found in"].map(reading),

@@ -9,17 +9,24 @@ and specs from source at build time.
 ```
 src/lib/engine
 ├── surface.ts      canvas lifecycle shared by every live canvas
+├── desk.ts         one worker for a question, or a crew of them for many
+├── word.ts         a word as cells, once its typeface has come
+├── view.ts         a view that has everything in it
 ├── color.ts        design tokens → floats, OKLab mixing and hue rotation
 ├── random.ts       Mulberry32, FNV-1a, weighted choice
 ├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
 ├── optics/         a glass shaped for its light      → /labs/caustic-lens
 ├── shadow/         a solid with a word on every side → /labs/caustic-lens
 ├── bone/           a plate grown for its weight      → /labs/bone-script
+├── writer/         cams that write a word            → /labs/bone-script
 ├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
 ├── tissue/         cells that grow into a word       → /labs/flicker-field
+├── life/           the past of a word in Conway's Life → /labs/flicker-field
 ├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
 ├── audio/          found sounds, synthesiser, orbits → /labs/sonic-orbit
 ├── glyph/          letters as drums, particle type   → /labs/glyph-suite
+├── gas/            marbles that run back to a word   → /labs/glyph-suite
+├── relay/          one word through six engines   → /labs/relay
 ├── crdt/           HLC, LWW-Map, lossy network       → /labs/sense-grid
 └── calc/           Pratt parser, reactive sheet      → /labs/quantum-docs
 ```
@@ -129,6 +136,32 @@ One question: how little material joins these letters and carries this weight?
 The tests bend a textbook beam, check the slopes by small changes, and hold the floor
 against plates of random bone and plain columns.
 
+## Writer — Bone Script
+
+One question: which cams make a machine write this word in one turn of its crank?
+
+- **Strokes** (`strokes.ts`): the drawn word is thinned to its middle lines (Zhang and Suen
+  1984). Short spurs go, crossings that thinning tears apart are joined again, and
+  the lines are smoothed. A sign that is no stroke, such as a heart, gives its edge
+  instead. Each connected piece is gone along in one line with the least gone over twice:
+  the route inspection problem (Kwan 1960), by comparing all pairs of odd crossings.
+- **Backwards** (`machine.ts` `build`): a pen on two rods has one position of the arms for
+  each point, and so one place for each roller. How fast the crank may go there follows
+  from two limits: a cam may lean by 32° from the way its roller goes, and its corners must
+  be rounder than the roller. A pass forwards and one back keep changes of speed gentle, as in
+  time-optimal paths for robots (Bobrow, Dubowsky and Gibson 1985). The smallest radius
+  for which it all fits in one turn is found by halving. The edge of a cam is what is left
+  after the roller, a circle, has been taken away all along its path.
+- **Forwards** (`run`): only the finished edges are known. For 7,200 angles each roller is
+  let down on its cam until it touches, the arms follow, and the rods say where the pen is.
+  `misses` is the farthest any written point is from the word, or any of the word from
+  what is written.
+- **Parts** (`parts.ts`): one table of plates, with their holes and heights, for the picture
+  and for the sheet that can be saved.
+
+The tests hold the angle of push to the one that the finished path of the roller has, keep
+every cam clear of every post, and let the pen leave something out to see it noticed.
+
 ## Fluid — Holo Cascade
 
 The lab has two modes, and a solver for each. **Write** is given a word and finds the
@@ -213,6 +246,29 @@ The recipe (a neural cellular automaton, a pool, damage) is that of Mordvintsev,
 Niklasson and Levin (2020). Genes that are handed down, one rule for a whole alphabet and
 teaching in the page are this project's.
 
+## Life — Flicker Field
+
+One question: what could have been here a moment ago?
+
+The Game of Life says what comes next, and not what came before. Whether a pattern has a
+past at all is a question of logic: each cell of it is a clause over nine cells of the past.
+
+- **Clauses** (`rule.ts`): what a cell says of the nine that made it, as the prime clauses, worked out
+  from the rule itself. The solver concludes as early as a neighbourhood allows.
+- **Solver** (`solver.ts`): conflict-driven clause learning (Marques-Silva and Sakallah 1996), with
+  two watched literals and activities (Moskewicz et al. 2001), restarts by the quality of what is
+  learned (Audemard and Simon 2009), and learned clauses made as short as they go.
+- **Further back** (`past.ts`): the word falls into plots that no cell sees two of, so each is a
+  question of its own and a crew of workers asks them side by side. A pattern without a past
+  that is found in time gives way to a sibling. What is found is run forwards by the plain rule.
+- **Gardens of Eden** (`eden.ts` `grow`): a pattern without any past, grown cell by cell, seven rows
+  high. All that the cells to come can see of a past are its last two columns and three cells, so
+  one bit for each such ending holds every past there could be. The gardens with the
+  fewest endings go on, and at none nothing can have come before.
+- **Proof** (`eden`, `verify`): the solver is asked about the finished garden, and writes down every
+  clause it learns on its way to "no". A second program goes through them: the clauses of
+  the rule against all 512 neighbourhoods, and each lemma by plain conclusions from those before.
+
 ## Reaction — Flicker Field
 
 Gray–Scott on a torus, integrated with explicit Euler in RG32F ping-pong textures:
@@ -284,8 +340,8 @@ first n instances are always a uniform subsample.
 
 ## Glyph — Glyph Suite
 
-The lab has two modes. **Swarm** draws a word with particles; **Drum** makes every letter
-of it a drum.
+The lab has three modes. **Swarm** draws a word with particles; **Marbles** lets a gas come
+together as one; **Drum** makes every letter of it a drum.
 
 ### Drum: the pitches of a shape
 
@@ -325,6 +381,24 @@ pitches that go as √λ. The question is Mark Kac's, "Can One Hear the Shape of
 - **Proof**: `node docs/tools/drum-proof.mjs` compares the solver with shapes of known pitch,
   the twins with Driscoll's published values (SIAM Review 39(1), 1997), the sound with the
   wave equation stepped through time, and the speed with Lanczos on A itself.
+
+### Marbles: a gas that was a word
+
+One question: how must a thousand marbles move now to stand as a word later?
+
+- **Law** (`gas/gas.ts`): places are whole numbers, 2²² to the radius of a marble. A step is
+  `next = 2 · now − before + push(now)`, where the push is rounded once for each pair and given to
+  both. So `before = 2 · now − next + push(now)` holds to the last bit, whatever the push is:
+  to go back is to swap two arrays (Levesque and Verlet 1993). Marbles press like springs
+  while they overlap, and so do the walls.
+- **Backwards**: the marbles stand in the word, get a small random speed, and are run
+  4,000 steps into the past. What is there is a gas to the eye.
+- **Forwards** (`gas/work.ts`): the same steps lead back. Every marble is compared with its place
+  in the word, as whole numbers.
+- **One unit** (`nudge`): one marble of the gas is moved by one unit, and both stories
+  run side by side. A mix-up grows until no marble is where it was.
+- **Box taken** (`spreadOf`): e to the entropy of the marbles over 160 squares, as a share of
+  the box. Loschmidt's question to Boltzmann (1876) is whether it can shrink. It does here.
 
 ### Swarm: particles off the main thread
 
@@ -386,3 +460,21 @@ converge after anti-entropy.
   the affected subgraph). Cycles are found with Tarjan's SCC algorithm and
   reported with their path. Cells downstream of a cycle get an "upstream" error.
   Defining a missing name heals the cells that read it.
+
+## Relay
+
+One question: what is left of a word when six engines pass it on, and none of them is told what it says?
+
+- **Picture** (`picture.ts`): what goes from hand to hand is 512 × 256 greys, and nothing else. `eye` is
+  how every engine looks at it: slightly out of focus, then cut into ink and paper where both halves
+  are as even as can be (Otsu 1979). `likeness` is the correlation of two such pictures.
+- **Hands** (`stations.ts`): each is a generator from a picture to its cause, what came of that cause, and
+  a measure to say. They use the engines above as they are: `build` and `run` for the cams, the
+  `keeper` of the gas, `findSound`, `transport` with `shapeLens` and `trace`, `past` with `step`,
+  and `carve` with `skin` and `cast`. For Life, a cell that is half ink may be either (`EITHER`
+  in `life/past.ts`), and the cells are laid so that few are.
+- **Reader** (`reader.ts`): an alphabet of printed signs, and the row of them that leaves the least of the
+  picture over. Where a sign ends and which one it is are settled together, column by column
+  (Bellman's principle). `sameWord` takes I, l and 1 for one sign, and O and 0.
+- **Line** (`work.ts`): one worker goes from hand to hand. One that throws has found nothing: the page
+  says so, and the next gets the same picture.

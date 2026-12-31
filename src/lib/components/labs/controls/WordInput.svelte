@@ -1,6 +1,11 @@
 <!-- A field for a word that has room for only so many letters. -->
+<script lang="ts" module>
+	/** Set once a first field is live. Later ones come with the page, not before it. */
+	let live = false;
+</script>
+
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { clip, fit } from '../word';
 
@@ -19,10 +24,19 @@
 	} = $props();
 
 	// Typed before the page was live: hydration would put the old word back.
-	const field = browser ? untrack(() => document.querySelector<HTMLInputElement>(`#${id}`)) : null;
+	const find = () => document.querySelector<HTMLInputElement>(`#${id}`);
+	const field = browser && !live ? untrack(find) : null;
 	const early = field && field.value !== field.defaultValue ? field.value : '';
-	// Once the address has been heard, whose word is older.
-	onMount(() => void (early && queueMicrotask(() => ontyped(clip(early, maxlength)))));
+	onMount(() => void (live = true));
+	if (early)
+		// Once the address has been heard, whose word is older. By then another field may be here, if
+		// the visitor has also chosen another medium.
+		tick().then(() => {
+			const now = find();
+			if (!now) return;
+			now.value = clip(early, maxlength);
+			now.dispatchEvent(new Event('input', { bubbles: true }));
+		});
 
 	function typed(event: Event & { currentTarget: HTMLInputElement }) {
 		const field = event.currentTarget;

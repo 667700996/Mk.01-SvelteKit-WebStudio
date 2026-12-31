@@ -7,6 +7,7 @@
 	import { type Snippet, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { mountScene } from '$lib/engine/gl';
+	import { MOST } from '$lib/engine/writer/machine';
 	import {
 		createWriterScene,
 		type WriterParams,
@@ -50,7 +51,7 @@
 					},
 					lost: () => {
 						scene = null;
-						status = null;
+						if (status) status = { ...status, turning: false };
 						paused = true;
 						fps = 0;
 					},
@@ -74,7 +75,7 @@
 	const ready = $derived(phase === 'ready');
 	const mm = (v: number, digits = 2) => `${v.toFixed(digits)} mm`;
 	/** What cannot be told from none is not given as none. */
-	const missed = (v: number) => (v < 0.01 ? 'less than 0.01 mm' : mm(v));
+	const missed = (v: number) => (v < 0.01 ? 'less than 0.01 mm' : mm(Math.ceil(100 * v) / 100));
 	const readout = $derived.by(() => {
 		if (!status) return 'Machine';
 		if (phase === 'blank') return 'Machine / no word';
@@ -158,14 +159,16 @@
 				<button
 					type="button"
 					class="button button--quiet"
-					onclick={() => (status?.turning ? scene?.pause() : scene?.play())}
-					aria-disabled={!ready}>{status?.turning ? 'Let it rest' : 'Turn the crank'}</button
+					onclick={() => {
+						if (ready) (status?.turning ? scene?.pause : scene?.play)?.();
+					}}
+					aria-disabled={!ready || paused}>{status?.turning ? 'Let it rest' : 'Turn the crank'}</button
 				>
 				<button
 					type="button"
 					class="button button--quiet"
 					onclick={saveParts}
-					aria-disabled={!ready}>Save the parts</button
+					aria-disabled={!ready || paused}>Save the parts</button
 				>
 			</div>
 		</div>
@@ -181,15 +184,20 @@
 					}
 				}
 				min={0}
-				max={0.5}
+				max={0.3}
 				step={0.05}
 				format={(v) => mm(v)}
 			/>
 			<p class="note" style:--lines={5}>
-				{#if ready && status?.facts}
-					With smaller cams the rollers would jam on a slope, or miss a corner. {status.off
-						? `With this saw the pen is off by up to ${missed(status.miss!)}.`
-						: `Its finished cams were turned once: the pen is off by ${missed(status.miss!)} at most.`}
+				{#if phase === 'failed'}
+					No cams up to {2 * MOST} mm wide write this in one turn. A word with fewer lines may do.
+				{:else if ready && status?.off}
+					The arms make every fault of the saw larger: the pen is off by up to {missed(status.miss!)}.
+				{:else if ready}
+					These are the smallest cams with room for their pins that write the word in one turn, and
+					push no arm at more than 32° from the way it goes. Turned once, they were off by {missed(
+						status!.miss!
+					)} at most.
 				{:else}
 					Every finished machine is turned once, and what its pen leaves is compared with the word.
 				{/if}
@@ -222,7 +230,7 @@
 
 	.actions {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(6rem, auto));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 		gap: var(--space-2);
 		margin-top: var(--space-3);
 	}

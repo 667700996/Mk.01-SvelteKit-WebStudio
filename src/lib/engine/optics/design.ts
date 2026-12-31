@@ -52,7 +52,7 @@ const RAYS = 2_000_000;
  * Points spread more evenly than chance would (Roberts' R₂ sequence), x and y
  * in turn. Chance alone would leave a grain of 13% in the light it counts.
  */
-function scattered() {
+export function scattered() {
   const G = 1.324717957244746; // g³ = g + 1
   let n = 1;
   return () => {

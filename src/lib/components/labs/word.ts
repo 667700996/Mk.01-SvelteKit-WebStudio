@@ -6,6 +6,7 @@ export const media = [
   { name: "Shadow", slug: "caustic-lens", mode: "shadow" },
   { name: "Ink", slug: "holo-cascade" },
   { name: "Particles", slug: "glyph-suite" },
+  { name: "Marbles", slug: "glyph-suite", mode: "marbles" },
   { name: "Drums", slug: "glyph-suite", mode: "drum" },
   { name: "Sound", slug: "sonic-orbit", mode: "sung" },
   { name: "Bone", slug: "bone-script" },
@@ -72,6 +73,7 @@ export const saidOf = (medium: Medium, word: string) => {
     // They are the shadow's own.
     second: undefined,
     third: undefined,
+    marbles: when("marbles"),
     drum: when("drum"),
     sung: when("sung"),
     machine: when("machine"),

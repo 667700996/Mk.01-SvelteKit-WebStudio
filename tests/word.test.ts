@@ -39,9 +39,11 @@ test("a word goes from lab to lab, and a reload keeps it", async ({ page }) => {
     ["Shadow", /caustic-lens#word=Quartz&shadow$/],
     ["Ink", /holo-cascade#word=Quartz$/],
     ["Particles", /glyph-suite#word=Quartz$/],
+    ["Marbles", /glyph-suite#word=Quartz&marbles$/],
     ["Drums", /glyph-suite#word=Quartz&drum$/],
     ["Sound", /sonic-orbit#word=Quartz&sung$/],
     ["Bone", /bone-script#word=Quartz$/],
+    ["Machine", /bone-script#word=Quartz&machine$/],
     ["Cells", /flicker-field#word=Quartz$/],
     ["Life", /flicker-field#word=Quartz&life$/],
     ["Chemistry", /flicker-field#word=Quartz&chemistry$/],
@@ -111,6 +113,13 @@ test("links between the two sides of one lab work in any order", async ({ page }
   await media(page).getByRole("link", { name: "Drums" }).press("Enter");
   await side("Drum");
   await expect(media(page).getByRole("link", { name: "Drums" })).toBeFocused();
+  // And so does the choice itself, with the keys that every radio group has.
+  await page.getByRole("radio", { name: "Drum" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await side("Marbles");
+  await page.keyboard.press("ArrowRight");
+  await side("Drum");
+  await expect(page.getByRole("radio", { name: "Drum" })).toBeFocused();
   // A link to a place on the page says nothing of the lab.
   await page.getByRole("link", { name: "Skip to content" }).press("Enter");
   await side("Drum");
@@ -206,12 +215,12 @@ test("a syllable is not cut while it is composed", async ({ page }) => {
 
 test("the bench hands the word to every lab, and keeps what was made of it", async ({ page }) => {
   await page.goto("/labs");
-  const bench = page.getByRole("region", { name: "One word, ten ways to make it" });
+  const bench = page.getByRole("region", { name: "One word, twelve ways to make it" });
   const links = bench.getByRole("link");
-  await expect(links).toHaveCount(10);
+  await expect(links).toHaveCount(12);
   await expect(links.first()).toHaveAttribute("href", /#word=/);
   await word(page).fill("Quartz");
-  await expect(bench.getByText("0 of 8 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 10 checked")).toBeVisible();
   await expect(page).toHaveURL(/labs#word=Quartz$/);
 
   await bench.getByRole("link", { name: "Light" }).click();
@@ -219,14 +228,14 @@ test("the bench hands the word to every lab, and keeps what was made of it", asy
   await expect(page.getByText(/^Checked with/)).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(word(page)).toHaveValue("Quartz");
-  await expect(bench.getByText("1 of 8 checked")).toBeVisible();
+  await expect(bench.getByText("1 of 10 checked")).toBeVisible();
   await expect(bench.getByRole("link", { name: "Light" })).toContainText(
     /% of the light on the letters, of .*% asked for/,
   );
 
   // Of another word nothing is made yet, and the first one is not forgotten for it.
   await word(page).fill("OTHER");
-  await expect(bench.getByText("0 of 8 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 10 checked")).toBeVisible();
   await word(page).fill("Quartz");
-  await expect(bench.getByText("1 of 8 checked")).toBeVisible();
+  await expect(bench.getByText("1 of 10 checked")).toBeVisible();
 });

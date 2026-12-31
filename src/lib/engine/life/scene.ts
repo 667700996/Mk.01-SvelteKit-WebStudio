@@ -22,6 +22,8 @@ export interface LifeParams {
   eden: boolean;
   /** The generation on show: 0 is the word. */
   time: number;
+  /** Degrees from the front. */
+  turn: number;
 }
 
 export interface LifeStatus {
@@ -39,9 +41,9 @@ export interface LifeStatus {
   cells: number;
   /** Cells that differ from the word once the oldest generation has run forwards. */
   wrong: number;
-  /** Milliseconds from the word to its past. */
+  /** Milliseconds of searching until the oldest was found. */
   took: number;
-  /** Of a garden: the pasts still possible while it grows, its size, and its proof. */
+  /** Of a garden: in how many ways a past can end where it grows, its size, and its proof. */
   left: number;
   size: [width: number, height: number];
   learned: number;
@@ -62,6 +64,8 @@ export interface LifeScene {
 export const AHEAD = 48;
 /** Cells around the word: no generation gets out of them. */
 const AROUND = AHEAD + 8;
+/** Degrees it can be turned to either side. */
+export const TURN = 72;
 /** Layers of the past that stay in sight. */
 const TRAIL = 26;
 /** Conflicts that a letter may cost for each time it is asked for one more generation. */
@@ -164,24 +168,36 @@ export function createLifeScene(
   // Generations ---------------------------------------------------------------------
 
   /** Every cell that lives, generation by generation, and where each one begins. */
+  let cells: number[] = [];
   let starts: number[] = [0];
   let from = 0;
+  let newest: Field | null = null;
+  /** Set when the graphics card has not seen the newest generations yet. */
+  let stale = false;
   let middle = [0, 0];
   /** Half the width and height that have to be seen. */
   let half = [20, 12];
-  const load = (line: Field[], first: number) => {
-    const cells: number[] = [];
-    starts = [0];
-    from = first;
-    line.forEach((field, k) => {
-      field.cells.forEach((on, i) => {
-        if (on) cells.push(i % field.width, Math.floor(i / field.width), first + k);
-      });
-      starts.push(cells.length / 3);
+  const add = (field: Field) => {
+    const at = from + starts.length - 1;
+    field.cells.forEach((on, i) => {
+      if (on) cells.push(i % field.width, Math.floor(i / field.width), at);
     });
+    starts.push(cells.length / 3);
+    newest = field;
+    stale = true;
+  };
+  const load = (line: Field[], first: number) => {
+    [cells, starts, from] = [[], [0], first];
+    line.forEach(add);
+    surface?.wake();
+  };
+  /** What comes of the last one, as far as the clock has got: none of it takes a search. */
+  const follow = (time: number) => {
+    while (newest && from + starts.length - 2 < Math.min(AHEAD, time)) add(step(newest));
+    if (!stale) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, Int16Array.from(cells), gl.DYNAMIC_DRAW);
-    surface?.wake();
+    stale = false;
   };
   const alive = ({ cells }: Field) => cells.reduce((sum, on) => sum + on, 0);
   const onwards = (field: Field, generations: number) => {
@@ -191,8 +207,6 @@ export function createLifeScene(
   };
 
   let goal: Field | null = null;
-  /** The word and what comes of it, which takes no search. */
-  let future: Field[] = [];
   let plots: ReturnType<typeof plotsOf> = [];
   let pasts: (Past | null)[] = [];
   /** The whole field, so many generations back, from the plots that are known so far. */
@@ -209,7 +223,7 @@ export function createLifeScene(
   /** Shows what there is of the past while the rest is looked for. */
   const sketch = () => {
     const far = Math.max(0, ...pasts.map((one) => (one ? one.line.length - 1 : 0)));
-    load([...Array.from({ length: far }, (_, k) => back(far - k)), ...future], -far);
+    load([...Array.from({ length: far }, (_, k) => back(far - k)), goal!], -far);
   };
 
   // Searching -----------------------------------------------------------------------
@@ -221,6 +235,8 @@ export function createLifeScene(
     report({ phase: "failed" });
   };
   let began = 0;
+  /** How long this word was looked at, over all its searches. */
+  let sought = 0;
   let spent: number[] = [];
   /** Which plots are out for work. */
   let parts: number[] = [];
@@ -245,15 +261,17 @@ export function createLifeScene(
     const far = Math.min(...pasts.map((one) => (one ? one.line.length - 1 : 0)));
     const oldest = back(far);
     // What counts is not what the solver says, but what the rule makes of it.
-    const line = onwards(oldest, far + AHEAD);
+    const line = onwards(oldest, far);
     const wrong = line[far].cells.reduce((sum, on, i) => sum + (on === goal!.cells[i] ? 0 : 1), 0);
     load(line, -far);
+    sought += performance.now() - began;
     report({
       phase: "ready",
       far,
       wrong,
       first: alive(oldest),
-      took: performance.now() - began,
+      // A search that finds nothing new does not count.
+      took: far > status.far ? sought : status.took,
     });
     if (far && !surface?.reduced) {
       show(-far);
@@ -266,7 +284,7 @@ export function createLifeScene(
       if (news.type === "growing") {
         const { width, height, cells } = news.field;
         const field = room(width, height, cells);
-        load(onwards(field, AHEAD), 0);
+        load([field], 0);
         const phase = news.left ? "growing" : "proving";
         report({ phase, left: news.left, size: [width, height], cells: alive(news.field) });
       } else if (news.type === "proving") report({ learned: news.learned });
@@ -330,11 +348,10 @@ export function createLifeScene(
       const { width, height } = goal;
       middle = [width / 2, height / 2];
       half = [width / 2 - AROUND + 4, height / 2 - AROUND + 6];
-      turns = 0;
-      future = onwards(goal, AHEAD);
-      load(future, 0);
+      turns = sought = 0;
+      load([goal], 0);
       show(0);
-      report({ word, far: 0, first: 0, cells: alive(goal), wrong: 0, conflicts: 0 });
+      report({ word, far: 0, first: 0, cells: alive(goal), wrong: 0, conflicts: 0, took: 0 });
     }
     if (!plots.length) return report({ phase: "blank", word, plots: 0, done: 0 });
     began = performance.now();
@@ -375,7 +392,7 @@ export function createLifeScene(
     report({ running });
   }
   function play() {
-    if (running) return;
+    if (running || (status.phase !== "ready" && status.phase !== "proven")) return;
     running = true;
     rewinding = false;
     wait = 0.9;
@@ -409,19 +426,21 @@ export function createLifeScene(
 
   // A hand --------------------------------------------------------------------------
 
-  const view = { turn: 0.5, tilt: 0.2 };
+  /** From above or below. How far round it is seen from is in the params, for the slider. */
+  let tilt = 0.2;
   let hand: { id: number; x: number; y: number } | null = null;
   const listeners = {
     pointerdown(event: PointerEvent) {
+      if (event.button) return;
       hand = { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
     },
     pointermove(event: PointerEvent) {
       if (hand?.id !== event.pointerId) return;
       const limit = (v: number, most: number) => Math.min(most, Math.max(-most, v));
-      view.turn = limit(view.turn + (event.clientX - hand.x) / 220, 1.25);
-      if (event.pointerType !== "touch")
-        view.tilt = limit(view.tilt + (event.clientY - hand.y) / 260, 1.1);
+      params.turn = limit(params.turn + (event.clientX - hand.x) / 4, TURN);
+      if (event.pointerType !== "touch") tilt = limit(tilt + (event.clientY - hand.y) / 260, 1.1);
+      events.onTime();
       hand = { id: hand.id, x: event.clientX, y: event.clientY };
       surface?.wake();
     },
@@ -434,10 +453,14 @@ export function createLifeScene(
   // A frame -------------------------------------------------------------------------
 
   let palette: { uPaper: RGB; uInk: RGB; uAccent: RGB; uDark: number } | null = null;
+  const turned = () => {
+    const angle = (params.turn * Math.PI) / 180;
+    return [Math.cos(angle), Math.sin(angle)];
+  };
   /** The block of cells that has to be in the picture, as it is seen. */
   const frame = (across: number, down: number, deep: number, aspect: number) => {
-    const [c, s] = [Math.cos(view.turn), Math.sin(view.turn)];
-    const [d, t] = [Math.cos(view.tilt), Math.sin(view.tilt)];
+    const [c, s] = turned();
+    const [d, t] = [Math.cos(tilt), Math.sin(tilt)];
     const corners = [-across, across].flatMap((x) =>
       [-down, down].flatMap((y) =>
         [-deep, 0].map((z): [number, number, number] => {
@@ -487,6 +510,7 @@ export function createLifeScene(
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
+      follow(Math.ceil(now) + 1);
       const first = Math.max(0, Math.floor(now) - TRAIL - from);
       const last = Math.min(starts.length - 1, Math.ceil(now) - from + 1);
       if (last > first) {
@@ -497,8 +521,8 @@ export function createLifeScene(
           uTrail: TRAIL,
           uAspect: aspect,
           uMiddle: middle,
-          uTurn: [Math.cos(view.turn), Math.sin(view.turn)],
-          uTilt: [Math.cos(view.tilt), Math.sin(view.tilt)],
+          uTurn: turned(),
+          uTilt: [Math.cos(tilt), Math.sin(tilt)],
           uView: frame(half[0] * wide, half[1] * wide, deep, aspect),
           uCounts: params.eden ? 0 : 1,
         };

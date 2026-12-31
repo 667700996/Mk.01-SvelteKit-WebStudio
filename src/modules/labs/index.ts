@@ -18,7 +18,7 @@ const highlights: [slug: string, highlight: string][] = [
   ],
   [
     "bone-script",
-    "Drag the weight, and the bone grows after it. The finished plate is solved again on a finer grid, and a proof from the other side says how little bone any shape at all could do with.",
+    "Drag the weight, and the bone grows after it, with a proof of how little any shape at all could do with. Or have the word written: the page finds its strokes, the smallest cams that can carry a pen along them, and what those cams really write.",
   ],
   [
     "sonic-orbit",
@@ -30,7 +30,7 @@ const highlights: [slug: string, highlight: string][] = [
   ],
   [
     "glyph-suite",
-    "The page solves the drum equation on the outline of each letter when you stop typing, and a second method counts the pitches, to check that none was missed. Ask for a chord, and it works backwards: the slope of every pitch against every point of the outline shows which way to move it.",
+    "The marbles are moved in whole numbers, so time can run backwards without losing a bit: that is how the page finds a gas that becomes the word. The drums solve an equation on the outline of each letter, and a second method counts the pitches, to check that none was missed.",
   ],
   [
     "sense-grid",
@@ -42,7 +42,7 @@ const highlights: [slug: string, highlight: string][] = [
   ],
   [
     "flicker-field",
-    "No cell can see the word. Each sees eight neighbours, and all share one rule of 3,864 numbers. The page carries what went wrong back through 48 steps of growing, on your GPU, and moves the rule until the word stands. The Game of Life has a rule as small and no way back, so there a solver looks for what became the word.",
+    "No cell can see the word. Each sees eight neighbours, and all share one rule of 3,864 numbers. The page carries what went wrong back through 48 steps of growing, on your GPU, and moves the rule until the word stands. Conway's rule is far smaller and has no way back, so there a solver looks for what became the word.",
   ],
 ];
 

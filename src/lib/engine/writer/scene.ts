@@ -8,10 +8,20 @@ import { createGL, createProgram, setUniform } from "../gl";
 import { createSurface, type Surface } from "../surface";
 import { framed } from "../view";
 import { typeReady } from "../word";
-import { jointAt, restOf, rollerAt, slideOf, type Machine, type Turn, type Works } from "./machine";
-import { arm, bar, disc, HALF, outline, sheet } from "./parts";
+import {
+  jointAt,
+  restOf,
+  RISE,
+  rollerAt,
+  slideOf,
+  TEETH,
+  type Machine,
+  type Turn,
+  type Works,
+} from "./machine";
+import { BRACKET, CRANK, disc, HALF, PAGE, PEN, PIN, plates, SHAFT, sheet } from "./parts";
 import type { Point } from "./strokes";
-import { machinist, SHEET, STEPS, type WriterFacts, type WriterJob, type WriterNews } from "./work";
+import { machinist, STEPS, type WriterFacts, type WriterJob, type WriterNews } from "./work";
 
 export interface WriterParams {
   word: string;
@@ -69,7 +79,8 @@ out vec3 vNormal, vShade;
 void main() {
   vec3 p = vec3(aPoint.xy * mat2(uPlace.x, -uPlace.y, uPlace.y, uPlace.x) + uPlace.zw, aPoint.z + uHeight);
   vNormal = vec3(aNormal.xy * mat2(uPlace.x, -uPlace.y, uPlace.y, uPlace.x), aNormal.z);
-  vec3 sun = uSun * (p - uMiddle) / uReach;
+  // A little off its own surface, or it would lie half in its own shadow.
+  vec3 sun = uSun * (p + (uCast ? 0.0 : 0.9) * vNormal - uMiddle) / uReach;
   vShade = sun * 0.5 + 0.5;
   vec3 q = uLook * (p - uMiddle);
   float deep = uView.y - q.z;
@@ -95,7 +106,7 @@ void main() {
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   for (int i = 0; i < 12; i++) {
     float r = 0.0045 * sqrt((float(i) + 0.5) / 12.0), a = turn + float(i) * 2.39996;
-    sun += texture(uShade, at + vec3(r * vec2(cos(a), sin(a)), -0.003));
+    sun += texture(uShade, at + vec3(r * vec2(cos(a), sin(a)), -0.0012));
   }
   sun /= 12.0;
   // Past the edge of the picture nothing stands in the light.
@@ -136,6 +147,23 @@ function prism(into: number[], middle: Point, rim: Point[], low: number, high: n
   });
 }
 
+/** Ink is black. A sign with colours of its own keeps its rim, and what is darker than the rest. */
+function keepLines(shape: Uint8Array, width: number, data: Uint8ClampedArray) {
+  const light = (i: number) => 0.3 * data[4 * i] + 0.6 * data[4 * i + 1] + 0.1 * data[4 * i + 2];
+  let [sum, count] = [0, 0];
+  shape.forEach((on, i) => {
+    if (on && light(i) > 40) [sum, count] = [sum + light(i), count + 1];
+  });
+  if (!count) return;
+  const reach = Math.round(0.08 * SIZE);
+  const whole = shape.slice();
+  for (let i = 0; i < shape.length; i++)
+    if (whole[i] && light(i) > 40 && light(i) > sum / count - 40)
+      shape[i] = [-reach, reach, -reach * width, reach * width].some((by) => !whole[i + by])
+        ? 1
+        : 0;
+}
+
 /** Draws the word large and thin, and gives its ink. Nothing for a word without any. */
 function inkOf(word: string, fontFamily: string) {
   const canvas = document.createElement("canvas");
@@ -155,6 +183,7 @@ function inkOf(word: string, fontFamily: string) {
   const shape = Uint8Array.from({ length: width * height }, (_, i) =>
     data[4 * i + 3] > 127 ? 1 : 0,
   );
+  keepLines(shape, width, data);
   return shape.includes(1) ? { shape, width, height } : null;
 }
 
@@ -240,7 +269,9 @@ export function createWriterScene(
 
   let works: Works | null = null;
   let turn: Turn | null = null;
-  let shown: { machine: Machine; cams: Works["cams"]; word: string } | null = null;
+  /** The machine on show, and how far its base reaches. */
+  let shown: { machine: Machine; wide: number; low: number; high: number } | null = null;
+  let word: string | null = null;
   let solids: Record<string, Solid> = {};
   /** How far the ink reaches at each step, in points of its buffer. */
   let inked = new Uint32Array(1);
@@ -255,7 +286,6 @@ export function createWriterScene(
     };
     const round = (radius: number, low: number, high: number) =>
       prism(block, [0, 0], disc([0, 0], radius), low, high);
-    const rest = restOf(machine);
     const far = 6 * machine.long;
     add("ground", () =>
       prism(
@@ -267,83 +297,64 @@ export function createWriterScene(
           [far, far],
           [-far, far],
         ],
-        -5,
-        -4,
+        -7,
+        -6,
       ),
     );
-    const [wide, low, high] = [machine.side + 14, -14, rest[1] + 25];
-    add("base", () =>
-      prism(
-        block,
-        [0, high / 2],
-        [
-          [-wide, low],
-          [wide, low],
-          [wide, high],
-          [-wide, high],
-        ],
-        -4,
-        -1,
-      ),
-    );
-    const [paperWide, paperHigh] = [SHEET.width / 2 + 9, SHEET.height / 2 + 9];
-    const page: Point[] = [
-      [-paperWide, -paperHigh],
-      [paperWide, -paperHigh],
-      [paperWide, paperHigh],
-      [-paperWide, paperHigh],
-    ];
-    add("paper", () => prism(block, [0, 0], page, 2, 2.4));
-    add("bed", () =>
+    for (const [name, { points, low, high }] of Object.entries(plates(machine, cams))) {
+      // Enough of the outline of a cam for the eye.
+      const seen = points.length === TEETH ? points.filter((_, i) => i % 4 === 0) : points;
+      const middle = seen.reduce(
+        ([x, y], [u, v]): Point => [x + u / seen.length, y + v / seen.length],
+        [0, 0] as Point,
+      );
+      // An arm has no point that sees all of its outline but its pivot.
+      add(name, () => prism(block, name.endsWith("Arm") ? [0, 0] : middle, seen, low, high));
+    }
+    const { width, height } = PAGE;
+    add("paper", () =>
       prism(
         block,
         [0, 0],
-        page.map(([x, y]): Point => [1.04 * x, 1.1 * y]),
-        0.2,
-        2,
+        [
+          [-width, -height],
+          [width, -height],
+          [width, height],
+          [-width, height],
+        ],
+        4,
+        4.4,
       ),
     );
-    const slide = slideOf(machine);
-    add("slide", () =>
-      prism(block, [0, rest[1] / 2], bar([0, slide], [0, rest[1] - paperHigh], 3.2), -0.6, 1.4),
-    );
-    (["left", "right", "lift"] as const).forEach((name, k) => {
-      const at = [7, 12, 0][k];
-      add(name, () =>
-        prism(
-          block,
-          [0, 0],
-          outline(cams[k]).filter((_, i) => i % 4 === 0),
-          at,
-          at + 3,
-        ),
-      );
+    // As the slide goes out, its wedge gets under the one on the bed.
+    add("wedge", () => {
+      for (const k of [-1, 1]) {
+        const x = k * 5;
+        const corner = (side: number, y: number, z: number) => [x + side, y, z];
+        const faces = [
+          [corner(-4, -1.3, 2), corner(4, -1.3, 2), corner(4, 1.3, -0.6), corner(-4, 1.3, -0.6)],
+          [corner(-4, -1.3, -0.6), corner(4, -1.3, -0.6), corner(4, -1.3, 2), corner(-4, -1.3, 2)],
+        ];
+        const normals = [
+          [0, Math.SQRT1_2, Math.SQRT1_2],
+          [0, -1, 0],
+        ];
+        faces.forEach((face, f) => {
+          for (const i of [0, 1, 2, 0, 2, 3]) block.push(...face[i], ...normals[f]);
+        });
+      }
     });
-    for (const hand of [-1, 1] as const) {
-      const [a, b] = [rollerAt(machine, hand, 0), jointAt(machine, hand, 0)];
-      const pivot: Point = [hand * machine.side, machine.up];
-      const move = ([x, y]: Point): Point => [x - pivot[0], y - pivot[1]];
-      const at = hand < 0 ? 4 : 16;
-      add(hand < 0 ? "leftArm" : "rightArm", () =>
-        prism(block, [0, 0], arm(move(a), [0, 0], move(b)), at, at + 2),
-      );
-      // The rod of the right arm hangs from a long pin.
-      const rod = hand < 0 ? 7 : 10;
-      add(hand < 0 ? "leftRod" : "rightRod", () =>
-        prism(block, [machine.rod / 2, 0], bar([0, 0], [machine.rod, 0], 3), rod, rod + 2),
-      );
-    }
     add("roller", () => round(machine.roller, 0, 3));
-    add("shaft", () => round(3, -4, 24));
-    add("handle", () => prism(block, [10, 0], bar([0, 0], [20, 0], 3.4), 21, 23));
+    add("shaft", () => round(SHAFT, -6, 24));
     add("knob", () => round(3, 21, 31));
-    add("leftPost", () => round(1.8, -4, 7.4));
-    add("rightPost", () => round(1.8, -4, 19.4));
-    add("leftPin", () => round(1.8, 4, 10));
-    add("rightPin", () => round(1.8, 9.4, 19));
+    add("leftPost", () => round(PIN, -6, 6.2));
+    add("rightPost", () => round(PIN, 15.4, 20.8));
+    add("pillar", () => round(PIN, -6, 20.8));
+    add("leftPin", () => round(PIN, 3.6, 9.4));
+    add("rightPin", () => round(PIN, 9.6, 18.4));
     add("pen", () => {
-      round(2.6, 6, 26);
-      round(0.8, 3.7, 6);
+      round(PEN, 6.4, 27);
+      round(0.8, 4.4 + RISE, 6.4);
     });
     add("hub", () => round(HALF, 15, 15.6));
     gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuffer);
@@ -365,7 +376,7 @@ export function createWriterScene(
           block.push(
             at[0] - rest[0] + half * (along * x - across * y),
             at[1] - rest[1] + half * (along * y + across * x),
-            2.45,
+            4.45,
             0,
             0,
             1,
@@ -390,8 +401,13 @@ export function createWriterScene(
   // Making --------------------------------------------------------------------------
 
   let began = 0;
-  const failed = () => {
+  const clear = () => {
     halt();
+    works = shown = turn = word = null;
+    surface?.wake();
+  };
+  const failed = () => {
+    clear();
     report({ phase: "failed" });
   };
   const desk = createDesk<WriterJob, WriterNews | null>(
@@ -406,8 +422,11 @@ export function createWriterScene(
           report({ facts: news.facts, radius: works.radius });
         } else {
           const { machine } = works!;
-          const first = shown?.word !== status.word;
-          shown = { machine, cams: news.cams, word: status.word };
+          const first = word !== status.word;
+          word = status.word;
+          const base = plates(machine, news.cams).base.points;
+          const [[left, low], , [, high]] = base;
+          shown = { machine, wide: -left, low, high };
           turn = news.turn;
           cutParts(machine, news.cams);
           layInk(machine, turn);
@@ -418,10 +437,8 @@ export function createWriterScene(
             ...(first && { took: performance.now() - began }),
           });
           if (first && surface?.reduced) show(360);
-          else if (first) {
-            show(0);
-            play();
-          }
+          // Somebody had stopped it here before the browser took the picture away.
+          else if (first && !params.crank) play();
           surface?.wake();
         }
       },
@@ -435,13 +452,15 @@ export function createWriterScene(
     const word = params.word.trim();
     desk.stop();
     works = null;
+    if (status.word && status.word !== word) {
+      halt();
+      show(0);
+    }
     await typeReady(canvas, word, 300);
     if (destroyed || mine !== asked) return;
     const drawn = word ? inkOf(word, getComputedStyle(canvas).fontFamily) : null;
     if (!drawn) {
-      halt();
-      shown = turn = null;
-      surface?.wake();
+      clear();
       return report({ phase: "blank", word, facts: null, miss: null });
     }
     began = performance.now();
@@ -450,7 +469,7 @@ export function createWriterScene(
   };
   const saw = () => {
     // Before the machine is made there is nothing to cut, and then it is cut like this at once.
-    if (!works) return void make();
+    if (!works || params.word.trim() !== status.word) return void make();
     desk.start({ type: "turn", works, off: params.off });
   };
 
@@ -478,6 +497,7 @@ export function createWriterScene(
   let hand: { id: number; x: number } | null = null;
   const listeners = {
     pointerdown(event: PointerEvent) {
+      if (event.button) return;
       hand = { id: event.pointerId, x: event.clientX };
       canvas.setPointerCapture(event.pointerId);
     },
@@ -580,18 +600,21 @@ export function createWriterScene(
       const pieces: Piece[] = [
         ["base", tints.base],
         ["slide", tints.metal, 0, paper],
-        ["bed", tints.bed, 0, rest[1], 0, paper - 1.2],
-        ["paper", tints.page, 0, rest[1], 0, paper - 1.2],
+        ["bed", tints.bed, 0, rest[1], 0, paper],
+        ["paper", tints.page, 0, rest[1], 0, paper],
         ["lift", tints.metal, 0, 0, crank],
         ["left", uAccent, 0, 0, crank],
         ["right", tints.bright, 0, 0, crank],
         ["hub", tints.metal],
         ["shaft", tints.bright],
         ["handle", tints.metal, 0, 0, crank - 0.6],
-        ["knob", uAccent, 20 * Math.cos(crank - 0.6), 20 * Math.sin(crank - 0.6)],
+        ["knob", uAccent, CRANK * Math.cos(crank - 0.6), CRANK * Math.sin(crank - 0.6)],
         // An arm that pushes its roller out turns against its side.
         ["leftArm", tints.metal, -machine.side, machine.up, -arms[0]],
         ["rightArm", tints.metal, machine.side, machine.up, arms[1]],
+        ["bracket", tints.metal, machine.side, machine.up],
+        ["pillar", tints.bright, machine.side + BRACKET, machine.up],
+        ["wedge", tints.bed, 0, rest[1] - PAGE.height + 4 + paper],
         ["leftPost", tints.bright, -machine.side, machine.up],
         ["rightPost", tints.bright, machine.side, machine.up],
         ["roller", tints.bright, ...rollers[0], 0, 7],
@@ -607,12 +630,12 @@ export function createWriterScene(
       });
 
       program.use();
+      const { wide, low, high } = shown;
       const middle = [0, rest[1] / 2, 0];
       const look = turned(YAW, PITCH);
-      const [wide, low, high] = [machine.side + 14, -14, rest[1] + 25];
       const reachOut = machine.side + machine.long * Math.sin(machine.splay) + 8;
       const corners = [
-        ...[-wide, wide].flatMap((x) => [low, high].map((y) => [x, y, -4])),
+        ...[-wide, wide].flatMap((x) => [low, high].map((y) => [x, y, -6])),
         ...[-reachOut, reachOut].map((x) => [x, machine.up + machine.long * 0.8, 6]),
         [0, -machine.side - 8, 14],
         [0, 0, 32],
@@ -677,7 +700,7 @@ export function createWriterScene(
         gl.bindVertexArray(ink);
         put("uTint", uAccent);
         put("uPlace", [1, 0, 0, rest[1]]);
-        put("uHeight", paper - 1.2);
+        put("uHeight", paper);
         gl.drawArrays(gl.TRIANGLES, 0, reach);
       }
       gl.bindVertexArray(null);
@@ -692,7 +715,8 @@ export function createWriterScene(
     play,
     pause: halt,
     wake: () => surface?.wake(),
-    parts: () => shown && sheet(shown.machine, shown.cams, shown.word),
+    // As they should be cut: the next saw will be off by itself.
+    parts: () => works && sheet(works.machine, works.cams, status.word),
     destroy() {
       destroyed = true;
       desk.destroy();

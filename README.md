@@ -26,9 +26,11 @@
 
 </div>
 
-**MK.01** takes one word and works out what would make it. It solves for a pane of clear glass whose focused light is the word, then drops two million rays through it to check. It grows the bone that holds the word up under a weight, and proves how little any other shape could do with. It finds the forces that make ink flow into the word, by differentiating its own fluid solver on your GPU while you watch. It bends the letters until each of them, struck as a drum, rings a chord. Nothing is morphed or drawn by hand: you say what you want, the page finds what causes it, and runs that forwards to see. The same turn works on a document, where you drag an answer and the numbers behind it move, and on two CRDT replicas, where the page plays every order in which their messages could arrive to find one that breaks them.
+**MK.01** takes one word and works out what would make it. Then six of its engines pass the word on, and none of them is told that it is a word. The first cuts three cams that write what it sees. The second sees only what was written, and finds a gas whose marbles come together as that picture. The third finds a sound that looks like the marbles, and the fourth a pane of clear glass that bends light into the look of that sound. The fifth finds what those lights were a generation ago in the Game of Life, and the sixth carves a solid with those cells for a shadow. A reader who does not know the word then reads what is left of it.
 
-It is the portfolio of [Hwan](https://github.com/667700996), a design engineer: eight interactive labs, each on an engine written for it from scratch. Together they are 14,221 lines of engine source and 52 GLSL shaders, with no runtime dependency.
+Nothing is morphed or drawn by hand: every engine is given a result, finds what causes it, and runs that forwards to see. Each has a lab of its own, where you can take it apart. There a solid casts another word at every turn of its table. Letters grow from one cell each, all under one rule, and heal when you cut them. A bone holds the word up under a weight, with a proof of how little any other shape could do with. Ink flows into it, by forces found by differentiating the fluid solver on your GPU. The same turn works on a document, where you drag an answer and the numbers behind it move, and on two CRDT replicas, where the page plays every order in which their messages could arrive to find one that breaks them.
+
+It is the portfolio of [Hwan](https://github.com/667700996), a design engineer: eight interactive labs and a relay between them, on engines written for them from scratch. Together they are @@LINES lines of engine source and @@SHADERS GLSL shaders, with no runtime dependency.
 
 It is for anyone who reviews front-end, graphics or systems work and wants to read the code behind the pictures. [Roadmap](#-roadmap) lists what remains, and the first of it is a deployment.
 
@@ -41,17 +43,17 @@ It needs Node 22.18+ or 23.6+; [Quick start](#-quick-start) has the details.
 
 ## ◆ Demo
 
-_One word in six materials, then two more engines: eight labs in 28 seconds, in the production build._
+_@@DEMOLINE_
 
 <div align="center">
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/caustic-lens-dark.webp">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/caustic-lens-light.webp">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/relay-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/relay-light.webp">
   <img src="docs/media/demo.webp" width="100%" alt="Screen recording, dark theme. A pane of clear glass rises from a table, and the light under it gathers into the word LIGHT. In the next lab bone grows between the same letters until they carry a weight, pink where it is pulled and blue where it is pressed. Then a pale ink bursts into curls that lock into the same word. A sound follows whose picture is that word, pierced with small holes, and a white line lights it from left to right as it is heard. Its letters then ripple as drums, and coral grows out of them. A disc of dots shows the one order of messages that breaks two replicas; a dragged answer moves the numbers behind it.">
 </picture>
 
-<sub>The recording plays once, for 28&nbsp;s; reload to replay. Under reduced motion a still of Caustic Lens replaces it, and [Gallery](#-gallery) holds a still of every lab.</sub>
+<sub>The recording plays once, for 28&nbsp;s; reload to replay. Under reduced motion a still of the relay replaces it, and [Gallery](#-gallery) holds a still of every lab.</sub>
 
 </div>
 
@@ -109,7 +111,7 @@ _Every section, grouped by what you came for._
 
 ◆&nbsp;**Understand it**<br>
 [Architecture](#-architecture)&nbsp;· [Deep&nbsp;dives](#-deep-dives)&nbsp;· [Data&nbsp;model&nbsp;and&nbsp;formats](#-data-model-and-formats)<br>
-<sub>[Surface](#surface)&nbsp;· [GL&nbsp;toolkit](#gl-toolkit)&nbsp;· [Caustic&nbsp;Lens](#caustic-lens)&nbsp;· [Bone&nbsp;Script](#bone-script)&nbsp;· [Holo&nbsp;Cascade](#holo-cascade)&nbsp;· [Flicker&nbsp;Field](#flicker-field)&nbsp;· [Sonic&nbsp;Orbit](#sonic-orbit)&nbsp;· [Glyph&nbsp;Suite](#glyph-suite)&nbsp;· [Sense&nbsp;Grid](#sense-grid)&nbsp;· [Quantum&nbsp;Docs](#quantum-docs)</sub>
+<sub>[Surface](#surface)&nbsp;· [GL&nbsp;toolkit](#gl-toolkit)&nbsp;· [Caustic&nbsp;Lens](#caustic-lens)&nbsp;· [Bone&nbsp;Script](#bone-script)&nbsp;· [Holo&nbsp;Cascade](#holo-cascade)&nbsp;· [Flicker&nbsp;Field](#flicker-field)&nbsp;· [Sonic&nbsp;Orbit](#sonic-orbit)&nbsp;· [Glyph&nbsp;Suite](#glyph-suite)&nbsp;· [Sense&nbsp;Grid](#sense-grid)&nbsp;· [Quantum&nbsp;Docs](#quantum-docs)&nbsp;· [Relay](#relay)</sub>
 
 ◆&nbsp;**Check it**<br>
 [Performance](#-performance)&nbsp;· [Quality&nbsp;and&nbsp;correctness](#-quality-and-correctness)&nbsp;· [Accessibility](#-accessibility)
@@ -119,16 +121,17 @@ _Every section, grouped by what you came for._
 
 ## ◆ At a glance
 
-_Eight labs on eight engines, with one shared core beneath them and two test suites around them._
+_Eight labs on thirteen engines, a relay that runs through six of them, one shared core beneath and two test suites around._
 
-The eight labs come first, then the four areas around them:
+The relay comes first, then the eight labs and the four areas around them:
 
 | Part                                | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **[Caustic Lens](#caustic-lens)**   | Shapes a pane of clear glass whose focused light is a word you type, by optimal transport and Snell's law in a Web Worker, and checks it with two million rays.<br><sub>Source: [`transport.ts`](src/lib/engine/optics/transport.ts), [`lens.ts`](src/lib/engine/optics/lens.ts), [`optics/scene.ts`](src/lib/engine/optics/scene.ts) · Tests: [`optics.test.ts`](src/lib/engine/optics/optics.test.ts), [`lens.test.ts`](tests/lens.test.ts)</sub>                                                                                                                                                                                                                              |
-| **[Bone Script](#bone-script)**     | Hangs a weight on a word and grows the least bone it can between the letters, by topology optimisation on multigrid in a Web Worker. Then it proves a floor that no shape of plate can go under.<br><sub>Source: [`plate.ts`](src/lib/engine/bone/plate.ts), [`grow.ts`](src/lib/engine/bone/grow.ts), [`prove.ts`](src/lib/engine/bone/prove.ts) · Tests: [`bone.test.ts`](src/lib/engine/bone/bone.test.ts), [`bone.test.ts`](tests/bone.test.ts) in the browser</sub>                                                                                                                                                                                                         |
+| **[Relay](#relay)** | Hands a word from engine to engine: cams, marbles, a sound, a pane of glass, the Game of Life and a solid, each found from the picture that the one before it made. A reader who does not know the word reads every picture.<br><sub>Source: [`stations.ts`](src/lib/engine/relay/stations.ts), [`reader.ts`](src/lib/engine/relay/reader.ts), [`picture.ts`](src/lib/engine/relay/picture.ts) · Tests: [`relay.test.ts`](src/lib/engine/relay/relay.test.ts), [`relay.test.ts`](tests/relay.test.ts) in the browser</sub> |
+| **[Caustic Lens](#caustic-lens)**   | Shapes a pane of clear glass whose focused light is a word you type, by optimal transport and Snell's law in a Web Worker, and checks it with two million rays. In a second mode it carves one solid whose shadow is up to three words, one from each side. Both leave as files for a workshop.<br><sub>Source: [`transport.ts`](src/lib/engine/optics/transport.ts), [`lens.ts`](src/lib/engine/optics/lens.ts), [`carve.ts`](src/lib/engine/shadow/carve.ts), [`skin.ts`](src/lib/engine/shadow/skin.ts) · Tests: [`optics.test.ts`](src/lib/engine/optics/optics.test.ts), [`shadow.test.ts`](src/lib/engine/shadow/shadow.test.ts), [`lens.test.ts`](tests/lens.test.ts), [`shadow.test.ts`](tests/shadow.test.ts) in the browser</sub>                                                                                                                                                                                                                              |
+| **[Bone Script](#bone-script)**     | Hangs a weight on a word and grows the least bone it can between the letters, by topology optimisation on multigrid in a Web Worker. Then it proves a floor that no shape of plate can go under. In a second mode it cuts three cams for a machine that writes the word in one turn of its crank.<br><sub>Source: [`plate.ts`](src/lib/engine/bone/plate.ts), [`grow.ts`](src/lib/engine/bone/grow.ts), [`prove.ts`](src/lib/engine/bone/prove.ts), [`machine.ts`](src/lib/engine/writer/machine.ts) · Tests: [`bone.test.ts`](src/lib/engine/bone/bone.test.ts), [`writer.test.ts`](src/lib/engine/writer/writer.test.ts), [`bone.test.ts`](tests/bone.test.ts), [`machine.test.ts`](tests/machine.test.ts) in the browser</sub>                                                                                                                                                                                                         |
 | **[Holo Cascade](#holo-cascade)**   | Makes ink flow into a word you type: an adjoint of the fluid solver finds the forces, on the GPU. In a second mode you stir the fluid yourself (32 shaders for both).<br><sub>Source: [`inverse.ts`](src/lib/engine/fluid/inverse.ts), [`writing.ts`](src/lib/engine/fluid/writing.ts) · Tests: [`inverse.test.ts`](src/lib/engine/fluid/inverse.test.ts), [`writing.test.ts`](tests/writing.test.ts)</sub>                                                                                                                                                                                                                                                                      |
-| **[Flicker Field](#flicker-field)** | Grows Gray–Scott reaction–diffusion out of the word you type, with 3 fragment shaders on the GPU.<br><sub>Source: [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) · Tests: [`labs.test.ts`](tests/labs.test.ts)</sub>                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **[Flicker Field](#flicker-field)** | Grows the word you type from one cell for each letter, all under one rule of 3,864 numbers, and lets it heal when you cut it. A sign the rule does not know is taught in the page, by backpropagation in GLSL. In a second mode a SAT solver finds what the word was in the Game of Life, up to four generations back. In a third, Gray–Scott reaction–diffusion grows out of it.<br><sub>Source: [`rule.ts`](src/lib/engine/tissue/rule.ts), [`solver.ts`](src/lib/engine/life/solver.ts), [`eden.ts`](src/lib/engine/life/eden.ts), [`shaders.ts`](src/lib/engine/tissue/shaders.ts), [`cells.ts`](src/lib/engine/tissue/cells.ts), [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) · Tests: [`tissue.test.ts`](src/lib/engine/tissue/tissue.test.ts), [`life.test.ts`](src/lib/engine/life/life.test.ts), [`cells.test.ts`](tests/cells.test.ts), [`life.test.ts`](tests/life.test.ts), [`labs.test.ts`](tests/labs.test.ts)</sub>                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **[Sonic Orbit](#sonic-orbit)**     | Finds the sound whose spectrogram is a word you type, by phase retrieval in a Web Worker, sings it, and lights the word again from what it hears. Or plays a generative score on the audio clock, whose spectrum steers up to 16,384 instanced particles on the GPU.<br><sub>Source: [`find.ts`](src/lib/engine/audio/find.ts), [`ring.ts`](src/lib/engine/audio/ring.ts), [`engine.ts`](src/lib/engine/audio/engine.ts) · Tests: [`find.test.ts`](src/lib/engine/audio/find.test.ts), [`sonic.test.ts`](tests/sonic.test.ts), [`theory.test.ts`](src/lib/engine/audio/theory.test.ts), [`labs.test.ts`](tests/labs.test.ts)</sub>                                               |
 | **[Glyph Suite](#glyph-suite)**     | Makes every letter a drum: solves its shape for the pitches it can sound, in a Web Worker, and rings it where you strike (2 shaders). Ask for a chord, and it bends the letter until its shape has it. In a second mode, up to 9,000 particles draw a wordmark on an OffscreenCanvas.<br><sub>Source: [`membrane.ts`](src/lib/engine/glyph/membrane.ts), [`tune.ts`](src/lib/engine/glyph/tune.ts), [`field.ts`](src/lib/engine/glyph/field.ts) · Tests: [`membrane.test.ts`](src/lib/engine/glyph/membrane.test.ts), [`tune.test.ts`](src/lib/engine/glyph/tune.test.ts), [`drum.test.ts`](tests/drum.test.ts), [`hilbert.test.ts`](src/lib/engine/glyph/hilbert.test.ts)</sub> |
 | **[Sense Grid](#sense-grid)**       | Converges two replicas of a canvas over a lossy, partitionable network, with Canvas 2D and BroadcastChannel. Then tries every order of a few writes on the same replicas, in a worker, and draws each state in WebGL2.<br><sub>Source: [`lww.ts`](src/lib/engine/crdt/lww.ts) · [`check.ts`](src/lib/engine/crdt/check.ts) · Tests: [`crdt.test.ts`](src/lib/engine/crdt/crdt.test.ts), [`check.test.ts`](src/lib/engine/crdt/check.test.ts), [`labs.test.ts`](tests/labs.test.ts), [`orders.test.ts`](tests/orders.test.ts)</sub>                                                                                                                                               |
@@ -146,12 +149,18 @@ _A portfolio is judged by what it shows about its author, so this one shows the 
 
 The first architecture decision record, [ADR 0001](docs/adr/0001-no-runtime-dependencies.md), puts the stance in one line: _"A WebGL fluid built on a library shows that the author can install it."_ So every lab runs on code written for it. Each claim names where it is checked:
 
+- **Nobody tells the engines what to make.** In the Relay six of them pass on a word from picture to picture, and [`relay.test.ts`](src/lib/engine/relay/relay.test.ts) checks that an engine does the same with that picture alone. A reader that was not told either says what is left ([`relay.test.ts`](tests/relay.test.ts)).
 - **The glass is solved for its light.** Caustic Lens finds the one pane that bends even light into a given word, and [`optics.test.ts`](src/lib/engine/optics/optics.test.ts) checks it by tracing rays that know nothing of how it was found.
+- **The solid knows what it cannot do.** Caustic Lens also carves one thing that casts another word at every quarter turn, and [`shadow.test.ts`](tests/shadow.test.ts) projects the saved file and lays it over the words as the browser itself writes them.
 - **The bone has a floor under it.** Bone Script grows the plate that holds a weight, and [`bone.test.ts`](src/lib/engine/bone/bone.test.ts) checks the bound that says how little any plate could weigh against plates of every kind.
+- **The machine writes without knowing the word.** Bone Script also cuts three cams, and [`writer.test.ts`](src/lib/engine/writer/writer.test.ts) lets rollers down on their edges to see what the pen does.
 - **The fluid is solved for its cause.** Holo Cascade works out which forces would make a given word, and [`inverse.test.ts`](src/lib/engine/fluid/inverse.test.ts) checks its hand-derived gradient against finite differences.
+- **The cells are taught, not drawn.** Flicker Field finds the one rule under which single cells become a word, and [`tissue.test.ts`](src/lib/engine/tissue/tissue.test.ts) checks the slope of every sort of number in it against finite differences.
+- **What cannot be found is proven, or left open.** Flicker Field looks for a word's past in the Game of Life. Where a pattern has none, [`life.test.ts`](src/lib/engine/life/life.test.ts) has a second program go through the proof, line by line.
 - **The sound is found from its picture.** Sonic Orbit works out samples whose spectrogram is a given word, and [`sonic.test.ts`](tests/sonic.test.ts) plays them through the whole audio graph and compares what comes out with the drawing.
 - **A letter's sound comes from its shape, and its shape from a chord.** Glyph Suite works out the pitches of a skin cut to the letter, and [`membrane.test.ts`](src/lib/engine/glyph/membrane.test.ts) checks them against shapes whose pitches are known. It also finds the outline that has the pitches you want, and [`tune.test.ts`](src/lib/engine/glyph/tune.test.ts) solves that outline again, on a finer grid.
-- **No library does the hard part.** [`package.json`](package.json) has only `devDependencies`. The transport solver, the plate solver, the fluid solver, the search for a sound, the drums, the synthesiser, the CRDT and the formula parser are all in [`src/lib/engine`](src/lib/engine), ready to read.
+- **Time runs both ways, to the last bit.** Glyph Suite's marbles go 4,000 steps into the past and come back, and [`gas.test.ts`](src/lib/engine/gas/gas.test.ts) compares every one of them as a whole number.
+- **No library does the hard part.** [`package.json`](package.json) has only `devDependencies`. The transport solver, the carving, the plate solver, the cams, the fluid solver, the cells and their lessons, the logic solver, the marbles, the search for a sound, the drums, the synthesiser, the CRDT and the formula parser are all in [`src/lib/engine`](src/lib/engine), ready to read.
 - **The site counts itself.** The colophon is the site's how-it-is-built page, and it counts its engine statistics from the source at build time ([`colophon/+page.server.ts`](src/routes/colophon/+page.server.ts)).
 - **The home page stays light.** [`performance.test.ts`](tests/performance.test.ts) fails if GLSL, the synthesiser, the formula sheet or the glyph host reaches it.
 - **The replicas converge.** [`crdt.test.ts`](src/lib/engine/crdt/crdt.test.ts) replays 60 deltas in 8 delivery orders for each of 25 seeds, then brings three replicas together over a lossy network. [`check.test.ts`](src/lib/engine/crdt/check.test.ts) goes further: within small bounds it tries every order there is, and it fails if any of the three rules behind the agreement could be left out unnoticed.
@@ -161,7 +170,7 @@ The first architecture decision record, [ADR 0001](docs/adr/0001-no-runtime-depe
 
 ## ◆ Gallery
 
-_This is what those engines draw: twenty-one screens of the production build, each following your GitHub theme._
+_This is what those engines draw: twenty-three screens of the production build, each following your GitHub theme._
 
 A folded table shows both themes side by side.
 
@@ -169,9 +178,23 @@ A folded table shows both themes side by side.
 <tr>
 <td colspan="2" valign="top">
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/shadow-dark.webp">
+  <img src="docs/media/shadow-light.webp" width="100%" alt="Caustic Lens with light around a solid: a thicket of white posts and arches stands on a round table before a wall. A lamp throws a bright circle on the wall, and in it the shadow of the thicket reads LIGHT, sharp and evenly dark. The readouts say Word 1 of 3 / LIGHT.">
+</picture><br><sub><b>Caustic Lens, Around a solid.</b> One piece. A third of the way round, the same shadow reads SHADE, and then GLASS.</sub>
+</td>
+</tr><tr>
+<td colspan="2" valign="top">
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/caustic-lens-dark.webp">
   <img src="docs/media/caustic-lens-light.webp" width="100%" alt="Caustic Lens: a thick pane of clear glass hangs above a table, and in its shadow the light it bends stands as the word LIGHT, brighter than the open table. The readouts say In focus / The word and -- FPS, because the picture is at rest.">
 </picture><br><sub><b>Caustic Lens.</b> The pane is clear, and its shadow is the word. The page solved for the glass that does it.</sub>
+</td>
+</tr><tr>
+<td colspan="2" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/flicker-cells-dark.webp">
+  <img src="docs/media/flicker-cells-light.webp" width="100%" alt="@@ALTCELLSHOT">
+</picture><br><sub><b>Flicker Field.</b> Every cell sees only its neighbours, and all follow one rule. The hole was cut a moment ago, and is closing.</sub>
 </td>
 </tr><tr>
 <td colspan="2" valign="top">
@@ -197,7 +220,7 @@ A folded table shows both themes side by side.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/flicker-field-dark.webp">
   <img src="docs/media/flicker-field-light.webp" width="100%" alt="Flicker Field: Gray–Scott spots dividing in the Mitosis preset, seeded from the wordmark. The readouts say Gray–Scott / Mitosis and 60 FPS · 0.8K steps/s.">
-</picture><br><sub><b>Flicker Field.</b> The reaction steps an RG32F ping-pong pair with a 9-point Laplacian on a torus.</sub>
+</picture><br><sub><b>Flicker Field, Chemistry.</b> The reaction steps an RG32F ping-pong pair with a 9-point Laplacian on a torus.</sub>
 </td>
 </tr><tr>
 <td width="50%" valign="top">
@@ -421,12 +444,16 @@ Shortcuts are ignored while you type in a field or hold <kbd>⌘</kbd>, <kbd>Ctr
 On a lab's stage, the pointer does this:
 
 - **Holo Cascade.** Drag across the ink to smear it, and the lab plans again from what you left. In Stir mode a mouse stirs the fluid as it moves; a pen or finger presses first.
-- **Bone Script.** Drag the weight or a foot, or click where the weight should hang. Both also take the arrow keys, 4&nbsp;mm a step or 16&nbsp;mm with <kbd>Shift</kbd>. **Save as SVG** gives the plate as one outline in millimetres.
-- **Glyph Suite.** A mouse or pen pushes the particles aside; a finger presses first. In Drum mode, press a letter to strike it, or drag across the word to strike each letter in turn. Choose **Major**, **Minor** or **Song** to bend the letters into chords, and **Save outline as SVG** to take the word with you as one path, ready for a laser cutter. The link `/labs/glyph-suite#drum` opens that mode.
-- **Flicker Field and Sense Grid.** Drag to paint. In Sense Grid's **Every order** mode, press or drag over the dots to read the schedule behind each one, and switch off a rule to see the shortest way for things to go wrong. The link `/labs/sense-grid#orders` opens that mode.
+- **Bone Script.** Drag the weight or a foot, or click where the weight should hang. Both also take the arrow keys, 4&nbsp;mm a step or 16&nbsp;mm with <kbd>Shift</kbd>. **Save as SVG** gives the plate as one outline in millimetres. Choose **Written by cams** for the machine: turn the crank with the slider or let it turn, make the saw worse, and **Save the parts** as one sheet. The link `/labs/bone-script#machine` opens that mode.
+- **Glyph Suite.** A mouse or pen pushes the particles aside; a finger presses first. In Drum mode, press a letter to strike it, or drag across the word to strike each letter in turn. Choose **Major**, **Minor** or **Song** to bend the letters into chords, and **Save outline as SVG** to take the word with you as one path, ready for a laser cutter. The link `/labs/glyph-suite#drum` opens that mode. In Marbles, drag the step from −4,000 to 4,000 to see a gas become the word and fly apart again, and click a marble to nudge it (`/labs/glyph-suite#marbles`).
+- **Caustic Lens.** Drag to walk round the glass and to lift it. Choose **Around a solid** to carve a thing with another word on every side: type up to three, turn the table with the slider or by dragging, press **Turn it round** to see them in turn, and **Save as STL** to print it. A link such as `/labs/caustic-lens#word=SUN&shadow&second=MOON&third=STARS` holds all three.
+- **Flicker Field.** Drag across the word to cut it, and watch it heal. **Cut a hole** does it for you, **Plant it again** starts from the first cells, and **Teach it this word** lets you watch the lessons; a word it cannot grow starts them by itself. Choose **Chemistry** to sow a reaction along the word instead, and drag to paint in it. The link `/labs/flicker-field#chemistry` opens that mode. **Life** looks for the word's past: play it, ask for one generation **Further back**, or **Grow a garden of Eden** (`/labs/flicker-field#life` and `#life=eden`).
+- **Sense Grid.** Drag to paint. In **Every order** mode, press or drag over the dots to read the schedule behind each one, and switch off a rule to see the shortest way for things to go wrong. The link `/labs/sense-grid#orders` opens that mode.
 - **Sonic Orbit.** A mouse or pen moving over the stage tilts the ring. Choose **A word** and press **Sing the word** to hear it and see it light up from what is heard. **One note** makes a hum of it, **Score underneath** plays the two together, and **Save as WAV** writes the three seconds to a file for any spectrogram you like. The link `/labs/sonic-orbit#word=LIGHT&sung` opens that mode.
 
-In those six labs the controls sit in the Parameters panel next to the stage, or under it below 64&nbsp;rem (1,024&nbsp;px); [Accessibility](#-accessibility) says how each is operated. Sonic Orbit has two exceptions: its **Play generative score** or **Sing the word** button sits on the stage, and the step cells of the score sit below the Instrument. Quantum Docs has no stage: drag or key any number in its prose. A blue one is an input. A black one is an answer, and the panel below the prose shows what moved to give it, holds the inputs and keeps the answers you name, and asks for a word such as "over budget". Edit each formula in the source panel.
+- **Relay.** Type a word and watch it go down the line. Wipe over a picture with a finger or a mouse, or press **Wipe**; move an engine up or down, or leave it out; then send the word round again. The link `/labs/relay#word=2026` holds a word.
+
+In those seven labs the controls sit in the Parameters panel next to the stage, or under it below 64&nbsp;rem (1,024&nbsp;px); [Accessibility](#-accessibility) says how each is operated. Sonic Orbit has two exceptions: its **Play generative score** or **Sing the word** button sits on the stage, and the step cells of the score sit below the Instrument. Quantum Docs has no stage: drag or key any number in its prose. A blue one is an input. A black one is an answer, and the panel below the prose shows what moved to give it, holds the inputs and keeps the answers you name, and asks for a word such as "over budget". Edit each formula in the source panel.
 
 A word typed in one lab is there in the next one that takes a word, however you get to it. **Same word in**, under the field, lists them.
 
@@ -438,7 +465,7 @@ A word typed in one lab is there in the next one that takes a word, however you 
 
 _Behind every lab stand the same five layers and one rule: each layer depends only on the layers beneath it._
 
-Engines import nothing from Svelte (`grep -rn svelte src/lib/engine` finds nothing), and components make no WebGL calls: they use the scene interface they receive. The block diagram shows the five layers, top to bottom: routes; the `Instrument` frame and its controls, and `registry.ts`; the eight engines; the shared core (`gl/`, `surface.ts`, `color.ts`, `random.ts`); and the browser platform.
+Engines import nothing from Svelte (`grep -rn svelte src/lib/engine` finds nothing), and components make no WebGL calls: they use the scene interface they receive. The block diagram shows the five layers, top to bottom: routes; the `Instrument` frame and its controls, and `registry.ts`; the thirteen engines; the shared core (`gl/`, `surface.ts`, `color.ts`, `random.ts`); and the browser platform.
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#8b8c93", "nodeTextColor": "#ffffff", "textColor": "#ffffff"}, "themeCSS": ".label, .label p, .label span, .nodeLabel { color: #ffffff !important; fill: #ffffff !important; }"}}%%
@@ -473,7 +500,7 @@ block-beta
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/layers-dark.svg">
-  <img src="docs/media/diagrams/layers-light.svg" width="100%" alt="Layer diagram: routes on top; the Instrument frame and its controls, and registry.ts, below; then the eight engines optics, bone, fluid, reaction, audio, glyph, crdt and calc; then gl, surface.ts, color.ts and random.ts; and the platform APIs at the bottom.">
+  <img src="docs/media/diagrams/layers-light.svg" width="100%" alt="Layer diagram: routes on top; the Instrument frame and its controls, and registry.ts, below; then the thirteen engines optics, shadow, bone, writer, fluid, tissue, life, reaction, audio, glyph, gas, crdt and calc; then gl, surface.ts, color.ts and random.ts; and the platform APIs at the bottom.">
 </picture>
 
 </details>
@@ -595,30 +622,37 @@ sequenceDiagram
 
 _Each lab comes down to one hard problem; each topic shows how its engine solves it, what that costs and where it stops._
 
-Seven of the labs run backwards: you name the result, and the engine looks for what causes it. None is taken at its word, since each then runs its find forwards:
+Every lab runs backwards: you name the result, and the engine looks for what causes it. None is taken at its word, since each then runs its find forwards:
 
 | Lab                                 | You ask for                       | The engine finds                    | Then it checks, forwards                                                     |
 | ----------------------------------- | --------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
+| [Relay](#relay) | the picture that the engine before made | a cause for it, six times over | each cause, run; and a reader who does not know the word |
 | [Caustic Lens](#caustic-lens)       | light in this word                | the relief of a pane of glass       | rays traced through the pane                                                 |
+| Caustic Lens, around a solid | up to three words, one from each side | one solid on a turntable | the shadows of its triangles, laid over the words |
 | [Bone Script](#bone-script)         | a word that carries this weight   | the bone between its letters        | the plate, solved again on a finer grid, and a floor under every other shape |
+| Bone Script, by cams | a machine that writes this word | three cams | the finished edges, turned once |
 | [Holo Cascade](#holo-cascade)       | ink in this word                  | the forces on a fluid, step by step | the fluid, run with those forces                                             |
+| [Flicker Field](#flicker-field) | cells that become this word | the one rule they all follow | the word, grown from a cell for each letter |
+| Flicker Field, Life | what this word was before | a pattern four generations older | the Game of Life |
 | [Sonic Orbit](#sonic-orbit), A word | a sound that looks like this word | its 24,576 samples                  | the same picture, taken from what goes to the speakers                       |
 | [Glyph Suite](#glyph-suite), Drum   | a chord from each letter          | the outline of the letter           | the drum equation, solved again on a finer grid                              |
+| Glyph Suite, Marbles | marbles that end up as this word | a gas, 4,000 steps earlier | the laws of motion, to the last bit |
 | [Sense Grid](#sense-grid)           | an order that breaks it           | the shortest schedule that does     | the same schedule, on replicas that live all through it                      |
 | [Quantum Docs](#quantum-docs)       | this answer                       | the smallest change to the inputs   | the document, recomputed                                                     |
 
-Flicker Field runs forwards only. The word itself goes from lab to lab: type it in one, and the line **Same word in** under the field leads to the other materials it can be made of. It travels in the address, after the `#`, as in `/labs/holo-cascade#word=LIGHT`, so a link or a reload keeps it and the server is never sent it ([`word.ts`](src/lib/components/labs/word.ts), [`word.test.ts`](tests/word.test.ts)).
+The word itself goes from lab to lab: type it in one, and the line **Same word in** under the field leads to the other materials it can be made of. It travels in the address, after the `#`, as in `/labs/holo-cascade#word=LIGHT`, so a link or a reload keeps it and the server is never sent it ([`word.ts`](src/lib/components/labs/word.ts), [`word.test.ts`](tests/word.test.ts)).
 
 - [**Surface**](#surface): one lifecycle for every live canvas
 - [**GL toolkit**](#gl-toolkit): one WebGL2 toolkit for every GPU scene
-- [**Caustic Lens**](#caustic-lens): a glass solved for the light it throws
-- [**Bone Script**](#bone-script): a word that carries a weight, and a floor under every other shape
+- [**Caustic Lens**](#caustic-lens): a glass solved for the light it throws, and a solid solved for its shadows
+- [**Bone Script**](#bone-script): a word that carries a weight, with a floor under every other shape, and a machine that writes it
 - [**Holo Cascade**](#holo-cascade): ink that flows into any word, by a fluid solver run through its own adjoint
-- [**Flicker Field**](#flicker-field): Gray–Scott reaction–diffusion growing out of your word
+- [**Flicker Field**](#flicker-field): cells that grow into your word, heal when cut and are taught while you watch, and the past of a word in the Game of Life
 - [**Sonic Orbit**](#sonic-orbit): a sound whose spectrogram is your word, and a score that holds its rhythm through main-thread stalls
-- [**Glyph Suite**](#glyph-suite): letters that ring as drums, each with the pitches of its own shape
+- [**Glyph Suite**](#glyph-suite): letters that ring as drums, and marbles that run back to a word
 - [**Sense Grid**](#sense-grid): two replicas that agree over a bad network, and a search for any order that breaks them
 - [**Quantum Docs**](#quantum-docs): a document whose numbers are formulas
+- [**Relay**](#relay): one word through six engines, none of which is told what it says
 
 | Module                                                 | Lines¹ | Shaders | Unit tests² |
 | ------------------------------------------------------ | -----: | ------: | ----------: |
@@ -696,7 +730,7 @@ The backing store is the CSS size × `min(devicePixelRatio, maxDpr ?? 2) × scal
 
 ### GL toolkit
 
-_Three GPU labs share one WebGL2 toolkit instead of a 3D library._
+_Seven labs share one WebGL2 toolkit instead of a 3D library._
 
 **Source.** [`gl/index.ts`](src/lib/engine/gl/index.ts)<br>
 **Tests.** [`gl.test.ts`](src/lib/engine/gl/gl.test.ts) · [`labs.test.ts`](tests/labs.test.ts)
@@ -707,7 +741,7 @@ The class diagram shows the toolkit: programs, render targets, ping-pong pairs a
 %%{init: {"themeVariables": {"primaryColor": "#2450e6", "primaryTextColor": "#ffffff", "primaryBorderColor": "#7b96ff", "mainBkg": "#2450e6", "nodeBorder": "#7b96ff", "classText": "#ffffff", "lineColor": "#8b8c93"}, "class": {"hideEmptyMembersBox": true}}}%%
 classDiagram
   accTitle: Classes of the GL toolkit
-  accDescr: GLContext holds the WebGL2 context and float capability flags and tracks every resource for dispose. Program keeps uniform locations by name; Target pairs a texture with a framebuffer and its texel size; Swap holds a read and a write Target for ping-pong passes. A Pass draws a Program into a Target, and a missing capability raises GLUnsupportedError.
+  accDescr: GLContext holds the WebGL2 context and float capability flags and tracks every resource for dispose. Program keeps uniform locations by name; Target pairs a texture with a framebuffer and its texel size; Stack does the same for several layers at once; Swap holds a read and a write Target for ping-pong passes. A Pass draws a Program into a Target, and a missing capability raises GLUnsupportedError.
   direction LR
   class GLContext {
     +gl: WebGL2RenderingContext
@@ -729,6 +763,12 @@ classDiagram
     +texel: [1/w, 1/h]
     +release()
   }
+  class Stack {
+    +texture: layers
+    +parts: framebuffers
+    +width, height, layers
+    +release()
+  }
   class Swap {
     +read: Target
     +write: Target
@@ -745,6 +785,7 @@ classDiagram
   GLContext ..> GLUnsupportedError : raises
   GLContext --> Program : tracks
   GLContext --> Target : tracks
+  GLContext --> Stack : tracks
   Program <-- Pass : uses
   Target <.. Pass : draws into
   Target --* Swap : holds two
@@ -755,7 +796,7 @@ classDiagram
 
 <br>
 
-**Why.** Four labs draw on the GPU: Holo Cascade, Flicker Field, Sonic Orbit and Glyph Suite's Drum mode. They need only programs, render targets, ping-pong pairs, full-screen passes and a way back from a lost context. All of it fits in 369 lines, so nothing is hidden behind a library.
+**Why.** Every lab but Quantum Docs draws on the GPU. They need only programs, render targets, ping-pong pairs, full-screen passes and a way back from a lost context. All of it fits in 369 lines, so nothing is hidden behind a library.
 
 **Principle.** `createGL` probes the context before any scene runs. It needs WebGL2, and with `requireHalfFloat`, which the fluid, reaction and drum scenes set, at least one of `EXT_color_buffer_float` or `EXT_color_buffer_half_float`. It also records whether float textures filter linearly. A missing capability raises `GLUnsupportedError`, which the lab turns into a sentence.
 
@@ -763,6 +804,7 @@ classDiagram
 
 - **No vertex buffers.** One oversized triangle takes its corners from `gl_VertexID` (`FULLSCREEN_VERTEX`), so there is no diagonal seam and no buffer to bind.
 - **Shader errors explain themselves.** `annotateShaderLog` quotes the failing GLSL line with its neighbours and line numbers, marked with `>`.
+- **Up to eight layers at once.** A cell of [Flicker Field](#flicker-field) holds more than four numbers, so `createStack` makes a target of several layers, and one pass writes them all.
 - **Framebuffers are checked.** An incomplete target raises a typed error, so a broken target fails with a message instead of drawing black.
 - **Lost contexts come back.** `mountScene` destroys the scene on `webglcontextlost` and creates a new one on `webglcontextrestored`. Parameters live outside the scene, so they survive.
 
@@ -778,12 +820,46 @@ classDiagram
 
 ### Caustic Lens
 
-_Type a word, and the page shapes a pane of clear glass whose focused light is that word: it solves for the glass, then drops two million rays through it to see._
+_Light in the shape of a word, two ways: through a pane of clear glass that bends it into the letters, or around one solid that casts another word each time it turns._
 
-**Source.** [`transport.ts`](src/lib/engine/optics/transport.ts) · [`cosine.ts`](src/lib/engine/optics/cosine.ts) · [`lens.ts`](src/lib/engine/optics/lens.ts) · [`design.ts`](src/lib/engine/optics/design.ts) · [`optics/scene.ts`](src/lib/engine/optics/scene.ts) · [`desk.ts`](src/lib/engine/desk.ts) · [`CausticLens.svelte`](src/lib/components/labs/experiments/CausticLens.svelte)<br>
-**Tests.** [`optics.test.ts`](src/lib/engine/optics/optics.test.ts) · [`desk.test.ts`](src/lib/engine/desk.test.ts) · [`lens.test.ts`](tests/lens.test.ts) · [`labs.test.ts`](tests/labs.test.ts)
+**Source.** [`transport.ts`](src/lib/engine/optics/transport.ts) · [`cosine.ts`](src/lib/engine/optics/cosine.ts) · [`lens.ts`](src/lib/engine/optics/lens.ts) · [`design.ts`](src/lib/engine/optics/design.ts) · [`optics/scene.ts`](src/lib/engine/optics/scene.ts) · [`letters.ts`](src/lib/engine/shadow/letters.ts) · [`arrange.ts`](src/lib/engine/shadow/arrange.ts) · [`carve.ts`](src/lib/engine/shadow/carve.ts) · [`skin.ts`](src/lib/engine/shadow/skin.ts) · [`shadow/scene.ts`](src/lib/engine/shadow/scene.ts) · [`desk.ts`](src/lib/engine/desk.ts) · [`Glass.svelte`](src/lib/components/labs/caustic/Glass.svelte) · [`Shadow.svelte`](src/lib/components/labs/caustic/Shadow.svelte)<br>
+**Tests.** [`optics.test.ts`](src/lib/engine/optics/optics.test.ts) and [`shadow.test.ts`](src/lib/engine/shadow/shadow.test.ts) beside the source · [`desk.test.ts`](src/lib/engine/desk.test.ts) · [`lens.test.ts`](tests/lens.test.ts) and [`shadow.test.ts`](tests/shadow.test.ts) in the browser · [`labs.test.ts`](tests/labs.test.ts)
 
-The flowchart shows the way from a word to a pane, and the way back that checks it:
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/shadow-turns-dark.webp">
+  <img src="docs/media/shadow-turns-light.webp" width="100%" alt="The same solid three times, each time turned by 60° on its table. It looks like a thicket of white posts. Its shadow on the wall reads LIGHT, then SHADE, then GLASS.">
+</picture>
+<br><sub>One solid at 0°, 60° and 120°. The scene holds triangles and a lamp, and no word.</sub>
+</div>
+
+The first flowchart shows the way from three words to one solid, and the check that lays its shadows over them:
+
+```mermaid
+%%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
+flowchart TB
+  accTitle: From three words to one solid, and back
+  accDescr: In a worker, the letters of three words are moved by lot, and each move is judged by the largest solid the words allow. That solid is peeled from outside down to its bone, and flesh is put round it again within the largest. The surface of what remains is a net of triangles, which goes to the screen and into the STL file. Then the triangles are projected along each of the three directions and compared with the words.
+  words(["three words<br/>one from each side"]):::ink
+  subgraph S["Backwards · find the solid"]
+    direction LR
+    move["Move the letters<br/>until they agree"]:::violet --> hull["The largest solid<br/>that no word forbids"]:::violet --> peel["Peel it to the bone<br/>and put flesh round it"]:::violet
+    hull -. judges each move .-> move
+  end
+  subgraph F["Forwards · check it"]
+    direction LR
+    cast["Project the triangles<br/>along each direction"]:::accent --> over["Lay the shadows<br/>over the words"]:::accent
+  end
+  words --> S --> net[("a net of triangles, on screen<br/>and as an STL solid")]:::ink
+  net --> F --> same(["dark on the letters<br/>and dark beside them"]):::ink
+  classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
+  classDef violet fill:#832acd,stroke:#bb80e7,color:#ffffff
+  classDef ink fill:#2b2c31,stroke:#8b8c93,color:#f3f3f4
+  style S fill:none,stroke:#8b8c93,stroke-dasharray:4 4
+  style F fill:none,stroke:#8b8c93,stroke-dasharray:4 4
+```
+
+The second flowchart shows the way from a word to a pane, and the way back that checks it:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
@@ -809,7 +885,55 @@ flowchart TB
 ```
 
 <details>
-<summary><b>How it works</b></summary>
+<details>
+<summary><b>How the solid works</b></summary>
+
+<br>
+
+**Why.** A shadow says little about what casts it: endlessly many solids have the same one. So there is room to ask for a second word, and a third, of the same solid. The question is no longer only _which_ solid, but whether there is one at all.
+
+**Principle.** Every word forbids. A ray that should reach the wall between two letters may meet nothing on its way, so every cell of the block that lies on such a ray has to go. What is left when all the words have had their say, as far as it hangs together with the plinth, is the _largest_ solid there can be. That settles the question:
+
+- **It proves what cannot be.** Any solid in one piece that is made of these cells and keeps to these letters is a part of the largest one. If a spot of a letter is lit behind that, none of them could darken it, and the lab says how much of each word this is.
+- **Two words agree** wherever both have ink at the same height. Three seldom do. In LIGHT, SHADE and GLASS as they are usually set, 5%, 3% and 11% of the letters could not be had.
+- **So the letters move.** Nobody minds a letter a little to the left, or a little wider. Simulated annealing[^annealing] tries 240 moves from each of five starts, every one judged by the largest solid it allows. That happens on a grid half as fine; the best of the five goes on for another 100 moves on the real one. For these three words, no more than 0.5% is left.
+- **One piece has one shadow.** The shadow of a connected thing is connected. So all letters stand on a plinth, and the dot of an i, or a stroke of 빛, gets a bridge two cells wide.
+- **Some words do not come apart.** Hebrew, Arabic or Devanagari is drawn as a browser writes it, in one piece, and moves as a whole.
+
+Then the solid is taken apart from the outside, cell by cell. A cell goes if every ray through it meets another, and if its neighbours hang together without it. What remains is bone: 10% of the largest solid, for these three words. The slider puts flesh round it again, but never outside the largest, so the shadows cannot tell.
+
+There is a floor as well. At each height a word needs at least one cell for every column of ink, so the widest of the words at that height says how few cells could ever do:
+
+<div align="center">
+
+$`\displaystyle \text{cells} \;\ge\; \sum_{z} \max_k \bigl|\{\,u : \text{word}_k(u, z) \text{ is dark}\,\}\bigr|`$
+
+</div>
+
+**Structure.** The block has 186 × 186 × 76 cells, and all of this runs in a worker. Its surface is a net with one point for every corner where full and empty cells meet, and a second one where two sheets of surface pass there, so that posts which touch along an edge stay two. The points then settle between their neighbours, but none moves more than 0.3 cells from home[^nets], and every other round pushes them out again, or thin posts would waste away[^taubin]. The scene draws that net twice: once as the lamp sees it, keeping only how far each ray gets, and once as you do. The wall is dark where the lamp's ray ended early. **Save as STL** writes the same net, 100&nbsp;mm wide.
+
+**Cost.** @@SHCOST Turning costs two passes over some 242,000 triangles a frame, and nothing at rest. If four frames in a row take longer than 60&nbsp;ms each, no GPU is at work: the scene then draws a net of half as many triangles, at 40% of the size, and starts no frame before the last one is done.
+
+**Tests.** The last two rows are printed by [`shadow-proof.mjs`](docs/tools/shadow-proof.mjs) for nine sets of words. The check behind them lays the triangles of the finished net over the word, at four times its resolution, and knows nothing of cells:
+
+| Question                                | Against                                        | Result                                                             |
+| --------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
+| Are the shadows of the cells the words? | every ray, one by one                          | the same to the cell (a unit test)                                 |
+| Is the largest solid the largest?       | every cell that it leaves out                  | each is forbidden, or does not touch it (a unit test)              |
+| Is any bone to spare?                   | the solid less one cell, for every cell        | no loose end is left (a unit test)                                 |
+| Can the solid be made?                  | the edges of the net                           | each belongs to two triangles, which walk it in opposite ways (a unit test) |
+| Does the saved file cast them?          | the words as the browser itself writes them    | of all the ink in either, 94% is in both for LIFE and 92% for שלום ([`shadow.test.ts`](tests/shadow.test.ts)) |
+| Do the triangles still cast the words?  | the words, for five sets of three              | 98.6–99.9% of the letters dark, and 2–7% as much beside them |
+| And two words?                          | the words, for four sets of two               | 98.4–99.9% dark, and 1–3% beside them                                 |
+
+[`shadow.test.ts`](tests/shadow.test.ts) turns the table on both devices, leaves words out, checks that the table stops for a hand, and saves the solid.
+
+**Limits.** No solid has been printed yet. The light is level and parallel, as from a low sun; a small lamp has to stand a few metres away, or the letters spread. Something dark is always left beside the letters, up to 7% as much as their ink, because smooth posts bulge past the steps of the cells. Posts at the thinnest setting are 1.2&nbsp;mm across, which not every printer can do. Letters are drawn tall to fill the block, and moving them changes how evenly they are spaced. The bone is light, but it is not the lightest there is: only the floor under it is proven, and only for cells of this size. Words that leave whole heights empty, such as a dash beside an I, can lose most of a letter, and three words in one-piece scripts lose half; the lab says so. A letter made of several floating strokes, as in 그림자, shows its bridges.
+
+</details>
+
+<details>
+<summary><b>How the glass works</b></summary>
 
 <br>
 
@@ -862,10 +986,10 @@ Heights with those slopes solve one more Poisson equation. Where a ray leaves de
 
 ### Bone Script
 
-_Hang a weight on a word and say how far it may sag: bone grows between the letters until it holds, and a proof says how little any shape could do with._
+_Hang a weight on a word and say how far it may sag: bone grows between the letters until it holds, and a proof says how little any shape could do with. Or have the word written by a machine, whose three cams the page cuts for it._
 
-**Source.** [`plate.ts`](src/lib/engine/bone/plate.ts) · [`grow.ts`](src/lib/engine/bone/grow.ts) · [`struts.ts`](src/lib/engine/bone/struts.ts) · [`prove.ts`](src/lib/engine/bone/prove.ts) · [`design.ts`](src/lib/engine/bone/design.ts) · [`sheet.ts`](src/lib/engine/bone/sheet.ts) · [`bone/scene.ts`](src/lib/engine/bone/scene.ts) · [`BoneScript.svelte`](src/lib/components/labs/experiments/BoneScript.svelte)<br>
-**Tests.** [`bone.test.ts`](src/lib/engine/bone/bone.test.ts) beside the source · [`bone.test.ts`](tests/bone.test.ts) in the browser · [`labs.test.ts`](tests/labs.test.ts)
+**Source.** [`plate.ts`](src/lib/engine/bone/plate.ts) · [`grow.ts`](src/lib/engine/bone/grow.ts) · [`struts.ts`](src/lib/engine/bone/struts.ts) · [`prove.ts`](src/lib/engine/bone/prove.ts) · [`design.ts`](src/lib/engine/bone/design.ts) · [`sheet.ts`](src/lib/engine/bone/sheet.ts) · [`bone/scene.ts`](src/lib/engine/bone/scene.ts) · [`strokes.ts`](src/lib/engine/writer/strokes.ts) · [`machine.ts`](src/lib/engine/writer/machine.ts) · [`parts.ts`](src/lib/engine/writer/parts.ts) · [`Plate.svelte`](src/lib/components/labs/bone/Plate.svelte) · [`Machine.svelte`](src/lib/components/labs/bone/Machine.svelte)<br>
+**Tests.** [`bone.test.ts`](src/lib/engine/bone/bone.test.ts) and [`writer.test.ts`](src/lib/engine/writer/writer.test.ts) beside the source · [`bone.test.ts`](tests/bone.test.ts) and [`machine.test.ts`](tests/machine.test.ts) in the browser · [`labs.test.ts`](tests/labs.test.ts)
 
 The flowchart shows how a wish becomes a plate, and the two checks that are made of it afterwards:
 
@@ -947,6 +1071,59 @@ A second worker then raises the floor, in 24 rounds. Everything is laid out in m
 The browser tests move the weight with keys, by hand and with a click, save the outline, and ask for what no sheet can give.
 
 **Limits.** No plate has been cut or loaded yet, and only the sag is worked out, not the strength: before you hang anything on one, have someone check the stress, above all beside the feet. The sheet stays flat, so nothing is said of buckling or of a push from the side. Acrylic is taken as 3.2&nbsp;GPa and creeps under a load that stays, which is not modelled. The gap to the floor is partly the floor's: it lets bone be as thin and as finely spread as it likes, and the letters are not where a frame would want them. It counts for bone in this sheet, held in these places. The search finds a good plate, not a proven best, and a small change of the wish can lead to a plate of another shape.
+
+</details>
+
+<details>
+<summary><b>How the machine works</b></summary>
+
+<br>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/machine-dark.webp">
+  <img src="docs/media/machine-light.webp" width="100%" alt="@@ALTMACHINE">
+</picture>
+<br><sub>Three cams on one shaft, two arms, two rods and a pen. The word is nowhere in the machine but in the edges of the cams.</sub>
+</div>
+
+**Why.** A cam is a plate with an edge that is nowhere round. Something rests on the edge, and as the plate turns it is pushed up and let down. A program can be cut into such an edge, and once it is cut, nobody has to be told what it says. The second mode of the lab asks which three edges write your word.
+
+**Principle.** The pen hangs from two rods, and each rod from the end of an arm. So every place of the pen asks for one position of either arm: with the hinge $`\mathbf{a}_k`$ of an arm, its length $`r`$ and the length $`\ell`$ of a rod,
+
+<div align="center">
+
+$`\displaystyle \bigl|\,\mathbf{a}_k + r\,(\cos\theta_k,\ \sin\theta_k) - \mathbf{p}\,\bigr| = \ell, \qquad k = 1, 2`$
+
+</div>
+
+Each arm carries a roller, and the roller rests on a cam. Seen from the turning cam, the roller goes once round it; what is left of a plate when that whole path has been cut away with a cutter as wide as the roller is the cam. A third cam lifts the pen between two lines.
+
+**Structure.** Four steps lead from the word to the cams, all in a worker:
+
+- **Lines.** The drawn word is thinned to the middle of its strokes[^zhang]. A sign that is no stroke, such as a heart, gives its edge instead. Every connected piece is then written without lifting the pen, going over as little as possible twice: that is a postman who has to walk every street[^kwan].
+- **Pace.** The pen may not hurry. Where a cam would be too steep, more than 32° from the way its roller goes, or a corner sharper than the roller, the crank needs more of its turn. The fastest way along a path within such limits is known from robots[^bobrow]: once forwards and once back over the path.
+- **Size.** Larger cams are gentler. The smallest at which a whole word fits into one turn is found by halving.
+- **Parts.** One table of plates holds every hole and every height, and both the picture and the sheet are drawn from it. **Save the parts** writes all parts in millimetres, ready for a laser cutter.
+
+**Forwards.** The check has nothing but the finished edges. For 7,200 angles of the crank it lets each roller down on its cam until it touches, turns the arms as far as that says, and asks the rods where the pen is. What has been written is compared with the word both ways: no written point may be far from the word, and no point of the word far from what is written.
+
+**Cost.** 1.0–1.9&nbsp;s from the word to a checked machine, for ten words on an Apple M4. Turning it costs one frame of plates, and nothing at rest.
+
+**Tests.** The last three rows are printed by [`machine-proof.mjs`](docs/tools/machine-proof.mjs), over ten words from **Hello** to שלום and 😀★:
+
+| Question                              | Against                                                  | Result                                             |
+| ------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| Is the angle of push right?           | the normal of the path that the finished roller takes    | the same (a unit test)                             |
+| Can it turn at all?                   | every cam and arm against every post, at every angle     | at least 11&nbsp;mm between them (a unit test)     |
+| Would a mistake be noticed?           | a pen that leaves something out, or writes too much      | the check finds it (a unit test)                   |
+| Does it write the word?               | 7,200 angles of the finished cams                        | off by 0.007–0.060&nbsp;mm |
+| What if the saw is not that good?     | edges that are wrong by up to 0.1&nbsp;mm                | off by 0.43–0.78&nbsp;mm                           |
+| How much is written twice?            | the length of all lines                                  | 0–27&nbsp;mm of 154–276&nbsp;mm                    |
+
+[`machine.test.ts`](tests/machine.test.ts) turns the crank, works with a poor saw, saves the parts, and asks for a word that is too much.
+
+**Limits.** Nobody has built one yet. Friction, the springs that hold the rollers down, and how far wood bends are not worked out. A saw that is off by a tenth of a millimetre costs half a millimetre at the pen, because the arms are longer than the cams are wide. Eight letters of many strokes, such as 鬱鬱鬱鬱鬱鬱鬱鬱, do not fit into one turn, and the lab says so.
 
 </details>
 
@@ -1070,31 +1247,37 @@ The parameters were tuned while watching ten of those words, of which 8 are read
 
 ### Flicker Field
 
-_Gray–Scott reaction–diffusion growing out of your word: two numbers decide what kind of pattern lives, and the lab lets you walk between them._
+_A word that grows from one cell for each letter, and grows back when you cut it. Every cell follows the same rule of 3,864 numbers, and your browser can go on teaching it. In the Game of Life the lab goes the other way, and finds what the word was a few generations ago._
 
-**Source.** [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) · [`FlickerField.svelte`](src/lib/components/labs/experiments/FlickerField.svelte)<br>
-**Tests.** [`labs.test.ts`](tests/labs.test.ts)
+**Source.** [`rule.ts`](src/lib/engine/tissue/rule.ts) · [`plan.ts`](src/lib/engine/tissue/plan.ts) · [`shaders.ts`](src/lib/engine/tissue/shaders.ts) · [`cells.ts`](src/lib/engine/tissue/cells.ts) · [`tissue/scene.ts`](src/lib/engine/tissue/scene.ts) · [`reaction/scene.ts`](src/lib/engine/reaction/scene.ts) · [`solver.ts`](src/lib/engine/life/solver.ts) · [`past.ts`](src/lib/engine/life/past.ts) · [`eden.ts`](src/lib/engine/life/eden.ts) · [`Cells.svelte`](src/lib/components/labs/flicker/Cells.svelte) · [`Life.svelte`](src/lib/components/labs/flicker/Life.svelte)<br>
+**Tests.** [`tissue.test.ts`](src/lib/engine/tissue/tissue.test.ts) · [`life.test.ts`](src/lib/engine/life/life.test.ts) · [`cells.test.ts`](tests/cells.test.ts) · [`life.test.ts`](tests/life.test.ts) in the browser · [`labs.test.ts`](tests/labs.test.ts)
 
-The flowchart shows one frame, which steps the simulation several times and then shades the result:
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/cells-dark.webp">
+  <img src="docs/media/cells-light.webp" width="100%" alt="@@ALTCELLS">
+</picture>
+<br><sub>@@CAPCELLS</sub>
+</div>
+
+The flowchart shows one lesson. The arrows to the right grow the word, the arrows back carry the blame, and the thick one changes the rule:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
-flowchart TB
-  accTitle: One Flicker Field frame
-  accDescr: A seed of beads along the outline of the word and random nuclei, plus the pointer brush, feeds the simulation, which steps a 9-point Laplacian with Euler integration and swaps read and write textures several times per frame. The display treats v as a height field and colours it with an OKLab ramp mixed from live tokens.
-  seed["Seed<br/>beads along the word<br/>+ random nuclei"]:::ink --> sim
-  subgraph sim["Simulation · RG32F"]
-    direction LR
-    s1["Step<br/>9-point L<br/>Euler"]:::violet --> s2["swap read ⇄ write"]:::violet --> s1
-  end
-  brush(["pointer brush<br/>v → 0.5<br/>u → 0.25"]):::ink --> sim
-  sim --> shade["Display<br/>v as a height field"]:::violet
-  shade --> ramp["OKLab ramp<br/>mixed from live tokens"]:::accent
-  ramp --> out[("canvas")]:::ink
+flowchart LR
+  accTitle: One lesson in Flicker Field
+  accDescr: Eight dishes are taken from a pool of 32. Two of them begin again from the seeds and four are cut. All eight grow for 48 steps under the rule. What they become is compared with the drawing of the word. The blame for the difference is carried back through the 48 steps, every step's share of it is summed into one slope for each of the 3,864 numbers, and the rule is moved against it. The grown dishes go back to the pool.
+  pool[("pool of<br/>32 dishes")]:::ink --> eight["8 dishes<br/>2 reseeded<br/>4 of them cut"]:::ink
+  eight --> grow["48 steps<br/>of the rule"]:::violet
+  grow --> miss["compared with<br/>the drawing"]:::accent
+  miss --> back["blame, carried<br/>back 48 steps"]:::violet
+  back --> sum["3,864 slopes<br/>summed over<br/>cells and steps"]:::violet
+  sum ==> rule["the rule<br/>3,864 numbers"]:::accent
+  rule ==> grow
+  grow --> pool
   classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
   classDef violet fill:#832acd,stroke:#bb80e7,color:#ffffff
   classDef ink fill:#2b2c31,stroke:#8b8c93,color:#f3f3f4
-  style sim fill:none,stroke:#8b8c93,stroke-dasharray:4 4
 ```
 
 <details>
@@ -1102,9 +1285,35 @@ flowchart TB
 
 <br>
 
-**Why.** The pattern is not drawn: it grows from one local rule, so two sliders are enough to change what survives. Every texel takes hundreds of small steps a second, and only a GPU does that in real time.
+**Why.** No cell in a hand knows what a hand looks like. It knows its neighbours, and a hand comes out; cut a salamander's off, and it comes out again. This lab asks how little a cell has to know for a word to do the same. Here nobody writes the rule: it is found, by the slope of the result to every number in it.
 
-**Principle.** Gray–Scott[^grayscott] on a torus, with $`D_u = 1`$, $`D_v = 0.5`$ and explicit Euler at $`\Delta t = 1`$. Both fields are clamped to $`[0, 1]`$ after each step:
+**Principle.** A cell holds twelve numbers $`\mathbf{x}`$ and eight genes $`\mathbf{g}`$. The first number says how solid it is, and what the others mean is left open. At each step a cell looks at itself and its eight neighbours through four filters $`K`$ (itself, two slopes and a curvature). What it sees, and its genes, go through one hidden layer of 56, and the outcome is added to what it holds:
+
+<div align="center">
+
+$`\displaystyle \mathbf{p} = \begin{bmatrix} K * \mathbf{x} \\ \mathbf{g} \end{bmatrix}, \qquad \mathbf{h} = \max(0,\; W\mathbf{p} + \mathbf{b}), \qquad \mathbf{x}' = a\,(\mathbf{x} + m\,V\mathbf{h})`$
+
+</div>
+
+$`W`$, $`\mathbf{b}`$ and $`V`$ are the rule: 3,136 + 56 + 672 numbers, the same for every cell of every letter. $`a`$ is 0 where neither the cell nor a neighbour is solid, so growth starts from what is there. $`m`$ is a lot, drawn anew for each pair of cells at each step: one of the two moves and the other waits. There is no clock to rely on, so the cells cannot count.
+
+A letter begins as one cell. Its genes were drawn by lot, once, and stand for that letter wherever it turns up; every new cell takes over the genes of its most solid neighbour, and they never change. They say nothing about a shape. Eight numbers are far too few to draw a letter with, so what makes an A of them is the rule. The one in [`alphabet.rule`](src/lib/engine/tissue/alphabet.rule), 7.7&nbsp;kB, was taught 40 signs, A–Z, 0–9 and .!?-, in 51,000 lessons with this code ([`teach-alphabet.mjs`](docs/tools/teach-alphabet.mjs)).
+
+**Teaching.** The cost is the sum of $`(x_1 - \text{drawing})^2`$ over the cells after 48 steps, and a little for numbers past ±2. Its slope $`\boldsymbol\lambda`$ to every cell's numbers is carried back one step at a time by the same filters turned round:
+
+<div align="center">
+
+$`\displaystyle \mathbf{e} = [\mathbf{h} > 0]\,V^\top(m\boldsymbol\lambda'), \qquad \boldsymbol\lambda = a\boldsymbol\lambda' + K^\top * W^\top\mathbf{e}, \qquad \frac{\partial J}{\partial W} = \sum_{\text{cells, steps}} \mathbf{e}\,\mathbf{p}^\top`$
+
+</div>
+
+and the rule takes a step against the sum, by Adam[^adam], with the slopes of $`W`$, $`\mathbf{b}`$ and $`V`$ each scaled to length one. This is a neural cellular automaton, and the recipe is Mordvintsev and colleagues'[^nca]: a pool of 32 dishes, from which each lesson takes eight and to which it returns them, teaches a word to stay when it is done, and cuts in four of the eight teach it to heal. Genes, one rule for a whole alphabet and lessons in the reader's own browser are this project's, and so are the derivative and the passes.
+
+A word is planted, grows for 96 steps and is measured: the squared error over all cells, as a share of the drawing's own squares. Then it rests. Off by more than 25%, or with a sign from outside the alphabet, it is one the rule does not know, and the lab begins to teach it, up to 600 lessons, starting from the alphabet. **Teach it this word** does the same for a word that is known but could be neater.
+
+**Structure.** Everything happens in WebGL2. The states are 32-bit float layers, up to eight written at once. Only every eighth state is kept, and the seven in between are grown again on the way back: one more run forwards for a third of the memory. The passes over cells that moved are half as wide, since of every pair one waited. What the sums need is laid out eight steps at a time, and blending adds the rows up. The rule is read back into the uniform buffer it is drawn from, and never leaves the GPU. A lesson is cut into twelve pieces, and each frame takes as many as the frame rate stands.
+
+**Chemistry.** The lab's second half grows the word by reaction and diffusion. Gray–Scott[^grayscott] runs on a torus, with $`D_u = 1`$, $`D_v = 0.5`$ and explicit Euler at $`\Delta t = 1`$. Both fields are clamped to $`[0, 1]`$ after each step:
 
 <div align="center">
 
@@ -1156,6 +1365,60 @@ The state texture is `RG32F` wherever the GPU can render to it, and `RG16F` else
 **Tests.** The live-frames test paints and requires the frame to change ([`labs.test.ts`](tests/labs.test.ts)).
 
 **Limits.** The grid has one texel for every two CSS pixels and is at most 640 texels wide. A resize that changes the grid starts the pattern again from the word. The word is the seed and not the result: the pattern soon grows past it, and Mitosis keeps least of its shape.
+
+</details>
+
+<details>
+<summary><b>How the past is found</b></summary>
+
+<br>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/life-dark.webp">
+  <img src="docs/media/life-light.webp" width="100%" alt="@@ALTLIFE">
+</picture>
+<br><sub>Four generations ago nobody could have read it. The rule of the Game of Life did the rest.</sub>
+</div>
+
+**Why.** Conway's Life says what comes next: a cell lives if three of its eight neighbours do, or two and itself. It is just as clear a question what came _before_, and there the rule is no help. Several pasts lead to the same present, and some patterns have none at all. The lab's **Life** asks what your word was a few generations ago.
+
+**Principle.** A cell of the word says something about nine cells of the past, and all of them speak at once. That is a question of logic: is there a choice of yes and no for every cell of the past that makes all these sentences true?
+
+<div align="center">
+
+$`\displaystyle \exists\,\mathbf{x} \in \{0, 1\}^n : \quad \bigwedge_{c} \bigl(\,\text{next}(\mathbf{x}|_{N(c)}) = \text{word}_c\,\bigr)`$
+
+</div>
+
+Trying all choices is hopeless: round a word there are some hundreds of cells to choose. A solver concludes instead. When a choice leads to a contradiction, it works out which few choices were to blame, writes that down as a new sentence[^grasp], and never makes the same mistake again. Which cell to ask next[^chaff] and which sentences to keep[^glucose] is what makes it fast.
+
+**Structure.** The solver is written from scratch, and so is everything round it:
+
+- **The rule as sentences.** The clauses are worked out from the rule itself, by [`rule.ts`](src/lib/engine/life/rule.ts), and not copied from a table.
+- **Plots.** Letters that no cell sees two of are questions of their own, and a crew of workers asks them side by side.
+- **Further back.** Every past is asked for its own past. If none is found in time, the solver goes back and looks for a sibling, up to four generations.
+- **Forwards.** What is found is then run by the plain rule, cell by cell, and must become the word.
+
+**A pattern without a past.** **Grow a garden of Eden** turns the question round: is there a pattern that nothing can have come before? It is seven rows high, and grows cell by cell. All that later cells can see of a past are its last two columns and three cells, so one bit for each such ending stands for every past there could be. The gardens with the fewest endings go on. When there are none left, the pattern is finished.
+
+"There is none" is a large claim, so it is proven. The solver is asked about the garden, answers no, and hands over every sentence it wrote on the way. A second, much simpler program then goes through them one by one: each must follow from those before it by plain conclusions, and the last one is a contradiction.
+
+**Cost.** 1.3–2.9&nbsp;s for ten words on an Apple M4, with 32,183–131,195 dead ends on the way. The garden and its proof take 5.9&nbsp;s.
+
+**Tests.** The last two rows are printed by [`life-proof.mjs`](docs/tools/life-proof.mjs):
+
+| Question                         | Against                                                   | Result                                                           |
+| -------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Does the solver answer right?    | a count of all choices, for 400 small riddles             | the same answer every time (a unit test)                         |
+| Are the clauses the rule?        | all 512 neighbourhoods                                    | they say the same (a unit test)                                  |
+| Would a wrong proof be noticed?  | the same proof for another field, and one for a pattern that has a past | both are thrown out (a unit test)                                   |
+| Does the past become the word?   | the plain rule, for ten words                             | every cell right; four generations back for seven words, three for the rest |
+| Does the garden have no past?    | the second program                                        | 24 × 7 cells, 127 alive: all 18,844 steps of the proof hold      |
+
+[`life.test.ts`](tests/life.test.ts) looks for the past of two words, asks for one further back, grows a garden, and checks that the page stays smooth while it does.
+
+**Limits.** For a word the lab can only say that nothing _further_ back was found in the time it gives itself; that is no proof that there is nothing. Only the garden has one. The letters are drawn in cells seven rows high, or as a browser writes them if the lab has none of its own.
 
 </details>
 
@@ -1415,12 +1678,12 @@ On a phone the ladder's ceiling is 8,192 ([`SonicOrbit.svelte`](src/lib/componen
 
 ### Glyph Suite
 
-_Every letter becomes a drum: the page works out the pitches that the letter's own shape can sound. Ask for a chord, and it works out the shape instead._
+_Every letter becomes a drum: the page works out the pitches that the letter's own shape can sound. Ask for a chord, and it works out the shape instead. In a third mode marbles fly apart and come together again as the word, by the laws of motion alone._
 
-**Source.** [`membrane.ts`](src/lib/engine/glyph/membrane.ts) · [`tune.ts`](src/lib/engine/glyph/tune.ts) · [`distance.ts`](src/lib/engine/glyph/distance.ts) · [`outline.ts`](src/lib/engine/glyph/outline.ts) · [`chords.ts`](src/lib/engine/glyph/chords.ts) · [`skins.ts`](src/lib/engine/glyph/skins.ts) · [`strike.ts`](src/lib/engine/glyph/strike.ts) · [`twins.ts`](src/lib/engine/glyph/twins.ts) · [`drum.ts`](src/lib/engine/glyph/drum.ts) · [`field.ts`](src/lib/engine/glyph/field.ts) · [`hilbert.ts`](src/lib/engine/glyph/hilbert.ts) · [`host.ts`](src/lib/engine/glyph/host.ts)<br>
-**Tests.** [`membrane.test.ts`](src/lib/engine/glyph/membrane.test.ts) · [`tune.test.ts`](src/lib/engine/glyph/tune.test.ts) · [`strike.test.ts`](src/lib/engine/glyph/strike.test.ts) · [`hilbert.test.ts`](src/lib/engine/glyph/hilbert.test.ts) · [`drum.test.ts`](tests/drum.test.ts) · [`labs.test.ts`](tests/labs.test.ts)
+**Source.** [`membrane.ts`](src/lib/engine/glyph/membrane.ts) · [`tune.ts`](src/lib/engine/glyph/tune.ts) · [`distance.ts`](src/lib/engine/glyph/distance.ts) · [`outline.ts`](src/lib/engine/glyph/outline.ts) · [`chords.ts`](src/lib/engine/glyph/chords.ts) · [`skins.ts`](src/lib/engine/glyph/skins.ts) · [`strike.ts`](src/lib/engine/glyph/strike.ts) · [`twins.ts`](src/lib/engine/glyph/twins.ts) · [`drum.ts`](src/lib/engine/glyph/drum.ts) · [`field.ts`](src/lib/engine/glyph/field.ts) · [`hilbert.ts`](src/lib/engine/glyph/hilbert.ts) · [`host.ts`](src/lib/engine/glyph/host.ts) · [`gas.ts`](src/lib/engine/gas/gas.ts) · [`gas/work.ts`](src/lib/engine/gas/work.ts)<br>
+**Tests.** [`membrane.test.ts`](src/lib/engine/glyph/membrane.test.ts) · [`tune.test.ts`](src/lib/engine/glyph/tune.test.ts) · [`strike.test.ts`](src/lib/engine/glyph/strike.test.ts) · [`hilbert.test.ts`](src/lib/engine/glyph/hilbert.test.ts) · [`gas.test.ts`](src/lib/engine/gas/gas.test.ts) · [`drum.test.ts`](tests/drum.test.ts) · [`marbles.test.ts`](tests/marbles.test.ts) · [`labs.test.ts`](tests/labs.test.ts)
 
-The lab has two modes: Swarm, a wordmark of particles, which opens first, and Drum. The flowchart shows Drum, which solves a word once and then only adds up what it found:
+The lab has three modes: Swarm, a wordmark of particles, which opens first, Marbles and Drum. The flowchart shows Drum, which solves a word once and then only adds up what it found:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
@@ -1528,6 +1791,54 @@ Turbulence is the curl of an analytic stream function $`\psi`$, so the flow is d
 [`tune.test.ts`](src/lib/engine/glyph/tune.test.ts) compares the slopes with finite differences, and requires that two letters that swell into one gap stay apart. [`drum.test.ts`](tests/drum.test.ts) strikes the letters on both devices, bends a word into chords and saves its outline, compares the twins, and types blanks and symbols. It also removes the worker, takes the GPU context away and asks for reduced motion. For Swarm, [`hilbert.test.ts`](src/lib/engine/glyph/hilbert.test.ts) checks that the curve is a bijection with unit steps on 2², 4², 16² and 64² grids, and that rank order keeps neighbours close. Glyph Suite has a case in the live-frames test, which stirs the stage and requires the frame to change. Another browser test requires the lab to report the Web Worker render thread, and checks that typing "Signal" into the Word field presses the matching preset chip.
 
 **Limits.** Corners that point inwards are solved less exactly: the lowest pitch of an L is 0.14% off on 10,800 points. The wave check shares the grid with the solver, so it tests the modes and not the grid. The skin is ideal: it has no stiffness and moves no air, and how fast each mode fades is chosen, not derived. Two pieces less than a grid cell apart become one skin, and so do joined letters. Only the three lowest pitches are tuned. The others stay where the shape puts them, so a bent letter sounds like a drum with a chord in it, not like an organ. On the curve that Plomp and Levelt measured[^plomp], a bent F or M is only 3–25% less rough to the ear than before. Some shapes do not get there: a round 😀 stays 416 cents off, and a letter with no room beside it stops early. The lab then says how near it came. Swarm's count is fixed when the lab opens and does not adapt to a slow device. No test runs its main-thread fallback.
+
+</details>
+
+<details>
+<summary><b>How the marbles come together</b></summary>
+
+<br>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/marbles-dark.webp">
+  <img src="docs/media/marbles-light.webp" width="100%" alt="@@ALTMARBLES">
+</picture>
+<br><sub>The same 1,242 marbles, 4,000 steps before the word and on the word. Below each, how far they spread over time.</sub>
+</div>
+
+**Why.** Every law of motion works as well backwards as forwards, and yet nobody has seen a gas gather into a word. Loschmidt put it to Boltzmann in 1876[^loschmidt]: turn every speed round, and the smoke must go back into the pipe. On a computer it does not, because each step is rounded, and going back the roundings are other ones. **Marbles** does what Loschmidt asked for.
+
+**Principle.** Places are whole numbers, $`2^{22}`$ to the radius of a marble. A step takes where a marble is, where it was, and how its neighbours push it, and the push is rounded _once_, before anything is added:
+
+<div align="center">
+
+$`\displaystyle \mathbf{x}_{t+1} = 2\mathbf{x}_t - \mathbf{x}_{t-1} + \bigl\lfloor \mathbf{f}(\mathbf{x}_t) \bigr\rceil \quad\Longleftrightarrow\quad \mathbf{x}_{t-1} = 2\mathbf{x}_t - \mathbf{x}_{t+1} + \bigl\lfloor \mathbf{f}(\mathbf{x}_t) \bigr\rceil`$
+
+</div>
+
+Both are the same sentence, whatever is rounded away[^verlet]. So to go back is to swap two lists of numbers, and nothing is lost: not a little, but nothing.
+
+**Structure.** The marbles stand in the letters, get a small push each, drawn by lot, and are run 4,000 steps into the past. What stands there is a gas to the eye. Then it is run forwards by the same steps, and every marble is compared with its place in the word as a whole number, together with its speed. Marbles press each other like springs where they overlap, and the walls do too; a grid of squares finds who touches whom. No force pulls towards the word.
+
+**One nudge.** **Nudge one**, or a click, moves one marble by one unit, a four-millionth of its radius. Both stories then run side by side. Early on, the word is lost; late, it comes all the same, and the lab looks ahead and says which. The line under the box is how far the marbles spread: e to the entropy of the marbles over 160 squares, as a share of the box. Without the nudge it dips at the word, which the second law allows, but only if somebody has seen to it.
+
+**Cost.** Found and checked in 0.5–1.4&nbsp;s for eight words on an Apple M4.
+
+**Tests.** The last three rows are printed by [`marbles-proof.mjs`](docs/tools/marbles-proof.mjs) for eight words:
+
+| Question                               | Against                                              | Result                                                         |
+| -------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
+| Is a step really undone?               | the numbers before it, bit for bit                   | the same, for any gas (a unit test)                            |
+| Would one wrong bit be noticed?        | a gas with one marble off by one unit                | it is counted (a unit test)                                    |
+| How fast does a nudge grow?            | the largest difference, by hand                      | the same doubling time (a unit test)                           |
+| Do all marbles come back?              | their places in the word, as whole numbers           | @@GABACK                                                       |
+| Is energy made on the way?             | the energy in the word                               | @@GAENERGY                                                     |
+| Is it a gas before, and after a nudge? | how far the marbles spread                           | @@GASPREAD                                                     |
+
+[`marbles.test.ts`](tests/marbles.test.ts) drags time to both ends, nudges early and late, and asks for reduced motion.
+
+**Limits.** Two dimensions, one size of marble, and springs instead of hard shells. A gas that becomes a word exists only because it was made from the word; that is what the lab is about. Another browser may set the type a little differently, and then starts from other places. Of an emoji only the outline is used.
 
 </details>
 
@@ -1903,6 +2214,99 @@ stateDiagram-v2
 
 <p align="right"><a href="#-deep-dives">↑&nbsp;Deep&nbsp;dives</a> · <a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
+### Relay
+
+_Six engines pass a word on. None of them is told that it is a word: each sees the picture that the one before it made, finds what would cause it, and lets it happen._
+
+**Source.** [`picture.ts`](src/lib/engine/relay/picture.ts) · [`stations.ts`](src/lib/engine/relay/stations.ts) · [`reader.ts`](src/lib/engine/relay/reader.ts) · [`print.ts`](src/lib/engine/relay/print.ts) · [`relay/work.ts`](src/lib/engine/relay/work.ts) · [`Relay.svelte`](src/lib/components/labs/relay/Relay.svelte)<br>
+**Tests.** [`relay.test.ts`](src/lib/engine/relay/relay.test.ts) beside the source · [`relay.test.ts`](tests/relay.test.ts) in the browser
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/relay-dark.webp">
+  <img src="docs/media/relay-light.webp" width="100%" alt="@@ALTRELAY">
+</picture>
+<br><sub>In the middle, what each engine found. On the right, what came of it, which is all that the next one gets.</sub>
+</div>
+
+The flowchart shows one lap. The arrows between the engines carry a grey picture and nothing else:
+
+```mermaid
+%%{init: {"themeVariables": {"lineColor": "#8b8c93"}}}%%
+flowchart LR
+  accTitle: One lap of the relay
+  accDescr: The word is printed once. The Machine finds cams that write that picture. Marbles finds a gas that comes together as what was written. Sound finds a sound that looks like the marbles. Light finds a pane of glass that throws the picture of the sound. Life finds the generation before that light. Shadow finds a solid with those cells in its shadow. The shadow may go round once more. A reader who does not know the word reads every picture.
+  word(["a word,<br/>printed once"]):::ink
+  subgraph A[" "]
+    direction LR
+    m["Machine<br/>three cams"]:::violet --> g["Marbles<br/>a gas"]:::violet --> s["Sound<br/>its samples"]:::violet
+  end
+  subgraph B[" "]
+    direction LR
+    l["Light<br/>a pane of glass"]:::violet --> c["Life<br/>the past"]:::violet --> h["Shadow<br/>a solid"]:::violet
+  end
+  word --> A --> B
+  B -. another lap .-> A
+  A --> r["The reader<br/>knows 68 signs,<br/>and not the word"]:::accent
+  B --> r
+  classDef accent fill:#2450e6,stroke:#7b96ff,color:#ffffff
+  classDef violet fill:#832acd,stroke:#bb80e7,color:#ffffff
+  classDef ink fill:#2b2c31,stroke:#8b8c93,color:#f3f3f4
+  style A fill:none,stroke:#8b8c93,stroke-dasharray:4 4
+  style B fill:none,stroke:#8b8c93,stroke-dasharray:4 4
+```
+
+<details>
+<summary><b>How it works</b></summary>
+
+<br>
+
+**Why.** Each lab says that it finds the cause of a word and proves it forwards. But each also knows the word, and a sceptic may ask how much of the result was put in by hand. In a row there is no place for that. What the third engine gets went through a machine and a gas, and if they had lost the word, it could not know what was meant.
+
+**Principle.** What is passed on is a sheet of 512 × 256 greys. Every engine looks at it in the same way: slightly out of focus, and then ink or no ink, cut where the two halves are each as even as can be[^otsu]. From there on it does what its lab does:
+
+| Engine      | What it finds                                         | What it passes on                                      | What it cannot keep                              |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| **Machine** | cams that take a pen along the middle of every stroke | the line of that pen, as thick as the strokes were     | corners, and how thick each stroke was           |
+| **Marbles** | the gas that comes together there after 4,000 steps   | the marbles, once the gas has run forwards             | anything narrower than a marble                  |
+| **Sound**   | three seconds of sound whose picture this is          | that picture, worked out from the samples              | flat black: every sound is pierced with holes    |
+| **Light**   | a pane of glass that bends light there                | where 600,000 rays land                                | a dark ground, and hard edges                    |
+| **Life**    | what was there before, in the Game of Life            | the cells, after the rule has run                      | anything finer than a cell; half cells are free  |
+| **Shadow**  | a solid with this shadow from the front and the side  | the shadow of its triangles                            | loose parts, which it has to hold by a bridge    |
+
+**The reader.** Nobody should take the page's word for it, so somebody else reads. The reader knows how 68 signs look in this typeface, in six sizes, and not what it should find. It looks for the row of signs that leaves the least over of the picture. Where one sign ends is as open as what it is, so both are settled together, column by column[^bellman]:
+
+<div align="center">
+
+$`\displaystyle D(x) = \min\Bigl\{\, D(x-1) + \sum_y p(x, y)^2,\ \ \min_{s}\ \bigl[\, D(x - w_s) + \|p_{x,s} - s\|^2 + c \,\bigr] \Bigr\}`$
+
+</div>
+
+Here $`D(x)`$ is the least that can be left over up to column $`x`$, $`p`$ the picture, $`s`$ a printed sign and $`w_s`$ its width, and $`c`$ a small price for every sign, so that dust is not read as a full stop. **Like what it was given** compares the two pictures point by point: 100% for the same, and 0% for no more than chance.
+
+**Structure.** One worker does it all, engine by engine, and the page shows each result as it comes. An engine that finds nothing says so and passes on what it was given. Wipe over a picture, change the order or leave an engine out, and everybody after that starts again; those before keep what they have. **Another lap** puts the last picture in at the top.
+
+**Cost.** @@RECOST
+
+**Tests.** The last three rows are printed by [`relay-proof.mjs`](docs/tools/relay-proof.mjs):
+
+| Question                                 | Against                                                  | Result                                                     |
+| ---------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| Does an engine see more than the picture? | the same engine, alone with that picture                 | the same result, point for point (a unit test)             |
+| Is what it passes on what came of its cause? | the Game of Life, run again on the cells in the picture | the same cells (a unit test)                               |
+| Can the reader read?                     | other words in two sizes, with dust, and too low         | every one, and nothing on an empty sheet (a unit test)     |
+| Does a word get through?                 | @@REWORDS                                                | @@REREAD                                                   |
+| How like is it, engine by engine?        | the picture it was given                                 | @@RELIKE                                                   |
+| How long does it last?                   | lap after lap, until the reader reads something else     | @@RELAPS                                                   |
+
+[`relay.test.ts`](tests/relay.test.ts) also wipes with a finger, changes the order, leaves an engine out, and passes on a word that the reader does not know.
+
+**Limits.** The reader knows Latin letters, digits and a few signs. Other words are passed on all the same, and you are the reader. It takes I, l and 1 for the same sign, and O and 0. Marbles and cells have the size they have, so long words, whose letters are small, wear out first. Life may choose the cells that are half ink, because few patterns have a past otherwise. The engines agree on where a sheet has its middle, and nothing else.
+
+</details>
+
+<p align="right"><a href="#-deep-dives">↑&nbsp;Deep&nbsp;dives</a> · <a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
+
 ## ◆ Data model and formats
 
 _Around the engines, the content is plain files: JSON, Markdown and MDX, read at build time with TypeScript types._
@@ -2101,13 +2505,23 @@ Every control of the eight labs, as its component sets it:
 | Walk round it                  | 14°               | Range −60° to 60°                                                                                                      |
 | Light between the letters      | 30%               | Range 15–70% of the light on them, step 5%; shapes a new glass                                                         |
 | Lift the glass · Save as STL   | —                 | Buttons: raises the pane from the table to its height · downloads it as a solid                                        |
+| Light goes | Through glass | Through glass or Around a solid; the rows above are the glass's, the next four the solid's |
+| Word · Second word · Third word | `LIGHT` `SHADE` `GLASS` | Up to eight letters each; a preset chip brings all three, and an empty field leaves its word out |
+| Turntable | 0° | Range 0–180°; the words stand at 0°, 60° and 120°, or at 0° and 90° if there are two. A chip for each word turns the table to it |
+| Thickness | 2.0 mm | Range 1.2–6.0 mm, step 0.4 mm; carves again |
+| Turn it round · Save as STL | — | Buttons: goes from word to word until it is stopped · downloads the solid |
 | **Bone Script**                |                   |                                                                                                                        |
+| The word is | Held by bone | Held by bone or Written by cams; the rows down to Grow it again are the bone's, the next four the machine's |
 | Word                           | `HOLD`            | Free text of up to eight letters, or a preset chip                                                                     |
 | Weight                         | 8&nbsp;kg         | Range 1–12&nbsp;kg, step 0.5&nbsp;kg                                                                                   |
 | It may sag                     | 0.5&nbsp;mm       | Range 0.2–2&nbsp;mm                                                                                                    |
 | Held by                        | Wall              | Wall, Ceiling or Floor: moves both feet and the weight                                                                 |
 | Show push and pull             | on                | Colours bone that is pulled pink and bone that is pressed blue                                                         |
 | Grow it again · Save as SVG    | —                 | Buttons: starts from an even sheet · downloads the plate as one outline                                                |
+| Word, by cams | `Hello` | Up to eight letters, or a preset chip |
+| Crank | 0° | Range 0–360° |
+| Turn the crank · Save the parts | — | Buttons: turns it until it is stopped · downloads every plate on one sheet |
+| The saw is off by | 0&nbsp;mm | Range 0–0.3&nbsp;mm, step 0.05&nbsp;mm; every edge is wrong by up to this much |
 | **Holo Cascade**               |                   |                                                                                                                        |
 | Mode                           | Write             | Write or Stir; the next six rows are Write's                                                                           |
 | Word                           | `FLUID`           | Free text of up to eight letters, or a preset chip                                                                     |
@@ -2124,7 +2538,16 @@ Every control of the eight labs, as its component sets it:
 | Burst · Clear                  | —                 | Buttons: eight splats in a ring · empty the field                                                                      |
 | Reset                          | —                 | Button: restores this lab's defaults                                                                                   |
 | **Flicker Field**              |                   |                                                                                                                        |
-| Word                           | `MK.01`           | Up to eight letters, or a preset chip                                                                                  |
+| Grown by | Cells | Cells, Life or Chemistry |
+| Word | `LIGHT` | Cells. Up to eight letters, or a preset chip |
+| Cut a hole · Plant it again | — | Cells. Buttons: take out a round piece · start from the first cells |
+| Teach it this word | — | Cells. Button: up to 600 lessons, and stops them when pressed again |
+| Word, in Life | `LIGHT` | Up to eight letters, or a preset chip |
+| Generation | 0 | Life. From the oldest found to 48 after the word |
+| Play · Further back | — | Life. Buttons: runs from the oldest · looks for one generation more |
+| Seen from the side | 29° | Life. Range −72° to 72° |
+| Grow a garden of Eden | — | Life. Button: a pattern that nothing can become, with a proof |
+| Word | `MK.01` | Chemistry. Up to eight letters, or a preset chip |
 | Feed rate F                    | 0.0367            | Range 0.01–0.10, step 0.0001                                                                                           |
 | Kill rate k                    | 0.0649            | Range 0.045–0.070, step 0.0001                                                                                         |
 | Solver steps / frame           | 14                | Range 1–32                                                                                                             |
@@ -2149,12 +2572,15 @@ Every control of the eight labs, as its component sets it:
 | Step cells                     | the default score | 4 × 16 toggle buttons (kick, hat, bass, bell)                                                                          |
 | Reset                          | —                 | Button: restores this lab's defaults but keeps the seed                                                                |
 | **Glyph Suite**                |                   |                                                                                                                        |
-| Mode                           | Swarm             | One of Swarm and Drum; each keeps its own word                                                                         |
+| Mode                           | Swarm             | One of Swarm, Marbles and Drum; each keeps its own word                                                                         |
 | Word, in Swarm                 | `Mk.01`           | Free text or a preset chip                                                                                             |
 | Weight                         | 720               | Range 100–900, step 10                                                                                                 |
 | Spring tension                 | 34&nbsp;/s²       | Range 2–120                                                                                                            |
 | Curl turbulence                | 0.35              | Range 0–1.5                                                                                                            |
 | Velocity kept / s              | 6%                | Range 0.5–60%, step 0.5%                                                                                               |
+| Word, in Marbles | `ORDER` | Up to eight letters, or a preset chip |
+| Step | 0 | Marbles. Range −4,000 to 4,000, step 20; the word is at 0 |
+| Let time run · Nudge one | — | Marbles. Buttons: runs through the word and back · moves one marble by one unit, and undoes it |
 | Word, in Drum                  | `DRUM`            | Up to eight characters, a preset chip, or Twins                                                                        |
 | Bend the letters into          | As drawn          | One of As drawn, Major, Minor and Song                                                                                 |
 | Strike                         | —                 | A button for each letter, and Roll for all of them                                                                     |
@@ -2194,6 +2620,11 @@ Every control of the eight labs, as its component sets it:
 | Hold                           | off               | A box for each input                                                                                                   |
 | Keep                           | off               | A button for each other answer that is a number                                                                        |
 | Put back                       | —                 | Button: the inputs as they were before the question                                                                    |
+
+| **Relay** | | |
+| Word | `LIGHT` | Up to ten letters, or a preset chip |
+| ↑ · ↓ · Leave out · Wipe | — | For each engine. Buttons: move it in the line · pass it by · blot out the middle of what it passes on |
+| Another lap · Until it cannot be read | — | Buttons: what came out goes in again · the same, lap after lap, 12 at most |
 
 <sub>Read from each lab's component in [`labs/experiments`](src/lib/components/labs/experiments). `theory.ts` defines seven scales (lydian, ionian, dorian, aeolian, phrygian, pentatonic, hirajoshi), and the lab offers four of them.</sub>
 
@@ -2396,7 +2827,7 @@ The browser suite runs every file on desktop Chrome and on Pixel 7. A full local
 
 **What the other browser tests check.** The axe tests are in [Accessibility](#-accessibility), the lab tests in [Deep dives](#-deep-dives) and the budgets in [Performance](#-performance).
 
-- **Smoke.** In [`smoke.test.ts`](tests/smoke.test.ts), each of the 19 routes in [`routes.ts`](tests/routes.ts) returns 200, has exactly one `<h1>` and a visible `<main>`, does not scroll sideways and logs no error. Unknown routes return the 404 page. The search index holds every page the site links to, and no other.
+- **Smoke.** In [`smoke.test.ts`](tests/smoke.test.ts), each of the 20 routes in [`routes.ts`](tests/routes.ts) returns 200, has exactly one `<h1>` and a visible `<main>`, does not scroll sideways and logs no error. Unknown routes return the 404 page. The search index holds every page the site links to, and no other.
 - **SEO.** In [`seo.test.ts`](tests/seo.test.ts), error pages are `noindex` with no canonical link and no JSON-LD. Each page's structured data says what it is (`WebSite`, `WebPage`, `Article`). Filtered journal views stay out of the index but pass their links. While the site has no address, no page claims one; [`seo.test.ts`](src/lib/utils/seo.test.ts) beside the source gives it an example address and checks the canonical links, the sitemap and `robots.txt`.
 - **Contact.** In [`contact.test.ts`](tests/contact.test.ts), the form is validated on the server and returns a composed message, both enhanced and with JavaScript disabled.
 - **Interactions.** [`interactions.test.ts`](tests/interactions.test.ts) covers the palette, the theme persisting and setting the browser chrome colour, the mobile menu, ARIA tabs, the HUD, the colophon's live contrast figures and the empty journal, which nothing links to. The shortcuts work while a radio has focus but not while typing. A tap on the Mk.02 page's hero plate sets its tempo, and the copy-email command reports that the clipboard is blocked.
@@ -2408,8 +2839,9 @@ The browser suite runs every file on desktop Chrome and on Pixel 7. A full local
 - layout shift is budgeted only on `/`; lab pages are held to their height, not to a shift score;
 - unit tests cover only the areas listed at the head of this section; the fluid's adjoint is tested in float64, and `gl/` through `annotateShaderLog` and `mountScene`. The GPU scenes, the adjoint's shaders ([`inverse.ts`](src/lib/engine/fluid/inverse.ts)), the rest of `gl/` and `surface.ts` have none. Nor have [`engine.ts`](src/lib/engine/audio/engine.ts) (the synthesiser, the scheduler and `patternsFor`), which [`sonic.test.ts`](tests/sonic.test.ts) listens to in the browser, [`orbit.ts`](src/lib/engine/audio/orbit.ts), [`ring.ts`](src/lib/engine/audio/ring.ts) and Glyph Suite's scenes, host and workers ([Deep dives](#-deep-dives)). Of Sense Grid's [`tree.ts`](src/lib/engine/crdt/tree.ts) only the places of the dots are tested. Outside `src/lib/engine` only `search.ts` and `seo.ts` in `src/lib/utils` have unit tests; `format.ts` and [`content.ts`](src/lib/server/content.ts) have none;
 - no test reads the word in the ink or compares every GPU slope: [`inverse-proof.mjs`](docs/tools/inverse-proof.mjs) does both, by hand and outside CI;
-- no test traces light through the glass on screen, or through the triangles of the STL: the unit tests trace the heights both are made from;
+- no test traces light through the glass on screen, or through the triangles of its STL: the unit tests trace the heights both are made from. No test reads the shadow on the wall either; one projects the saved solid instead;
 - no test loads a real plate, and none works out its stress: the bone's checks are of how it bends;
+- no cam has been cut, so the machine's checks are of its geometry: nothing tests friction, springs or the bending of wood;
 - no test hears a word through a speaker and a microphone, only on its way out of the page;
 - no test listens to a drum: [`drum-proof.mjs`](docs/tools/drum-proof.mjs) compares the sound with known answers, by hand;
 - no test runs Swarm's main-thread fallback, because Chromium hands its canvas to the worker ([Surface](#surface));
@@ -2422,16 +2854,16 @@ The five architecture decisions are traced to the tests or inspections that chec
 
 ## ◆ Accessibility
 
-_The browser suite also runs axe on 19 routes in both themes, and under reduced motion every animation stops, settles or waits for you._
+_The browser suite also runs axe on 20 routes in both themes, and under reduced motion every animation stops, settles or waits for you._
 
 Every lab control but Flicker Field's Pearson map is a native element or an ARIA slider.
 
-- **Automated.** [`a11y.test.ts`](tests/a11y.test.ts) runs axe with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` on the 19 routes of [`routes.ts`](tests/routes.ts), in light and dark, on desktop and Pixel 7: 76 tests. Any serious or critical violation fails the suite. The list is every page of the site.
+- **Automated.** [`a11y.test.ts`](tests/a11y.test.ts) runs axe with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` on the 20 routes of [`routes.ts`](tests/routes.ts), in light and dark, on desktop and Pixel 7: 80 tests. Any serious or critical violation fails the suite. The list is every page of the site.
 - **Native first.** Lab controls are real range inputs, switches, radio groups, toggle buttons, buttons and text fields. Two lab controls are exceptions. Quantum Docs' inline numbers are `role="slider"` spans with their own pointer and key handlers; an answer is named as one ("Answer: lcp"), and its panel offers the same question through native controls. Flicker Field's Pearson map is pointer only and hidden from assistive technology; the F and k sliders beside it set the same values. The palette is a native `<dialog>` combobox. The home page's tabs follow the ARIA keyboard pattern, and a test checks it.
-- **Pointer only.** The project pages' hero plate (`role="img"`) answers pointer moves and taps, and on the Mk.02 page a tap sets the tempo; it has no keyboard equivalent. A lab's stage is pointer only too, but for Bone Script's, whose weight and feet are buttons that take the arrow keys and say where they are. Caustic Lens has a slider for each way you can drag it, and buttons stand in for it where the lab needs one. They are **Burst** in Holo Cascade's Stir mode, **Reseed from wordmark** in Flicker Field and **Concurrent edits on both sides** in Sense Grid. Glyph Suite's Drum mode has a **Strike** key for each letter, and two sliders in Sense Grid's Every order reach each of its dots. Holo Cascade's word and time answer to the keyboard; dragging its ink does not. In Sonic Orbit a mouse or pen tilts the ring, and touch does not.
-- **Screen readers.** Canvases are `aria-hidden`, each with a written description beside it. Caustic Lens announces when it shapes a glass and when the glass is ready. Holo Cascade announces when it plans a word and when the ink writes it. Sonic Orbit announces when a word's sound is ready and, once it has played, how far off the drawing it was heard. Glyph Suite announces when a word is ready to strike or in tune, how far off it is if it is not, and which letter rings. Quantum Docs announces whether an answer was reached, was not found or is impossible. Sense Grid announces "Replicas converged." or how many cells differ through a polite live region, and what Every order found. The schedule itself is a list.
+- **Pointer only.** The project pages' hero plate (`role="img"`) answers pointer moves and taps, and on the Mk.02 page a tap sets the tempo; it has no keyboard equivalent. A lab's stage is pointer only too, but for Bone Script's, whose weight and feet are buttons that take the arrow keys and say where they are. Caustic Lens has a slider for each way you can drag it, and buttons stand in for it where the lab needs one. They are **Burst** in Holo Cascade's Stir mode, **Nudge one** in Glyph Suite's Marbles, **Wipe** in the Relay, **Cut a hole** and, in Chemistry, **Grow it again** in Flicker Field and **Concurrent edits on both sides** in Sense Grid. Glyph Suite's Drum mode has a **Strike** key for each letter, and two sliders in Sense Grid's Every order reach each of its dots. Holo Cascade's word and time answer to the keyboard; dragging its ink does not. In Sonic Orbit a mouse or pen tilts the ring, and touch does not.
+- **Screen readers.** Canvases are `aria-hidden`, each with a written description beside it. Caustic Lens announces when it shapes a glass or carves a solid, and when either is ready. Flicker Field announces when a word is planted, cut, taught and grown, and how far off the drawing it then is. Holo Cascade announces when it plans a word and when the ink writes it. Its Life announces how far back it got, and when a garden is proven. Bone Script's machine announces how far off the word it writes, and Glyph Suite's Marbles how many marbles make the word and how many a nudge will cost it. The Relay announces what its reader made of the word. Sonic Orbit announces when a word's sound is ready and, once it has played, how far off the drawing it was heard. Glyph Suite announces when a word is ready to strike or in tune, how far off it is if it is not, and which letter rings. Quantum Docs announces whether an answer was reached, was not found or is impossible. Sense Grid announces "Replicas converged." or how many cells differ through a polite live region, and what Every order found. The schedule itself is a list.
 - **Motion.** Under `prefers-reduced-motion`, animated time stops in every surface ([Surface](#surface)). The project pages' hero plate and Glyph Suite's particles settle and then sleep, page transitions are skipped, and CSS animations and transitions end at once. The smoke and accessibility tests run that way.
-- **Motion in the labs.** Under reduced motion the labs move only briefly or in answer to you. Flicker Field runs in bounded bursts (one on opening, then after a stroke or a change), Caustic Lens hangs its pane at the right height without lifting it there, and Holo Cascade shows the finished word and stays still until you play, scrub or stir it. A struck drum shows one still pattern, and it still sounds; a letter that is bent changes once, when it is done. Sonic Orbit's ring no longer turns but still pulses with the music while the score plays; a word stands still, and only what is heard lights up. Sense Grid's messages and arrival flashes show while traffic is in flight or the replicas differ, and its tree of states opens without moving.
+- **Motion in the labs.** Under reduced motion the labs move only briefly or in answer to you. Flicker Field shows its cells only when they have grown or healed, and once for every 25 lessons, and its chemistry runs in bounded bursts (one on opening, then after a stroke or a change); Caustic Lens hangs its pane at the right height without lifting it there and turns its table in one jump, and Holo Cascade shows the finished word and stays still until you play, scrub or stir it. A struck drum shows one still pattern, and it still sounds; a letter that is bent changes once, when it is done. Sonic Orbit's ring no longer turns but still pulses with the music while the score plays; a word stands still, and only what is heard lights up. Sense Grid's messages and arrival flashes show while traffic is in flight or the replicas differ, and its tree of states opens without moving.
 - **Contrast.** Every text token passes WCAG AA on `--bg` and `--bg-raised` in both themes ([`design-system.md`](docs/design-system.md)). The colophon computes these ratios from the live tokens. A unit test pins two of them (`--fg` on `--bg` in each theme) and checks that the light accent clears 4.5:1 on white. Ratios are against `--bg`; text needs 4.5:1, and controls need 3:1 (WCAG 1.4.11):
 
 | Token            | Light / dark           | Contrast, light / dark   |
@@ -2569,6 +3001,7 @@ _The engines are new code for published ideas: each work, in the order it appear
 
 | Work                                                                 | What this project takes from it                                                                                                                        |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1876** · Loschmidt, against Boltzmann[^loschmidt] | the question that Marbles answers ([Glyph Suite](#glyph-suite)) |
 | **1891** · Hilbert, space-filling curve[^hilbert]                    | pairing old and new particles by curve rank ([Glyph Suite](#glyph-suite))                                                                              |
 | **1904** · Michell, the limits of economy[^michell]                  | a frame that no other can beat, and a bound that proves it ([Bone Script](#bone-script))                                                               |
 | **1908** · Hadamard, how a pitch depends on the outline[^hadamard]   | the slope that bends a letter into a chord ([Glyph Suite](#glyph-suite))                                                                               |
@@ -2576,6 +3009,8 @@ _The engines are new code for published ideas: each work, in the order it appear
 | **1950** · Lanczos, eigenvalues by iteration[^lanczos]               | finding the lowest modes of a letter, run on the inverse ([Glyph Suite](#glyph-suite))                                                                 |
 | **1957** · Abrikosov, whirls in superconductors[^abrikosov]          | why holes stand on a lattice, and what they cost ([Sonic Orbit](#sonic-orbit))                                                                         |
 | **1962** · Kahn, topological sort[^kahn]                             | recomputing only the affected cells, in order ([Quantum Docs](#quantum-docs))                                                                          |
+| **1957** · Bellman, dynamic programming[^bellman] | reading a row of signs when nobody says where one ends ([Relay](#relay)) |
+| **1960** · Kwan, the postman's round[^kwan] | writing a letter in one go, with little of it twice ([Bone Script](#bone-script)) |
 | **1964** · Kleiner, Roth & Autler, triangles beat squares[^kleiner]  | the 37.1% that a full sheet cannot get under ([Sonic Orbit](#sonic-orbit))                                                                             |
 | **1966** · Kac, the shape of a drum[^kac]                            | the question the Twins answer ([Glyph Suite](#glyph-suite))                                                                                            |
 | **1966** · Moore, interval analysis[^interval]                       | bounds that hold for every choice of inputs, so an answer can be proven out of reach ([Quantum Docs](#quantum-docs))                                   |
@@ -2584,17 +3019,25 @@ _The engines are new code for published ideas: each work, in the order it appear
 | **1973** · Pratt, top-down operator precedence[^pratt]               | the formula parser and its binding powers ([Quantum Docs](#quantum-docs))                                                                              |
 | **1973** · Chowning, FM synthesis[^chowning]                         | the bell voice, two-operator FM; the code does not cite it ([Sonic Orbit](#sonic-orbit))                                                               |
 | **1976** · Linnainmaa, reverse accumulation[^ad]                     | every slope of an answer from one sweep back through its formulas ([Quantum Docs](#quantum-docs))                                                      |
+| **1979** · Otsu, where to cut a grey picture[^otsu] | how every engine in the relay looks at what it gets ([Relay](#relay)) |
 | **1983** · Gray & Scott, autocatalysis[^grayscott]                   | the autocatalytic reaction terms; the diffusion form is Pearson's ([Flicker Field](#flicker-field))                                                    |
+| **1983** · Kirkpatrick, Gelatt & Vecchi, simulated annealing[^annealing] | moving letters until three words agree, and taking a loss now and then on the way ([Caustic Lens](#caustic-lens)) |
 | **1984** · Griffin & Lim, sound from its spectrogram[^griffin]       | the problem, solved here in another way ([Sonic Orbit](#sonic-orbit))                                                                                  |
 | **1984** · Zhang & Suen, thinning[^zhang]                            | the line down the middle of every strut ([Bone Script](#bone-script))                                                                                  |
+| **1985** · Bobrow, Dubowsky & Gibson, the fastest way along a path[^bobrow] | how much of its turn the crank gives to each stroke ([Bone Script](#bone-script)) |
 | **1989** · Liu & Nocedal, L-BFGS[^lbfgs]                             | the way down for 24,576 samples at once ([Sonic Orbit](#sonic-orbit))                                                                                  |
 | **1989** · Bendsøe, material as a density[^bendsoe]                  | growing a shape cell by cell, with half a cell made a bad bargain ([Bone Script](#bone-script))                                                        |
 | **1991** · Brenier, polar factorisation[^brenier]                    | the one map of light that never folds, as the gradient of a convex function ([Caustic Lens](#caustic-lens))                                            |
 | **1992** · Spall, SPSA[^spall]                                       | the gradient-free search the adjoint is measured against ([Holo Cascade](#holo-cascade))                                                               |
 | **1992** · Gordon, Webb & Wolpert, isospectral drums[^gordon]        | the two shapes behind the Twins ([Glyph Suite](#glyph-suite))                                                                                          |
 | **1993** · Pearson, complex patterns[^pearson]                       | the (F, k) plane the presets sit in, and the lab's Pearson map ([Flicker Field](#flicker-field))                                                       |
+| **1993** · Levesque & Verlet, motion that can be undone[^verlet] | a step in whole numbers that loses nothing ([Glyph Suite](#glyph-suite)) |
+| **1995** · Taubin, fair surfaces[^taubin] | smoothing that does not waste thin posts away ([Caustic Lens](#caustic-lens)) |
+| **1996** · Marques-Silva & Sakallah, learning from dead ends[^grasp] | the solver that looks for a word's past ([Flicker Field](#flicker-field)) |
+| **1998** · Gibson, surface nets[^nets] | a surface whose points never leave the cell they were born in ([Caustic Lens](#caustic-lens)) |
 | **1999** · Stam, Stable Fluids[^stam]                                | the unconditionally stable fluid solver ([Holo Cascade](#holo-cascade))                                                                                |
 | **1999** · Yu, Manolios & Lamport, TLC[^tlc]                         | states met once, nearest first, so that a counterexample is short ([Sense Grid](#sense-grid))                                                          |
+| **2001** · Moskewicz et al., Chaff[^chaff] | asking first about what has just made trouble ([Flicker Field](#flicker-field)) |
 | **2001** · Fedkiw, Stam & Jensen, vorticity confinement[^fedkiw]     | the force that restores small swirls ([Holo Cascade](#holo-cascade))                                                                                   |
 | **2001** · Osher & Santosa, shaping drums by level sets[^osher]      | an outline that moves as the zero line of a field ([Glyph Suite](#glyph-suite))                                                                        |
 | **2002** · Gibou et al., irregular domains[^gibou]                   | a symmetric Laplacian that knows where an outline cuts a cell ([Glyph Suite](#glyph-suite))                                                            |
@@ -2602,6 +3045,8 @@ _The engines are new code for published ideas: each work, in the order it appear
 | **2003** · Bjorklund, even timing[^bjorklund]                        | the necklaces the closed-form rhythm reproduces ([Sonic Orbit](#sonic-orbit))                                                                          |
 | **2004** · McNamara et al., the adjoint method[^mcnamara]            | finding a fluid's control forces with one reverse run; the GPU passes are this project's ([Holo Cascade](#holo-cascade))                               |
 | **2005** · Toussaint, Euclidean rhythms[^toussaint]                  | the four voices' patterns ([Sonic Orbit](#sonic-orbit))                                                                                                |
+| **2009** · Mitra & Pauly, Shadow Art[^shadowart] | several pictures in one solid's shadows, and bending them until they agree; moving letters, one connected piece and the proof of what cannot be are this project's ([Caustic Lens](#caustic-lens)) |
+| **2009** · Audemard & Simon, which lessons to keep[^glucose] | when the solver starts again, and what it forgets ([Flicker Field](#flicker-field)) |
 | **2010** · Donzé & Maler, robust satisfaction[^robust]               | the margin that turns a test into a number, so that words can be asked for ([Quantum Docs](#quantum-docs))                                             |
 | **2011** · Shapiro et al., CRDTs[^shapiro]                           | the LWW-Map as a join-semilattice ([Sense Grid](#sense-grid))                                                                                          |
 | **2011** · Wang, Lazarov & Sigmund, projection[^wang]                | the sharpening that leaves no strut too thin to cut ([Bone Script](#bone-script))                                                                      |
@@ -2611,6 +3056,8 @@ _The engines are new code for published ideas: each work, in the order it appear
 | **2014** · Amir, Aage & Lazarov, multigrid for growing shapes[^amir] | solving a plate of thin struts in a few rounds, on any grid ([Bone Script](#bone-script))                                                              |
 | **2014** · Schwartzburg et al., caustic design[^schwartzburg]        | the idea of shaping a pane by optimal transport; the solver here is another ([Caustic Lens](#caustic-lens))                                            |
 | **2015** · Flandrin, zeros of a spectrogram[^flandrin]               | counting the holes, and knowing that there is nothing else ([Sonic Orbit](#sonic-orbit))                                                               |
+| **2015** · Kingma &amp; Ba, Adam[^adam]                                 | how far to move each number of the rule after a lesson ([Flicker Field](#flicker-field))                                                                |
+| **2020** · Mordvintsev et al., growing cells[^nca]                   | a rule for cells that grows a picture, taught through its own steps, with a pool and with cuts; the passes, the derivative and genes for each letter are this project's ([Flicker Field](#flicker-field)) |
 | **2020** · Ottosson, OKLab[^ottosson]                                | the engines' colour ramps and dye hues ([Surface](#surface), [Holo Cascade](#holo-cascade))                                                            |
 | **2020** · Jacobs & Léger, back-and-forth method[^bfm]               | solving the transport on the grid, fast enough to do while you type ([Caustic Lens](#caustic-lens))                                                    |
 
@@ -2644,9 +3091,10 @@ The engine's share by module is in the [Deep dives](#-deep-dives) table. The ann
 
 ```text
 src/
-├── routes/                 19 pages, the journal's hidden while it is empty
+├── routes/                 20 pages, the journal's hidden while it is empty
 │                           robots.txt · sitemap.xml · rss.xml · search.json
 │   ├── labs/[slug]/        lab page: load the lab with the page
+│   ├── labs/relay/         one word through six engines
 │   ├── contact/            server form action (not prerendered)
 │   └── colophon/           counts engine lines, shaders and tests at build
 ├── lib/
@@ -2656,11 +3104,17 @@ src/
 │   │   ├── random.ts       seeded random
 │   │   ├── gl/             context probe and recovery, programs, passes
 │   │   ├── optics/         a glass and its light          → Caustic Lens
+│   │   ├── shadow/         a solid and its shadows        → Caustic Lens
 │   │   ├── bone/           plates, growth, struts, a floor → Bone Script
+│   │   ├── writer/         strokes, cams, a machine       → Bone Script
 │   │   ├── fluid/          Stable Fluids and an adjoint   → Holo Cascade
+│   │   ├── tissue/         cells, their rule, its lessons → Flicker Field
+│   │   ├── life/           a rule, a solver, checked proofs → Flicker Field
 │   │   ├── reaction/       Gray–Scott                     → Flicker Field
 │   │   ├── audio/          found sounds, synth, theory    → Sonic Orbit
 │   │   ├── glyph/          drums, particles, workers      → Glyph Suite
+│   │   ├── gas/            marbles, forwards and back     → Glyph Suite
+│   │   ├── relay/          six engines in a row, a reader → Relay
 │   │   ├── crdt/           HLC, LWW-Map, network, replica, every order → Sense Grid
 │   │   └── calc/           parser, sheet, tape, interval… → Quantum Docs
 │   ├── components/labs/    controls/ (Instrument frame; Range, Toggle, WordField…),
@@ -2922,8 +3376,10 @@ _The terms this page uses, in one line each._
 | **ADR**                   | Architecture decision record: one decision, its context and its consequence, in `docs/adr`                                                                                                                                                                |
 | **Adjoint**               | One run through a solver from last step to first, giving the slope of one result with respect to every input at once                                                                                                                                      |
 | **Advection**             | Moving a quantity along the velocity field                                                                                                                                                                                                                |
+| **Annealing** | Trying small changes by lot, and keeping even some that make things worse, fewer and fewer as time goes on ([Caustic Lens](#caustic-lens)) |
 | **Anti-entropy**          | Replicas periodically resend full state to repair whatever the network lost                                                                                                                                                                               |
 | **BPM**                   | Beats per minute; Sonic Orbit counts four sixteenth-note steps to a beat                                                                                                                                                                                  |
+| **Cell**                  | One square of a grid that holds a few numbers and changes them by looking at its neighbours ([Flicker Field](#flicker-field)) |
 | **Caustic**               | The bright figure that a curved surface makes of the light it bends                                                                                                                                                                                       |
 | **Chunk**                 | A separately loaded JavaScript file; opening a lab loads, through `registry.ts`, its own chunk (two for Quantum Docs) and the chunks it shares with other labs; every worker starts from a file of its own, and Glyph Suite fetches Drum when you open it |
 | **CLS**                   | Cumulative Layout Shift: how far visible content jumps while a page loads                                                                                                                                                                                 |
@@ -2961,6 +3417,7 @@ _The terms this page uses, in one line each._
 | **Look-ahead scheduling** | A coarse timer that books events a short window ahead on a precise clock                                                                                                                                                                                  |
 | **LWW-Map**               | Last-writer-wins map: for each key, the entry with the greatest stamp wins                                                                                                                                                                                |
 | **Multigrid**             | Solving on coarser copies of a grid, where long bends are short, to speed up the fine one                                                                                                                                                                 |
+| **Neural cellular automaton** | Cells that all follow one small network, found by teaching ([Flicker Field](#flicker-field)) |
 | **Necklace**              | A rhythm read as a circle, so its rotations count as one pattern                                                                                                                                                                                          |
 | **OffscreenCanvas**       | A canvas whose drawing context can live in a worker                                                                                                                                                                                                       |
 | **OKLab**                 | A perceptual colour space, used here for mixing and hue rotation                                                                                                                                                                                          |
@@ -2989,7 +3446,7 @@ _The terms this page uses, in one line each._
 | **Vorticity confinement** | A force that restores small swirls lost to numerical diffusion                                                                                                                                                                                            |
 | **WCAG**                  | Web Content Accessibility Guidelines; the tests check level AA of version 2.2                                                                                                                                                                             |
 | **Web Vitals**            | The page-experience metrics LCP, CLS and INP, plus TTFB                                                                                                                                                                                                   |
-| **Wordmark**              | The site's name set as a graphic: Flicker Field grows from MK.01, and Glyph Suite's particles draw Mk.01 by default                                                                                                                                       |
+| **Wordmark**              | The site's name set as a graphic: Flicker Field's chemistry grows from MK.01, and Glyph Suite's particles draw Mk.01 by default                                                                                                                                       |
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
@@ -3073,6 +3530,36 @@ Each engine stands on published work, cited in [Deep dives](#-deep-dives), [Line
 [^wang]: F. Wang, B. S. Lazarov and O. Sigmund, "On projection methods, convergence and robust formulations in topology optimization," _Structural and Multidisciplinary Optimization_ 43, 2011. Cited in [`grow.ts`](src/lib/engine/bone/grow.ts).
 
 [^amir]: O. Amir, N. Aage and B. S. Lazarov, "On multigrid-CG for efficient topology optimization," _Structural and Multidisciplinary Optimization_ 49, 2014. Cited in [`plate.ts`](src/lib/engine/bone/plate.ts).
+
+[^nca]: A. Mordvintsev, E. Randazzo, E. Niklasson and M. Levin, "Growing Neural Cellular Automata," _Distill_, 2020, [doi:10.23915/distill.00023](https://distill.pub/2020/growing-ca). Cited in [`rule.ts`](src/lib/engine/tissue/rule.ts).
+
+[^adam]: D. P. Kingma and J. Ba, "Adam: A Method for Stochastic Optimization," _ICLR_, 2015 ([arXiv:1412.6980](https://arxiv.org/abs/1412.6980)). Named in [`shaders.ts`](src/lib/engine/tissue/shaders.ts).
+
+[^annealing]: S. Kirkpatrick, C. D. Gelatt and M. P. Vecchi, "Optimization by Simulated Annealing," _Science_ 220(4598), 1983. Cited in [`arrange.ts`](src/lib/engine/shadow/arrange.ts).
+
+[^nets]: S. F. F. Gibson, "Constrained Elastic Surface Nets: Generating Smooth Surfaces from Binary Segmented Data," _MICCAI_, 1998, [doi:10.1007/BFb0056277](https://doi.org/10.1007/BFb0056277). Cited in [`skin.ts`](src/lib/engine/shadow/skin.ts).
+
+[^taubin]: G. Taubin, "A Signal Processing Approach to Fair Surface Design," _SIGGRAPH_, 1995. Cited in [`skin.ts`](src/lib/engine/shadow/skin.ts).
+
+[^shadowart]: N. J. Mitra and M. Pauly, "Shadow Art," _ACM Transactions on Graphics_ 28(5), 2009. Cited in [`carve.ts`](src/lib/engine/shadow/carve.ts).
+
+[^loschmidt]: J. Loschmidt, "Über den Zustand des Wärmegleichgewichtes eines Systems von Körpern mit Rücksicht auf die Schwerkraft," _Sitzungsberichte der Kaiserlichen Akademie der Wissenschaften, Wien_ 73, 1876.
+
+[^verlet]: D. Levesque and L. Verlet, "Molecular dynamics and time reversibility," _Journal of Statistical Physics_ 72, 1993. Cited in [`gas.ts`](src/lib/engine/gas/gas.ts).
+
+[^kwan]: M.-K. Kwan, "Graphic programming using odd or even points," _Acta Mathematica Sinica_ 10, 1960; in English in _Chinese Mathematics_ 1, 1962. Cited in [`strokes.ts`](src/lib/engine/writer/strokes.ts).
+
+[^bobrow]: J. E. Bobrow, S. Dubowsky and J. S. Gibson, "Time-Optimal Control of Robotic Manipulators Along Specified Paths," _The International Journal of Robotics Research_ 4(3), 1985. Cited in [`machine.ts`](src/lib/engine/writer/machine.ts).
+
+[^grasp]: J. P. Marques-Silva and K. A. Sakallah, "GRASP: A New Search Algorithm for Satisfiability," _ICCAD_, 1996. Cited in [`solver.ts`](src/lib/engine/life/solver.ts).
+
+[^chaff]: M. W. Moskewicz, C. F. Madigan, Y. Zhao, L. Zhang and S. Malik, "Chaff: Engineering an Efficient SAT Solver," _DAC_, 2001. Cited in [`solver.ts`](src/lib/engine/life/solver.ts).
+
+[^glucose]: G. Audemard and L. Simon, "Predicting Learnt Clauses Quality in Modern SAT Solvers," _IJCAI_, 2009. Cited in [`solver.ts`](src/lib/engine/life/solver.ts).
+
+[^otsu]: N. Otsu, "A Threshold Selection Method from Gray-Level Histograms," _IEEE Transactions on Systems, Man, and Cybernetics_ 9(1), 1979. Cited in [`picture.ts`](src/lib/engine/relay/picture.ts).
+
+[^bellman]: R. Bellman, _Dynamic Programming_, Princeton University Press, 1957. Named in [`reader.ts`](src/lib/engine/relay/reader.ts).
 
 [^stam]: J. Stam, "Stable Fluids," _SIGGRAPH_, 1999. Cited in [`fluid/scene.ts`](src/lib/engine/fluid/scene.ts).
 

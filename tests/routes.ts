@@ -14,6 +14,7 @@ export const routes = [
   "/labs/sense-grid",
   "/labs/quantum-docs",
   "/labs/flicker-field",
+  "/labs/relay",
   "/about",
   "/contact",
   "/colophon",

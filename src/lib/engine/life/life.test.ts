@@ -5,6 +5,7 @@ import { sow } from "./letters";
 import { past, plotsOf, ROOM } from "./past";
 import { clausesFor, lives, step, type Field } from "./rule";
 import { createSolver, not } from "./solver";
+import { inOrder } from "./letters";
 
 /** Runs a generator to its end. */
 function finish<T, R>(work: Generator<T, R>): R {
@@ -221,3 +222,19 @@ function lengthOf(lemmas: Int32Array, share: number) {
   while (at < share * lemmas.length) at += 1 + lemmas[at];
   return at;
 }
+
+describe("the letters of a word", () => {
+  it("stand from left to right, whichever way the word is read", () => {
+    expect(inOrder("Mk.01")).toEqual(["M", "k", ".", "0", "1"]);
+    expect(inOrder("שלום").join("")).toBe([..."שלום"].reverse().join(""));
+    // Digits run from left to right in any word, and the first letter says which side comes first.
+    expect(inOrder("של12")).toEqual(["1", "2", "ל", "ש"]);
+    expect(inOrder("A של")).toEqual(["A", " ", "ל", "ש"]);
+  });
+
+  it("are one sign where the script joins them", () => {
+    expect(inOrder("سلام")).toEqual(["سلام"]);
+    expect(inOrder("हिन्दी")).toEqual(["हिन्दी"]);
+    expect(inOrder("빛나")).toEqual(["빛", "나"]);
+  });
+});

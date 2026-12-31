@@ -17,7 +17,7 @@ const open = async (page: Page, word: string) => {
 };
 /** Moves the slider as a hand does, and lets the picture follow. */
 const turnTo = async (page: Page, generation: number) => {
-  await page.getByLabel("Generation").fill(String(generation));
+  await page.getByRole("slider", { name: "Generation" }).fill(String(generation));
   await expect(page.locator(".hud")).toContainText(
     new RegExp(`Generation [−+]?${Math.abs(generation)}\\b`, "i"),
   );
@@ -46,7 +46,7 @@ test("a new word is a new search, and a blank one is none", async ({ page }) => 
   await expect(said(page)).toHaveText(found("Z"), { timeout: 90_000 });
   await page.getByLabel("Word", { exact: true }).fill("  ");
   await expect(said(page)).toHaveText("Type a word to look for its past.");
-  await expect(page.getByRole("button", { name: "One further back" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Further back" })).toHaveAttribute(
     "aria-disabled",
     "true",
   );
@@ -57,7 +57,7 @@ test("one further back is one more generation, or it says that none was found", 
 }) => {
   await open(page, "I");
   const far = await reading(page, "Generations back");
-  await page.getByRole("button", { name: "One further back" }).click();
+  await page.getByRole("button", { name: "Further back" }).click();
   await expect(said(page)).toHaveText(/^Looking/);
   await expect(said(page)).toHaveText(found("I"), { timeout: 90_000 });
   if ((await reading(page, "Generations back")) === far)
@@ -68,18 +68,56 @@ test("one further back is one more generation, or it says that none was found", 
 
 test("grows a pattern that nothing can become, and proves it", async ({ page }) => {
   await page.goto("/labs/flicker-field#life");
-  await page.getByRole("button", { name: "Eden", exact: true }).click();
+  await page.getByRole("button", { name: "Grow a garden of Eden" }).click();
+  await expect(page).toHaveURL(/life=eden$/);
   await expect(said(page)).toHaveText("Growing a pattern that nothing can become.");
   await expect(said(page)).toHaveText("Proven: nothing can become this pattern.", {
     timeout: 120_000,
   });
-  expect(await reading(page, "Pasts left")).toBe(0);
+  expect(await reading(page, "Open ends")).toBe(0);
   const steps = await reading(page, "Steps of the proof");
   expect(steps).toBeGreaterThan(1000);
   expect(await reading(page, "Checked")).toBe(steps);
-  // Typing a word leaves the garden.
+  // The button has nothing more to do, and a link to the word leaves the garden.
+  await page.getByRole("button", { name: "Grow a garden of Eden" }).click({ force: true });
+  await expect(said(page)).toHaveText("Proven: nothing can become this pattern.");
   await page.getByLabel("Word", { exact: true }).fill("I");
   await expect(said(page)).toHaveText(found("I"), { timeout: 90_000 });
+  await expect(page).toHaveURL(/#word=I&life$/);
+});
+
+test("a link opens the garden, and the page stays smooth while it grows", async ({ page }) => {
+  await page.goto("/labs/flicker-field#life=eden");
+  await expect(page.locator(".hud")).toContainText(/Open ends \/ [1-9]/i, { timeout: 30_000 });
+  // Its future is worked out when somebody asks for it, and not for each of its cells.
+  const stalls = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let [last, late] = [performance.now(), 0];
+        const end = last + 2000;
+        const look = (now: number) => {
+          if (now - last > 34) late += now - last;
+          last = now;
+          if (now < end) requestAnimationFrame(look);
+          else resolve(late);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  expect(stalls).toBeLessThan(700);
+});
+
+test("nothing plays before there is a past, and the view turns by keys", async ({ page }) => {
+  await page.goto("/labs/flicker-field#life");
+  await page.getByLabel("Word", { exact: true }).fill("  ");
+  await expect(said(page)).toHaveText("Type a word to look for its past.");
+  await page.getByRole("button", { name: "Play" }).click({ force: true });
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Generation" })).toHaveValue("0");
+  const side = page.getByRole("slider", { name: "Seen from the side" });
+  await side.focus();
+  await side.press("ArrowRight");
+  await expect(side).toHaveValue("30");
 });
 
 test.describe("with reduced motion", () => {

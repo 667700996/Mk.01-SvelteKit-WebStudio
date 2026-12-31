@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { fragment } from './address';
 	import WordInput from './controls/WordInput.svelte';
 	import { madeOf, newestWord } from './made.svelte';
 	import { followWord, giveWord, lastWord, leaveWord, linkTo, media } from './word';
@@ -16,6 +17,7 @@
 		Shadow: 'A solid with the word for a shadow, and two more words from other sides',
 		Ink: 'The pushes that make a fluid write it',
 		Particles: 'A swarm on springs. Nothing is worked out here, so nothing is checked',
+		Marbles: 'A gas that comes together as the word, by the laws of motion alone',
 		Drums: 'A drum skin on the outline of each letter',
 		Sound: 'A sound that looks like the word when it is drawn',
 		Bone: 'The least bone that holds a weight on the letters',
@@ -39,7 +41,7 @@
 
 <section class="wrap bench" aria-labelledby="bench-title">
 	<div class="ask">
-		<h2 id="bench-title" class="h3">One word, eleven ways to make it</h2>
+		<h2 id="bench-title" class="h3">One word, twelve ways to make it</h2>
 		<label class="sr-only" for="bench-word">Word</label>
 		<WordInput
 			id="bench-word"
@@ -52,9 +54,13 @@
 		/>
 		<p class="label tabular" aria-live="polite">{done} of {checked.length} checked</p>
 		<p class="note">
-			Take it from lab to lab. Nine of them check what they made, and leave here what the check
+			Take it from lab to lab. Ten of them check what they made, and leave here what the check
 			found, until the page is reloaded. Sense Grid and Quantum Docs take no word: they work on
 			edits and on formulas.
+		</p>
+		<p class="note">
+			Or have six of them pass it on, each from the picture that the one before it made:
+			<a class="link" href={live ? `/labs/relay${fragment({ word: word.trim() || undefined })}` : '/labs/relay'}>the relay</a>.
 		</p>
 	</div>
 	<ul role="list">
@@ -106,7 +112,7 @@
 		border-bottom: var(--hairline) solid var(--line);
 	}
 
-	a {
+	li a {
 		display: grid;
 		grid-template-columns: 9rem 1fr auto;
 		gap: var(--space-4);
@@ -157,7 +163,7 @@
 	}
 
 	@media (max-width: 47.99rem) {
-		a {
+		li a {
 			grid-template-columns: 6.5rem 1fr auto;
 			gap: var(--space-3);
 		}
