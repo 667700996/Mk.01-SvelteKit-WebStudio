@@ -17,6 +17,14 @@ const highlights: [slug: string, highlight: string][] = [
     "Neither the glass nor the solid knows the word: rays do. Both are worked out backwards from the light, then checked forwards, by two million rays or by the triangles of the finished solid, and either can be saved for a workshop.",
   ],
   [
+    "one-cut",
+    "The folds are not a drawing from a book. The page works out every one of them for your word, and the order of a hundred layers and more, and then a second program checks that no paper goes through paper. You can save the folds and print them.",
+  ],
+  [
+    "nine-points",
+    "Nine are as many as four bars can take, and how many machines there are for them was worked out in 1992. The page leads all of them to your points, runs each one, and tells those that could be built from those that exist only on paper. Or it counts them again, from nothing, on your device.",
+  ],
+  [
     "bone-script",
     "Drag the weight, and the bone grows after it, with a proof of how little any shape at all could do with. Or have the word written: the page finds its strokes, the smallest cams that can carry a pen along them, and what those cams really write.",
   ],

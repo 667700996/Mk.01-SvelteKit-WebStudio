@@ -30,6 +30,12 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
     lab: "holo-cascade",
     technique: "Stable Fluids and their discrete adjoint",
   },
+  fold: { name: "Fold", lab: "one-cut", technique: "Straight skeleton, layers by proof" },
+  linkage: {
+    name: "Linkage",
+    lab: "nine-points",
+    technique: "Homotopy continuation, monodromy",
+  },
   tissue: { name: "Tissue", lab: "flicker-field", technique: "Neural cellular automaton, taught" },
   life: { name: "Life", lab: "flicker-field", technique: "SAT solver, checked proofs" },
   reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
@@ -37,9 +43,16 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
   gas: { name: "Gas", lab: "glyph-suite", technique: "Reversible dynamics in whole numbers" },
   glyph: { name: "Glyph", lab: "glyph-suite", technique: "Drum equation, Hilbert pairing" },
   relay: { name: "Relay", lab: "relay", technique: "Six engines in a row, and a blind reader" },
+  commission: {
+    name: "Commission",
+    lab: "pieces",
+    technique: "One question for six engines, and their stages",
+  },
+  works: { name: "Works", lab: "pieces", technique: "Context mixing, arithmetic coding, seals" },
   crdt: { name: "CRDT", lab: "sense-grid", technique: "HLC + LWW-Map, anti-entropy" },
   calc: { name: "Calc", lab: "quantum-docs", technique: "Pratt parser, Kahn + Tarjan" },
   gl: { name: "GL", lab: "", technique: "WebGL2 passes, targets, diagnostics" },
+  ground: { name: "Ground", lab: "", technique: "Planar maps, SAT, sparse equations" },
   core: { name: "Core", lab: "", technique: "Canvas lifecycle, OKLab colour, seeded PRNG" },
 };
 
@@ -70,6 +83,8 @@ function engineStats() {
     total.shaders += entry.shaders;
     total.tests += entry.tests;
   }
+  const unnamed = [...stats.keys()].filter((folder) => !(folder in ENGINES));
+  if (unnamed.length) throw new Error(`The colophon does not name ${unnamed.join(", ")}`);
   const engines = Object.entries(ENGINES).map(([folder, meta]) => ({
     ...meta,
     folder,

@@ -1,14 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { TUNINGS } from "./chords";
 import { between, distances } from "./distance";
 import { discover, modes, type Level } from "./membrane";
-import { inlay, loops, simplify, toSvg } from "./outline";
+import { inlay, loops, simplify, toSvg } from "../ground/outline";
 import { solveSkins, type Bend, type Skin } from "./skins";
 import { polygonLevel } from "./twins";
 import { check, crossings, cut, mistuned, slopesOf, tune, type Tuning } from "./tune";
 
 // Every one of these solves dozens of drums.
-vi.setConfig({ testTimeout: 30_000 });
 
 const { PI, abs, hypot, max, min, sqrt } = Math;
 

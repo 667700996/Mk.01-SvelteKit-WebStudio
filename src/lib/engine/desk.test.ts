@@ -147,6 +147,38 @@ describe("a crew", () => {
     vi.unstubAllGlobals();
   });
 
+  it("goes on with the others where nothing may come of one", () => {
+    cores(2);
+    Clerk.all = [];
+    const news: [number, number][] = [];
+    const [done, failed, nothing] = [vi.fn(), vi.fn(), vi.fn()];
+    const crew = createCrew<number, number>(
+      () => new Clerk() as unknown as Worker,
+      async () => counting,
+      { news: (part, n) => news.push([part, n]), done, failed, nothing },
+    );
+    crew.start([1, 2, 3]);
+    const [only] = Clerk.all;
+    only.say({ id: 1, news: 10 });
+    only.say({ id: 1, done: true });
+    only.say({ id: 2, failed: "no" });
+    expect(nothing.mock.calls).toEqual([[1]]);
+    expect(done).not.toHaveBeenCalled();
+    // The next part is taken up all the same, by this worker or by a new one.
+    const last = Clerk.all.at(-1)!;
+    const { id, job } = last.posted.at(-1)!;
+    expect(job).toBe(3);
+    last.say({ id, news: 30 });
+    last.say({ id, done: true });
+    expect(done).toHaveBeenCalledOnce();
+    expect(failed).not.toHaveBeenCalled();
+    expect(news).toEqual([
+      [0, 10],
+      [2, 30],
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("does all of it here when no worker can start", async () => {
     const { crew, news, done } = gather(() => {
       throw new Error("blocked");

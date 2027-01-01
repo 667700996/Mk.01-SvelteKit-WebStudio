@@ -21,7 +21,7 @@
 <PageHeader
 	label="Mk.01 Labs — {pad(data.experiments.length)} experiments"
 	title="Living web experiments."
-	lead="Say what you want, and the page works out how: a glass that throws your word, the bone that holds it up, the numbers that give your answer. Then it runs the result forwards, to check. Eight experiments, each on an engine written for it."
+	lead="Say what you want, and the page works out how: a glass that throws your word, the bone that holds it up, the numbers that give your answer. Then it runs the result forwards, to check. Nine experiments, each on an engine written for it."
 />
 
 <Bench labs={Object.fromEntries(data.experiments.map(({ slug, title }) => [slug, title]))} />

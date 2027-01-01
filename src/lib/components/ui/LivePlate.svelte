@@ -225,58 +225,14 @@
 
 <style>
 	.plate {
-		position: relative;
-		width: 100%;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--radius-l);
-		background: var(--bg-raised);
-		color: var(--fg);
-		overflow: hidden;
-		isolation: isolate;
 		cursor: crosshair;
 		touch-action: pan-y;
 		user-select: none;
 		-webkit-user-select: none;
-		container-type: inline-size;
-	}
-
-	svg {
-		position: absolute;
-		inset: 8%;
-		width: 84%;
-		height: 84%;
-		overflow: visible;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1;
-	}
-
-	svg :global(*) {
-		vector-effect: non-scaling-stroke;
-	}
-
-	.ink-faint {
-		stroke: var(--fg-3);
-		fill: var(--fg-3);
-		opacity: 0.55;
-	}
-
-	.solid {
-		fill: currentColor;
-		stroke: none;
-	}
-
-	.accent {
-		fill: var(--accent);
-		stroke: none;
 	}
 
 	figcaption {
-		position: absolute;
-		inset: auto var(--space-5) var(--space-4);
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-4);
 		pointer-events: none;
 	}
 

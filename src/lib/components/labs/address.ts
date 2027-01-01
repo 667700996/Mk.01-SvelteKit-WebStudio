@@ -1,6 +1,6 @@
 /**
  * What the address says of a lab, after the #: `#word=LIGHT`, `#shadow`, `#marbles`, `#drum`, `#sung`,
- * `#machine`, `#life`, `#life=eden`, `#chemistry`, `#orders`, or `#word=SUN&shadow&second=MOON&third=STARS`.
+ * `#machine`, `#outline`, `#outline=4_4-20_4-12_21.5`, `#points=-58_-20*-30_-19*…`, `#life`, `#life=eden`, `#chemistry`, `#orders`, or `#word=SUN&shadow&second=MOON&third=STARS`.
  * A link can carry it, a reload keeps it, and no server is sent it.
  */
 import { replaceState } from "$app/navigation";
@@ -15,6 +15,8 @@ const NAMES = [
   "drum",
   "sung",
   "machine",
+  "outline",
+  "points",
   "life",
   "chemistry",
   "orders",

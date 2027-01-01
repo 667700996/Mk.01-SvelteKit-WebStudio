@@ -4,7 +4,7 @@
  * asked for, every skin is then bent until its shape has it (tune.ts).
  */
 import { discover, modes, type Membrane } from "./membrane";
-import { inlay } from "./outline";
+import { inlay } from "../ground/outline";
 import { mallets } from "./strike";
 import { check, cut, tune, type Tuning } from "./tune";
 

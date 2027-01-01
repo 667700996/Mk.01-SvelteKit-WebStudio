@@ -2,9 +2,9 @@
  * Life, with time for a third dimension. Each generation is a layer of cubes: the newest in front,
  * the ones before it behind, so that a pattern's history is a solid, and the word a layer in it.
  */
-import { luminance, readTokens, type RGB } from "../color";
 import { createCrew, createDesk } from "../desk";
-import { createGL, createProgram, setUniform } from "../gl";
+import { createGL, createProgram, give } from "../gl";
+import { listen, paletteOf, type Palette } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import { framed } from "../view";
 import { typeReady } from "../word";
@@ -429,7 +429,7 @@ export function createLifeScene(
   /** From above or below. How far round it is seen from is in the params, for the slider. */
   let tilt = 0.2;
   let hand: { id: number; x: number; y: number } | null = null;
-  const listeners = {
+  const unlisten = listen(canvas, {
     pointerdown(event: PointerEvent) {
       if (event.button) return;
       hand = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -446,13 +446,11 @@ export function createLifeScene(
     },
     pointerup: () => void (hand = null),
     pointercancel: () => void (hand = null),
-  };
-  for (const [name, listener] of Object.entries(listeners))
-    canvas.addEventListener(name, listener as EventListener);
+  });
 
   // A frame -------------------------------------------------------------------------
 
-  let palette: { uPaper: RGB; uInk: RGB; uAccent: RGB; uDark: number } | null = null;
+  let palette: Palette;
   const turned = () => {
     const angle = (params.turn * Math.PI) / 180;
     return [Math.cos(angle), Math.sin(angle)];
@@ -483,8 +481,7 @@ export function createLifeScene(
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, { uPaper: "--bg-raised", uInk: "--fg", uAccent: "--accent" });
-      palette = { ...t, uDark: luminance(t.uPaper) < 0.2 ? 1 : 0 };
+      palette = paletteOf(canvas);
     },
     motion(reduced) {
       if (!reduced) return;
@@ -506,7 +503,7 @@ export function createLifeScene(
       const deep = 1 + Math.min(12, Math.max(0, now - from));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(...palette!.uPaper, 1);
+      gl.clearColor(...palette.uPaper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
@@ -516,7 +513,7 @@ export function createLifeScene(
       if (last > first) {
         program.use();
         const uniforms = {
-          ...palette!,
+          ...palette,
           uNow: now,
           uTrail: TRAIL,
           uAspect: aspect,
@@ -526,8 +523,7 @@ export function createLifeScene(
           uView: frame(half[0] * wide, half[1] * wide, deep, aspect),
           uCounts: params.eden ? 0 : 1,
         };
-        for (const [name, value] of Object.entries(uniforms))
-          if (program.uniforms[name]) setUniform(gl, program.uniforms[name], value, () => 0);
+        give(gl, program, uniforms);
         gl.bindVertexArray(vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.enableVertexAttribArray(0);
@@ -552,8 +548,7 @@ export function createLifeScene(
       crew.stop();
       desk.destroy();
       surface?.destroy();
-      for (const [name, listener] of Object.entries(listeners))
-        canvas.removeEventListener(name, listener as EventListener);
+      unlisten();
       ctx.dispose();
     },
   };

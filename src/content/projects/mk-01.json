@@ -15,12 +15,12 @@
   },
   "figures": [
     {
-      "value": "6",
+      "value": "9",
       "label": "interactive labs, each on an engine written for it"
     },
     {
-      "value": "46",
-      "label": "GLSL shaders, written by hand"
+      "value": "1",
+      "label": "person, who wrote every part of it"
     },
     {
       "value": "0",
@@ -30,8 +30,8 @@
   "chapters": [
     {
       "id": "labs",
-      "title": "Eight labs",
-      "description": "A pane of glass that writes with light, a fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, a document whose numbers are formulas, and bone that grows to hold a weight."
+      "title": "Ten labs",
+      "description": "A pane of glass that writes with light, a sheet of paper that one cut turns into a word, a fluid that writes words, a reaction–diffusion field, a synthesiser, letters that ring as drums, a CRDT on a broken network, a document whose numbers are formulas, and bone that grows to hold a weight."
     },
     {
       "id": "core",

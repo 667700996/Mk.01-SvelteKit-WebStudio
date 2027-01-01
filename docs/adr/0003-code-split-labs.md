@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The eight labs together hold a synthesiser, two GPU solvers, a worker and a
+The nine labs together hold a synthesiser, two GPU solvers, a worker and a
 parser. Loading all of them on any lab page would charge every visitor for
 code they never run.
 

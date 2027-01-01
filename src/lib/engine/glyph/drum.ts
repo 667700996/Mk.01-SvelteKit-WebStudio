@@ -11,9 +11,10 @@
 import { readTokens, rotateHue } from "../color";
 import { createDesk } from "../desk";
 import { createGL, createPass, createTarget, formats, uploadTexture, type Target } from "../gl";
+import { listen } from "../stage";
 import { createSurface } from "../surface";
 import { chordOf, IN_TUNE, type Tuning } from "./chords";
-import { inlay, toSvg } from "./outline";
+import { inlay, toSvg } from "../ground/outline";
 import type { Bend, Skin, SkinJob } from "./skins";
 import { blow, synthesise, voice, type Voice } from "./strike";
 import { twins } from "./twins";
@@ -773,7 +774,7 @@ export function createDrumScene(
     }
     pointer.last = found?.skin ?? null;
   };
-  const listeners = {
+  const unlisten = listen(canvas, {
     pointerdown(event: PointerEvent) {
       if (!(event.buttons & 1)) return;
       const playing = event.pointerType !== "touch";
@@ -799,9 +800,7 @@ export function createDrumScene(
     pointercancel(event: PointerEvent) {
       pointers.delete(event.pointerId);
     },
-  };
-  for (const [name, listener] of Object.entries(listeners))
-    canvas.addEventListener(name, listener as EventListener);
+  });
 
   // A frame -------------------------------------------------------------------
 
@@ -907,8 +906,7 @@ export function createDrumScene(
       destroyed = true;
       rest();
       clearTimeout(settling);
-      for (const [name, listener] of Object.entries(listeners))
-        canvas.removeEventListener(name, listener as EventListener);
+      unlisten();
       desk.destroy();
       void speaker?.ctx.close();
       surface.destroy();

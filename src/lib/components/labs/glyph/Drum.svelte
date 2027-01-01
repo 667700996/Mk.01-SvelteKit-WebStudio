@@ -5,10 +5,10 @@
 -->
 <script lang="ts">
 	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import type { DrumParams, DrumScene, DrumStatus } from '$lib/engine/glyph/drum';
 	import { putDown } from '../made.svelte';
 	import { save } from '../save';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 	import Chip from '../controls/Chip.svelte';
 	import Instrument from '../controls/Instrument.svelte';
@@ -18,8 +18,6 @@
 	import WordField from '../controls/WordField.svelte';
 
 	let { picker }: { picker: Snippet } = $props();
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
 
 	const drumDefaults: DrumParams = {
 		word: 'DRUM',
@@ -39,82 +37,56 @@
 	] as const;
 	const drumWords = ['DRUM', 'BOOM', 'Mk.01', 'Quartz', '북소리'];
 	let drum = $state<DrumParams>({ ...drumDefaults });
-	let drummer: DrumScene | null = null;
-	let drumFps = $state(0);
 	let status = $state<DrumStatus | null>(null);
 	let struckAt = $state<number | null>(null);
 	let spoken = $state('');
 	/** Read from the status, so that it follows the pitch slider. */
 	const struck = $derived(struckAt === null ? undefined : status?.letters[struckAt]);
 
+	const lab = new Stage<DrumScene>({
+		lost: () => {
+			status = struckAt = null;
+			spoken = '';
+		}
+	});
 	/** The drums are fetched when they are asked for: the swarm has no use for them. */
-	const runDrum: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			let gone = false;
-			let stop = () => {};
-			Promise.all([import('$lib/engine/glyph/drum'), import('$lib/engine/gl')]).then(
-				([{ createDrumScene }, { mountScene }]) => {
-					if (gone) return;
-					const events = {
-						onStatus: (s: DrumStatus) => {
-							const turned = s.word !== status?.word || s.phase !== status.phase;
-							status = s;
-							if (!turned) return;
-							struckAt = null;
-							spoken = standing(s);
-						},
-						onStats: (f: number) => (drumFps = f),
-						onStrike: (index: number) => {
-							struckAt = index;
-							const { name, notes, pitches } = status!.letters[index];
-							spoken = notes.length
-								? `${name} rings a chord: ${notes.map(hz).join(', ')}.`
-								: `${name} rings, lowest at ${hz(pitches[0])}.`;
-						}
-					};
-					stop = mountScene<DrumScene>(
-						canvas,
-						() => (drummer = createDrumScene(canvas, drum, events)),
-						{
-							start: () => (paused = false),
-							lost: () => {
-								drummer = null;
-								status = struckAt = null;
-								spoken = '';
-								paused = true;
-								drumFps = 0;
-							},
-							fail: (reason) => (unsupported = reason)
-						}
-					);
+	const run = lab.fetch(async () => {
+		const [{ createDrumScene }, { mountScene }] = await Promise.all([
+			import('$lib/engine/glyph/drum'),
+			import('$lib/engine/gl')
+		]);
+		const create = (canvas: HTMLCanvasElement) =>
+			createDrumScene(canvas, drum, {
+				onStatus: (s) => {
+					const turned = s.word !== status?.word || s.phase !== status.phase;
+					status = s;
+					if (!turned) return;
+					struckAt = null;
+					spoken = standing(s);
 				},
-				() => (unsupported = 'The drums failed to load. Reload the page to try again.')
-			);
-			return () => {
-				gone = true;
-				stop();
-				drummer = null;
-				status = struckAt = unsupported = null;
-				spoken = '';
-				paused = false;
-				drumFps = 0;
-			};
-		});
+				onStats: (f) => (lab.fps = f),
+				onStrike: (index) => {
+					struckAt = index;
+					const { name, notes, pitches } = status!.letters[index];
+					spoken = notes.length
+						? `${name} rings a chord: ${notes.map(hz).join(', ')}.`
+						: `${name} rings, lowest at ${hz(pitches[0])}.`;
+				}
+			});
+		return [mountScene, create];
+	}, 'The drums failed to load. Reload the page to try again.');
 
 	$effect(() => {
 		void [drum.lowest, drum.ring, drum.soft, drum.mode, drum.sound];
-		untrack(() => drummer?.wake());
+		untrack(() => lab.scene?.wake());
 	});
 
 	// Debounced: a new word means new skins, and every one of them is an equation.
-	let drumTimer = 0;
 	const restring = (next: Partial<DrumParams>, delay = 0) => {
 		Object.assign(drum, next);
 		struckAt = null;
-		clearTimeout(drumTimer);
-		drumTimer = window.setTimeout(() => drummer?.restring(), delay);
+		lab.later(() => lab.scene?.restring(), delay);
 	};
-	$effect(() => () => clearTimeout(drumTimer));
 
 	const solved = $derived(status?.phase === 'ready');
 	const hz = (pitch: number) => `${pitch < 100 ? pitch.toFixed(1) : Math.round(pitch)} Hz`;
@@ -159,7 +131,7 @@
 		off === undefined ? '--' : `${off < 10 ? off.toFixed(1) : Math.round(off)} cents`;
 
 	function saveOutline() {
-		const drawing = solved && drummer?.outline();
+		const drawing = solved && lab.scene?.outline();
 		if (drawing) save(drawing, 'image/svg+xml', 'mk01-drum.svg');
 	}
 
@@ -169,9 +141,9 @@
 <Instrument
 	label="Letters as drums"
 	hudLeft={drumReadout}
-	hudRight={drumFps ? `${drumFps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		restring({ ...drumDefaults });
@@ -181,9 +153,9 @@
 	)}
 >
 	{#snippet stage()}
-			<canvas {@attach runDrum} aria-hidden="true"></canvas>
-			<p class="sr-only" aria-live="polite">{unsupported ? '' : spoken}</p>
-			{#if status?.letters.length && !unsupported}
+			<canvas {@attach run} aria-hidden="true"></canvas>
+			<p class="sr-only" aria-live="polite">{lab.unsupported ? '' : spoken}</p>
+			{#if status?.letters.length && !lab.unsupported}
 				<div class="spectrum" aria-hidden="true">
 					{#each status.letters as letter, i (i)}
 						<div class="row" class:lit={struckAt === i}>
@@ -251,14 +223,14 @@
 							class:lit={struckAt === i}
 							aria-disabled={!letter.pitches.length || letter.passing}
 							aria-label="Strike {letter.name}"
-							onclick={() => drummer?.strike(i)}>{letter.name}</button
+							onclick={() => lab.scene?.strike(i)}>{letter.name}</button
 						>
 					{/each}
 					<button
 						type="button"
 						class="key all"
 						aria-disabled={!solved}
-						onclick={() => solved && drummer?.roll()}>Roll</button
+						onclick={() => solved && lab.scene?.roll()}>Roll</button
 					>
 				</div>
 				<p class="note" style:--lines={2}>
@@ -323,7 +295,7 @@
 
 	{#snippet telemetry()}
 			<dl>
-				<div><dt>Frame rate</dt><dd>{drumFps || '--'} fps</dd></div>
+				<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 				<div><dt>Solved in</dt><dd>{status?.took ? `${Math.round(status.took)} ms` : '--'}</dd></div>
 				<div><dt>Grid points</dt><dd>{count(status?.points)}</dd></div>
 				<div><dt>Modes</dt><dd>{count(status?.modes)}</dd></div>
@@ -432,14 +404,6 @@
 	.all {
 		padding-inline: var(--space-3);
 		font-weight: 480;
-	}
-
-	.note {
-		margin-top: var(--space-3);
-		/* Room for the longest text, so that a new one moves nothing below it. */
-		min-height: calc(var(--lines, 1) * 1lh);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 
 	.field-label {

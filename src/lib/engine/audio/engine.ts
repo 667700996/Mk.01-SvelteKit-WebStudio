@@ -42,6 +42,8 @@ export type Patterns = Record<Voice, boolean[]>;
 
 export const STEPS = 16;
 const LOOKAHEAD = 0.12;
+/** The soonest that a sound can be asked for, in seconds: what comes sooner is late. */
+const SOON = 0.03;
 const TICK_MS = 25;
 
 export interface EngineSettings {
@@ -294,6 +296,9 @@ export class GenerativeEngine {
   // Scheduling ---------------------------------------------------------------
 
   #schedule() {
+    // Held up for longer than it looks ahead, it goes on from now. What is asked for in the past
+    // would sound at once and all together, and a word would begin later than it is said to.
+    this.#nextTime = Math.max(this.#nextTime, this.ctx.currentTime + SOON);
     while (this.#nextTime < this.ctx.currentTime + LOOKAHEAD) {
       this.#play(this.#step, this.#nextTime);
       // Swing delays every off-beat sixteenth by a fraction of a step.

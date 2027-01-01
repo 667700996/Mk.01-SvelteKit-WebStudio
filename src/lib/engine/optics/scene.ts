@@ -11,7 +11,6 @@
  * The word is nowhere in here. It is on the table because the glass is shaped
  * to send light there, and only while the glass is as high as it was made for.
  */
-import { luminance, readTokens, type RGB } from "../color";
 import { createDesk } from "../desk";
 import {
   createGL,
@@ -23,6 +22,7 @@ import {
   type Swap,
   type Target,
 } from "../gl";
+import { listen, paletteOf, type Palette } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import { rasteriseWord, typeReady } from "../word";
 import type { LensJob, LensNews, LensProof } from "./design";
@@ -331,12 +331,7 @@ export function createLensScene(
 
   let sketch: Target | null = null;
 
-  let palette = {
-    uPaper: [1, 1, 1] as RGB,
-    uInk: [0, 0, 0] as RGB,
-    uAccent: [0, 0, 1] as RGB,
-    uDark: 0,
-  };
+  let palette: Palette;
 
   // The glass -----------------------------------------------------------------
 
@@ -438,7 +433,7 @@ export function createLensScene(
 
   const hands = new Map<number, { x: number; y: number }>();
   const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
-  const listeners = {
+  const unlisten = listen(canvas, {
     pointerdown(event: PointerEvent) {
       if (!(event.buttons & 1)) return;
       hands.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -462,9 +457,7 @@ export function createLensScene(
     },
     pointerup: (event: PointerEvent) => void hands.delete(event.pointerId),
     pointercancel: (event: PointerEvent) => void hands.delete(event.pointerId),
-  };
-  for (const [name, listener] of Object.entries(listeners))
-    canvas.addEventListener(name, listener as EventListener);
+  });
 
   // A frame -------------------------------------------------------------------
 
@@ -567,8 +560,7 @@ export function createLensScene(
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, { uPaper: "--bg-raised", uInk: "--fg", uAccent: "--accent" });
-      palette = { ...t, uDark: luminance(t.uPaper) < 0.2 ? 1 : 0 };
+      palette = paletteOf(canvas);
     },
     motion(reduced) {
       if (!reduced) return;
@@ -678,8 +670,7 @@ export function createLensScene(
       clearTimeout(resting);
       desk.destroy();
       surface?.destroy();
-      for (const [name, listener] of Object.entries(listeners))
-        canvas.removeEventListener(name, listener as EventListener);
+      unlisten();
       ctx.dispose();
     },
   };

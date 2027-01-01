@@ -110,6 +110,9 @@
 	@media (min-width: 64rem) {
 		.stage {
 			max-height: max(26rem, calc(100svh - 17rem));
+			/* A long panel scrolls past it, and what it changes stays in sight. */
+			position: sticky;
+			top: 5rem;
 		}
 	}
 
@@ -202,6 +205,14 @@
 
 	.controls > :global(*:last-child) {
 		border-bottom: 0;
+	}
+
+	/* What a lab says under its controls, with room for the longest text: a new one moves nothing. */
+	:where(.controls) :global(.note) {
+		min-height: calc(var(--lines, 1) * 1lh);
+		margin-top: var(--space-3);
+		color: var(--fg-2);
+		font-size: 0.8125rem;
 	}
 
 	.reset {

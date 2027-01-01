@@ -4,8 +4,7 @@
 	kind of pattern.
 -->
 <script lang="ts">
-	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
 	import {
 		createReactionScene,
@@ -19,18 +18,14 @@
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import WordField from '../controls/WordField.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	let { picker }: { picker: Snippet } = $props();
 
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
-
 	const words = ['MK.01', 'CELL', 'Hello', 'ALIVE', '산호'];
 	const defaults: ReactionParams = { word: 'MK.01', feed: 0.0367, kill: 0.0649, steps: 14, brush: 9 };
 	let params = $state<ReactionParams>({ ...defaults });
-	let scene: ReactionScene | null = null;
 	let rate = $state(0);
 	let precision = $state('--');
 
@@ -43,53 +38,23 @@
 		)
 	);
 
-	const runReaction: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const unmount = mountScene(
-				canvas,
-				() =>
-					createReactionScene(canvas, params, {
-						onStats: (f, s) => {
-							fps = f;
-							rate = s;
-						}
-					}),
-				{
-					start: (started) => {
-						scene = started;
-						precision = started.precision;
-						paused = false;
-					},
-					lost: () => {
-						scene = null;
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				unmount();
-				scene = null;
-			};
-		});
+	const lab = new Stage<ReactionScene>({ start: () => (precision = lab.scene!.precision) });
+	const run = lab.mount(mountScene, (canvas) =>
+		createReactionScene(canvas, params, {
+			onStats: (f, s) => ([lab.fps, rate] = [f, s])
+		})
+	);
 
 	// The scene reads `params` by reference; changes only need to wake it.
 	$effect(() => {
 		void [params.feed, params.kill, params.steps, params.brush];
-		scene?.wake();
+		lab.scene?.wake();
 	});
 
 	// Debounced: a new word starts again from its seeds.
-	let timer = 0;
-	const later = (begin: () => void, delay: number) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(begin, delay);
-	};
-	$effect(() => () => clearTimeout(timer));
 	function sow(word: string, delay = 0) {
 		params.word = word;
-		later(() => scene?.reseed(), delay);
+		lab.later(() => lab.scene?.reseed(), delay);
 	}
 
 	// Parameter map -----------------------------------------------------------
@@ -111,20 +76,20 @@
 <Instrument
 	label="Reaction–diffusion viewport"
 	hudLeft={`Gray–Scott / ${nearest.name}`}
-	hudRight={fps ? `${fps} fps · ${(rate / 1000).toFixed(1)}k steps/s` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps · ${(rate / 1000).toFixed(1)}k steps/s` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		Object.assign(params, defaults);
-		scene?.reseed();
+		lab.scene?.reseed();
 	}}
 	resetDisabled={(Object.keys(defaults) as (keyof ReactionParams)[]).every(
 		(k) => params[k] === defaults[k]
 	)}
 >
 	{#snippet stage()}
-		<canvas {@attach runReaction} aria-hidden="true"></canvas>
+		<canvas {@attach run} aria-hidden="true"></canvas>
 		<p class="sr-only">
 			A reaction–diffusion pattern growing out of “{params.word}”. Draw on it to seed new growth.
 		</p>
@@ -217,7 +182,7 @@
 			format={(v) => `${v} tx`}
 		/>
 		<div>
-			<button type="button" class="button button--quiet wide" onclick={() => scene?.reseed()}>
+			<button type="button" class="button button--quiet wide" onclick={() => lab.scene?.reseed()}>
 				Grow it again
 			</button>
 		</div>
@@ -225,7 +190,7 @@
 
 	{#snippet telemetry()}
 		<dl>
-			<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
+			<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 			<div><dt>Solver</dt><dd>{rate ? `${(rate / 1000).toFixed(1)}k/s` : '--'}</dd></div>
 			<div><dt>Stencil</dt><dd>9-point</dd></div>
 			<div><dt>Precision</dt><dd>{precision}</dd></div>

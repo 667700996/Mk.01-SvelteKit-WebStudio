@@ -5,7 +5,8 @@
  *
  * All lengths are in millimetres and all angles in radians. The shaft stands in the middle.
  */
-import type { Line, Point } from "./strokes";
+import type { Point } from "../ground/planar";
+import type { Line } from "./strokes";
 
 export interface Machine {
   /** Of the rollers, which run on the cams. */

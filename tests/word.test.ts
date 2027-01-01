@@ -82,7 +82,7 @@ test("the word comes along by any other way too, until it is reset", async ({ pa
   await page.getByRole("button", { name: "Reset" }).click();
   await page.goBack();
   await expect(page).toHaveURL(/holo-cascade/);
-  for (const lab of [/sonic-orbit/, /bone-script/, /caustic-lens/]) {
+  for (const lab of [/sonic-orbit/, /bone-script/, /one-cut/, /caustic-lens/]) {
     await page.getByRole("link", { name: /^Previous/ }).click();
     await expect(page).toHaveURL(lab);
   }
@@ -146,6 +146,25 @@ test("what is chosen and typed before the page is live stays", async ({ page }) 
   await expect(page.getByRole("radio", { name: "Drum" })).toBeChecked();
   await expect(page).toHaveURL(/#word=Lo&drum$/);
   expect(problems).toEqual([]);
+});
+
+test("a word deleted before the page is live stays deleted", async ({ page }) => {
+  await page.addInitScript(() => {
+    const hurry = () => {
+      const field = document.querySelector<HTMLInputElement>("#bs-word");
+      if (!field) return requestAnimationFrame(hurry);
+      field.value = "";
+    };
+    hurry();
+  });
+  await page.goto("/labs/bone-script");
+  // The page is live, and has understood: before that the suggestion is marked as the word.
+  await expect(page.getByRole("button", { name: "HOLD", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+    { timeout: 30_000 },
+  );
+  await expect(page.locator("#bs-word")).toHaveValue("");
 });
 
 test("a word is kept by whoever leaves at once, and forgotten by whoever resets at once", async ({
@@ -215,12 +234,12 @@ test("a syllable is not cut while it is composed", async ({ page }) => {
 
 test("the bench hands the word to every lab, and keeps what was made of it", async ({ page }) => {
   await page.goto("/labs");
-  const bench = page.getByRole("region", { name: "One word, twelve ways to make it" });
+  const bench = page.getByRole("region", { name: "One word, thirteen ways to make it" });
   const links = bench.getByRole("listitem").getByRole("link");
-  await expect(links).toHaveCount(12);
+  await expect(links).toHaveCount(13);
   await expect(links.first()).toHaveAttribute("href", /#word=/);
   await word(page).fill("Quartz");
-  await expect(bench.getByText("0 of 10 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 11 checked")).toBeVisible();
   await expect(page).toHaveURL(/labs#word=Quartz$/);
 
   await bench.getByRole("link", { name: "Light" }).click();
@@ -228,14 +247,14 @@ test("the bench hands the word to every lab, and keeps what was made of it", asy
   await expect(page.getByText(/^Checked with/)).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(word(page)).toHaveValue("Quartz");
-  await expect(bench.getByText("1 of 10 checked")).toBeVisible();
+  await expect(bench.getByText("1 of 11 checked")).toBeVisible();
   await expect(bench.getByRole("link", { name: "Light" })).toContainText(
     /% of the light on the letters, of .*% asked for/,
   );
 
   // Of another word nothing is made yet, and the first one is not forgotten for it.
   await word(page).fill("OTHER");
-  await expect(bench.getByText("0 of 10 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 11 checked")).toBeVisible();
   await word(page).fill("Quartz");
-  await expect(bench.getByText("1 of 10 checked")).toBeVisible();
+  await expect(bench.getByText("1 of 11 checked")).toBeVisible();
 });

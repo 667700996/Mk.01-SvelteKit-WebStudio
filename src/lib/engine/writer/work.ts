@@ -2,7 +2,8 @@
 import { mulberry32 } from "../random";
 import { build, misses, run, sawn, type Turn, type Works } from "./machine";
 import { SHEET } from "./parts";
-import { lengthOf, write, type Point } from "./strokes";
+import type { Point } from "../ground/planar";
+import { lengthOf, write } from "./strokes";
 
 /** Steps in one turn of the crank. */
 export const STEPS = 7200;

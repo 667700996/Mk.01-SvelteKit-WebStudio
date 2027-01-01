@@ -23,6 +23,20 @@ export async function typeReady(canvas: Element, word: string, weight = 700, pat
   return Promise.race([loaded, new Promise<boolean>((turn) => setTimeout(turn, patience, false))]);
 }
 
+/**
+ * Letters that stand side by side, from left to right. In other scripts they join, stack or run
+ * the other way: a word in one of those is drawn whole, as a browser writes it, and stays whole.
+ */
+const APART =
+  /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]*$/u;
+
+/** The parts of a word that can be moved apart, as people count letters. */
+export function partsOf(word: string) {
+  const whole = word.normalize("NFC").trim();
+  if (!APART.test(whole)) return [whole];
+  return [...new Intl.Segmenter().segment(whole)].map(({ segment }) => segment);
+}
+
 export interface WordShape {
   /** Coverage 0…1 per cell, row 0 at the bottom, as textures are. */
   coverage: Float32Array;

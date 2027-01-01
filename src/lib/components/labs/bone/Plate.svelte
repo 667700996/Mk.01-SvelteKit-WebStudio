@@ -24,6 +24,7 @@
 	import Toggle from '../controls/Toggle.svelte';
 	import WordField from '../controls/WordField.svelte';
 	import { putDown } from '../made.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	let { picker }: { picker: Snippet } = $props();
@@ -74,52 +75,30 @@
 	let status = $state<BoneStatus | null>(null);
 	let layout = $state<Layout | null>(null);
 	let drop = $state(0);
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
-	let scene: BoneScene | null = null;
 
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const stop = mountScene<BoneScene>(
-				canvas,
-				() =>
-					(scene = createBoneScene(canvas, params, {
-						onStatus: (s) => (status = s),
-						onLayout: (l) => (layout = l),
-						onDrop: (d) => (drop = d),
-						onStats: (f) => (fps = f)
-					})),
-				{
-					start: () => (paused = false),
-					lost: () => {
-						scene = null;
-						status = null;
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				stop();
-				scene = null;
-			};
-		});
+	const lab = new Stage<BoneScene>({ lost: () => (status = null) });
+	const run = lab.mount(mountScene, (canvas) =>
+		createBoneScene(canvas, params, {
+			onStatus: (s) => (status = s),
+			onLayout: (l) => (layout = l),
+			onDrop: (d) => (drop = d),
+			onStats: (f) => (lab.fps = f)
+		})
+	);
 
 	let timer = 0;
 	/** What changes grows on from the bone there is, unless it is a new word. */
 	const change = (what: Partial<BoneParams>, delay = 0, fresh = false) => {
 		Object.assign(params, what);
 		clearTimeout(timer);
-		if (delay) timer = window.setTimeout(() => scene?.grow(fresh), delay);
-		else scene?.grow(fresh);
+		if (delay) timer = window.setTimeout(() => lab.scene?.grow(fresh), delay);
+		else lab.scene?.grow(fresh);
 	};
 	$effect(() => () => clearTimeout(timer));
 
 	$effect(() => {
 		void params.forces;
-		untrack(() => scene?.wake());
+		untrack(() => lab.scene?.wake());
 	});
 
 	const same = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -257,7 +236,7 @@
 			);
 	});
 	const announcement = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		if (status.phase === 'failed') return 'No bone was found.';
 		// One sentence when it starts, and one when all of it is known.
 		if (!status.proven) return 'Growing bone.';
@@ -265,7 +244,7 @@
 	});
 
 	function saveOutline() {
-		const svg = scene?.svg();
+		const svg = lab.scene?.svg();
 		if (svg) save(svg, 'image/svg+xml', 'mk01-bone-script.svg');
 	}
 </script>
@@ -273,9 +252,9 @@
 <Instrument
 	label="A word cut from a sheet, joined by bone, with a weight on it"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		change(defaults(), 0, true);
@@ -285,7 +264,7 @@
 	{#snippet stage()}
 		<!-- Keys and fingers have the weight itself to move. -->
 		<canvas {@attach run} aria-hidden="true" onclick={hang}></canvas>
-		{#if layout && !unsupported}
+		{#if layout && !lab.unsupported}
 			{#each params.feet as foot, i (i)}
 				<button
 					type="button"
@@ -364,7 +343,7 @@
 				<button
 					type="button"
 					class="button button--quiet"
-					onclick={() => scene?.grow(true)}>Grow it again</button
+					onclick={() => lab.scene?.grow(true)}>Grow it again</button
 				>
 				<button
 					type="button"
@@ -505,11 +484,5 @@
 	/* The page keeps its height whichever sentence stands here. */
 	.check {
 		min-height: 5lh;
-	}
-
-	.note {
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

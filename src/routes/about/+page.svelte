@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { siteConfig } from '$lib/config/site';
+	import Opening from '$lib/components/ui/Opening.svelte';
 	import SectionHead from '$lib/components/ui/SectionHead.svelte';
 	import { pad } from '$lib/utils/format';
 
@@ -35,24 +36,20 @@
 </script>
 
 <header class="wrap hero">
-	<div class="grid meta label">
-		<p>Profile / MK.01</p>
-		<p>Made by Hwan</p>
-	</div>
-	<p class="kicker">Designer in the code. Engineer in the concept.</p>
-	<h1 class="title">
-		<span>I design the system</span>
-		<span class="muted">and build the magic.</span>
-	</h1>
-	<div class="grid foot">
-		<p class="lead">
-			MK.01 is the portfolio of Hwan, a design engineer: a hybrid of creative developer and designer,
-			focused on high-craft digital experiences.
-		</p>
-		<a class="jump" href="#profile">
-			Read the profile <span class="arrow arrow--down" aria-hidden="true">↓</span>
-		</a>
-	</div>
+	<Opening
+		notes={['Profile / MK.01', 'Made by Hwan']}
+		kicker="Designer in the code. Engineer in the concept."
+		lead="MK.01 is the portfolio of Hwan, a design engineer: a hybrid of creative developer and designer, focused on high-craft digital experiences."
+		href="#profile"
+		jump="Read the profile"
+	>
+		{#snippet title()}
+			<h1 class="title">
+				<span>I design the system</span>
+				<span class="muted">and build the magic.</span>
+			</h1>
+		{/snippet}
+	</Opening>
 </header>
 
 <section class="wrap section grid profile" id="profile" aria-labelledby="profile-title">
@@ -77,7 +74,7 @@
 				one connected problem.
 			</p>
 			<p class="secondary">
-				This site is the work of one person: the design, the copy, the eight labs and the engines under
+				This site is the work of one person: the design, the copy, the ten labs and the engines under
 				them. All of it is open to read in the
 				<a class="link" href="https://github.com/667700996/Mk.01-SvelteKit-WebStudio">public repository</a>.
 			</p>
@@ -142,22 +139,6 @@
 		padding-block: var(--space-6) var(--space-6);
 	}
 
-	.meta p:first-child {
-		grid-column: 1 / span 6;
-	}
-
-	.meta p:last-child {
-		grid-column: 7 / -1;
-		text-align: right;
-	}
-
-	.kicker {
-		margin-top: clamp(4rem, 2rem + 8vw, 10rem);
-		color: var(--fg-2);
-		font-size: var(--text-lead);
-		letter-spacing: -0.016em;
-	}
-
 	.title {
 		margin-top: var(--space-4);
 		font-size: clamp(3rem, 1rem + 7.4vw, 8.75rem);
@@ -168,25 +149,6 @@
 
 	.title span {
 		display: block;
-	}
-
-	.foot {
-		align-items: end;
-		row-gap: var(--space-5);
-		margin-top: var(--space-8);
-		padding-top: var(--space-5);
-		border-top: var(--hairline) solid var(--line);
-	}
-
-	.foot .lead {
-		grid-column: 1 / span 6;
-		max-width: 30em;
-	}
-
-	.jump {
-		grid-column: 10 / -1;
-		justify-self: end;
-		font-weight: 520;
 	}
 
 	/* Profile -------------------------------------------------------------- */
@@ -369,17 +331,6 @@
 	}
 
 	@media (max-width: 47.99rem) {
-		.meta p:last-child {
-			display: none;
-		}
-
-		.meta p:first-child,
-		.foot .lead,
-		.jump {
-			grid-column: 1 / -1;
-			justify-self: start;
-		}
-
 		.mark {
 			grid-column: 1 / -1;
 		}

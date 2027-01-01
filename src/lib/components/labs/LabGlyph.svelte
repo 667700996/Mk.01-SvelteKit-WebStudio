@@ -161,8 +161,64 @@
 		return marks;
 	}
 
+	/** A star with the folds that put its whole outline on one line, and the packet with that line across. */
+	function folds(): Mark[] {
+		const [x, y] = [132, 125];
+		const at = (turn: number, r: number) =>
+			[x + r * Math.sin((turn * Math.PI) / 5), y - r * Math.cos((turn * Math.PI) / 5)].map(round);
+		const marks: Mark[] = [{ d: `M${x - 96} ${y - 96}h192v192h-192z`, faint: true }];
+		const star = Array.from({ length: 10 }, (_, i) => at(i, i % 2 ? 30 : 74).join(' '));
+		for (let i = 0; i < 10; i++) {
+			const [across, down] = at(i, 1000).map((v, axis) => Math.abs(v - [x, y][axis]) / 96);
+			const rim = at(i, 1000 / Math.max(across, down)).join(' ');
+			marks.push({ d: `M${x} ${y}L${rim}`, faint: i % 2 === 1 });
+		}
+		marks.push({ d: `M${star.join('L')}Z`, accent: true });
+		for (let i = 0; i < 5; i++)
+			marks.push({ d: `M310 34L${279 + i * 3} 206L${341 - i * 3} ${216 - i * 4}Z`, faint: i > 0 });
+		marks.push({ d: 'M268 100L356 146', accent: true });
+		return marks;
+	}
+
+	/** Four bars over the path that their pen draws, with nine points on it. The blue arm goes round. */
+	function linkage(): Mark[] {
+		const [a, b] = [
+			[118, 176],
+			[262, 190]
+		];
+		const at = (turn: number) => {
+			const c = [a[0] + 44 * Math.cos(turn), a[1] + 44 * Math.sin(turn)];
+			const gap = Math.hypot(b[0] - c[0], b[1] - c[1]);
+			const inside = Math.acos((150 ** 2 + gap ** 2 - 96 ** 2) / (2 * 150 * gap));
+			const way = Math.atan2(b[1] - c[1], b[0] - c[0]) - inside;
+			const from = (along: number, across: number) =>
+				[
+					c[0] + along * Math.cos(way) + across * Math.sin(way),
+					c[1] + along * Math.sin(way) - across * Math.cos(way)
+				].map(round);
+			return { c: c.map(round), d: from(150, 0), pen: from(96, 66) };
+		};
+		const path = Array.from({ length: 72 }, (_, i) => at((i * Math.PI) / 36).pen.join(' '));
+		const marks: Mark[] = [{ d: `M${path.join('L')}Z`, accent: true }];
+		for (let i = 0; i < 9; i++) {
+			const [x, y] = at((i * 2 * Math.PI) / 9 + 0.3).pen;
+			marks.push({ d: disc(x, y, 3.5), fill: true });
+		}
+		for (const turn of [2.4, 3.3, 4.2]) {
+			const { c, d, pen } = at(turn);
+			const faint = turn !== 3.3;
+			marks.push({ d: `M${a.join(' ')}L${c.join(' ')}`, faint, accent: !faint });
+			marks.push({ d: `M${b.join(' ')}L${d.join(' ')}`, faint });
+			marks.push({ d: `M${c.join(' ')}L${d.join(' ')}L${pen.join(' ')}Z`, faint });
+			if (!faint) for (const [x, y] of [a, b, c, d]) marks.push({ d: disc(x, y, 4) });
+		}
+		return marks;
+	}
+
 	const drawings: Record<string, (rand: () => number) => Mark[]> = {
 		'caustic-lens': lens,
+		'one-cut': folds,
+		'nine-points': linkage,
 		'bone-script': truss,
 		'sonic-orbit': orbit,
 		'holo-cascade': cascade,

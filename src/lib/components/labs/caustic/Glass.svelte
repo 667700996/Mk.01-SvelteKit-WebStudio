@@ -8,7 +8,6 @@
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import { mountScene } from '$lib/engine/gl';
 	import { SUN } from '$lib/engine/optics/glass';
 	import {
@@ -20,6 +19,7 @@
 	} from '$lib/engine/optics/scene';
 	import { putDown } from '../made.svelte';
 	import { save } from '../save';
+	import { Stage } from '../stage.svelte';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import WordField from '../controls/WordField.svelte';
@@ -32,50 +32,25 @@
 
 	let params = $state<LensParams>({ ...defaults });
 	let status = $state<LensStatus | null>(null);
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
-	let scene: LensScene | null = null;
 
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const stop = mountScene<LensScene>(
-				canvas,
-				() =>
-					(scene = createLensScene(canvas, params, {
-						onStatus: (s) => (status = s),
-						onStats: (f) => (fps = f)
-					})),
-				{
-					start: () => (paused = false),
-					lost: () => {
-						scene = null;
-						status = null;
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				stop();
-				scene = null;
-			};
-		});
+	const lab = new Stage<LensScene>({ lost: () => (status = null) });
+	const run = lab.mount(mountScene, (canvas) =>
+		createLensScene(canvas, params, {
+			onStatus: (s) => (status = s),
+			onStats: (f) => (lab.fps = f)
+		})
+	);
 
 	$effect(() => {
 		void [params.distance, params.size, params.turn];
-		untrack(() => scene?.wake());
+		untrack(() => lab.scene?.wake());
 	});
 
 	// Debounced: every new word is a new piece of glass.
-	let timer = 0;
 	const reshape = (change: Partial<LensParams>, delay = 0) => {
 		Object.assign(params, change);
-		clearTimeout(timer);
-		timer = window.setTimeout(() => scene?.shape(), delay);
+		lab.later(() => lab.scene?.shape(), delay);
 	};
-	$effect(() => () => clearTimeout(timer));
 
 	const isDefault = $derived(
 		(Object.keys(defaults) as (keyof LensParams)[]).every((k) => params[k] === defaults[k])
@@ -103,7 +78,7 @@
 		);
 	});
 	const announcement = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		if (status.phase === 'blank') return 'Type a word for the glass to throw.';
 		if (status.phase === 'failed') return `No glass was found for “${status.word}”.`;
 		if (status.phase === 'shaping') return `Shaping glass for “${status.word}”.`;
@@ -111,7 +86,7 @@
 	});
 
 	function saveSolid() {
-		const solid = ready && scene?.stl();
+		const solid = ready && lab.scene?.stl();
 		if (solid) save(solid, 'model/stl', 'mk01-caustic-lens.stl');
 	}
 </script>
@@ -119,9 +94,9 @@
 <Instrument
 	label="A pane of glass above a table, and the light it throws"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		reshape(defaults);
@@ -185,7 +160,7 @@
 				<button
 					type="button"
 					class="button button--quiet"
-					onclick={() => scene?.raise()}
+					onclick={() => lab.scene?.raise()}
 					aria-disabled={!status?.lens}>Lift the glass</button
 				>
 				<button
@@ -243,11 +218,5 @@
 	/* The page keeps its height whichever sentence stands here. */
 	.check {
 		min-height: 4lh;
-	}
-
-	.note {
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

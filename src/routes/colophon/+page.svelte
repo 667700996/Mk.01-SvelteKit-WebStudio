@@ -397,9 +397,15 @@
 		text-align: right;
 	}
 
+	/* The last column ends where the table does. */
+	.engines tr > :last-child {
+		padding-right: 0;
+	}
+
 	.path {
 		display: block;
 		margin-top: var(--space-1);
+		overflow-wrap: anywhere;
 	}
 
 	@media (max-width: 47.99rem) {

@@ -209,6 +209,59 @@ main > :last-child {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Plates ------------------------------------------------------------------- */
+
+/* A project's drawing, still in the lists and moving on its own page: one frame, one ink. */
+figure.plate {
+	position: relative;
+	width: 100%;
+	border-radius: var(--radius-l);
+	background: var(--bg-raised);
+	color: var(--fg);
+	overflow: hidden;
+	isolation: isolate;
+	container-type: inline-size;
+}
+
+.plate > svg {
+	position: absolute;
+	inset: 8%;
+	width: 84%;
+	height: 84%;
+	overflow: visible;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1;
+}
+
+.plate > svg * {
+	vector-effect: non-scaling-stroke;
+}
+
+.plate .ink-faint {
+	stroke: var(--fg-3);
+	fill: var(--fg-3);
+	opacity: 0.55;
+}
+
+.plate .solid {
+	fill: currentColor;
+	stroke: none;
+}
+
+.plate .accent {
+	fill: var(--accent);
+	stroke: none;
+}
+
+.plate > figcaption {
+	position: absolute;
+	inset: auto var(--space-5) var(--space-4);
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-4);
+}
+
 /* Links & actions ---------------------------------------------------------- */
 
 .link {

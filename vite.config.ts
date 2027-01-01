@@ -16,5 +16,9 @@ export default defineConfig({
     // Unit tests live beside the code they prove; tests/ is Playwright's.
     include: ["src/**/*.test.ts"],
     environment: "node",
+    setupFiles: ["src/unit.setup.ts"],
+    // None of them measures time. They compute a lot, and a busy machine may take as long as it needs.
+    testTimeout: 300_000,
+    hookTimeout: 300_000,
   },
 });

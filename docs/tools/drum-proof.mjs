@@ -11,29 +11,22 @@
 //
 // `lab` and `chords` open the production build: run `npm run build` and `npm run preview`
 // first. Their browser is Playwright's Chromium on the machine's own GPU, never
-// SwiftShader. The rest is Node alone. esbuild comes with Vite.
-import { build } from "esbuild";
-import { fileURLToPath } from "node:url";
+// SwiftShader. The rest is Node alone.
+import { load } from "./bundle.mjs";
 
-const ENGINE = fileURLToPath(new URL("../../src/lib/engine/", import.meta.url));
 const LAB = "http://localhost:4173/labs/glyph-suite#drum";
 // The words that Holo Cascade's proof uses: none was chosen for this one.
 const WORDS =
   "MK.01 FLUID HELLO INK WATER SVELTE ADJOINT 2026 WebGL Hwan LIGHT OCEAN STONE MUSIC PAPER Seoul CODE WAVES 1999 quiet GRAVITY dream";
 
-const { outputFiles } = await build({
-  stdin: {
-    contents: `export * from "./membrane"; export * from "./twins"; export * from "./strike"; export * from "../random"; export * from "./tune"; export * from "./chords";`,
-    resolveDir: ENGINE + "glyph",
-    loader: "ts",
-  },
-  bundle: true,
-  format: "esm",
-  write: false,
-});
-const engine = await import(
-  "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
-);
+const engine = await load([
+  "glyph/membrane",
+  "glyph/twins",
+  "glyph/strike",
+  "random",
+  "glyph/tune",
+  "glyph/chords",
+]);
 const {
   discover,
   modes,

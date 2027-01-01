@@ -17,14 +17,11 @@ import {
   type Works,
 } from "./machine";
 import { arm, BRACKET, PIN, plates, SHAFT, sheet } from "./parts";
-import { lengthOf, route, thin, trace, write, type Line, type Point } from "./strokes";
+import { lengthOf, route, thin, trace, write, type Line } from "./strokes";
+import type { Point } from "../ground/planar";
 import { machinist } from "./work";
+import { finish } from "../../../unit";
 
-function finish<T, R>(work: Generator<T, R>): R {
-  let next = work.next();
-  while (!next.done) next = work.next();
-  return next.value;
-}
 /** Thick lines on a sheet of pixels. */
 function inked(width: number, height: number, lines: Line[], half = 4) {
   const shape = new Uint8Array(width * height);

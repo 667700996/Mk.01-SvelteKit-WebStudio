@@ -7,10 +7,11 @@
  *
  * The bend is the one that was solved for, drawn several times larger.
  */
-import { luminance, readTokens, rotateHue, type RGB } from "../color";
+import { rotateHue, type RGB } from "../color";
 import { createDesk } from "../desk";
 import { createGL, createPass } from "../gl";
-import { toSvg } from "../glyph/outline";
+import { toSvg } from "../ground/outline";
+import { paletteOf } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import { rasteriseWord, typeReady } from "../word";
 import type { BoneJob, BoneNews, ProofJob, ProofNews } from "./design";
@@ -434,18 +435,8 @@ export function createBoneScene(
     maxDpr: 2,
     resize: layout,
     theme() {
-      const { paper, ink, accent } = readTokens(canvas, {
-        paper: "--bg-raised",
-        ink: "--fg",
-        accent: "--accent",
-      });
-      palette = {
-        uPaper: paper,
-        uInk: ink,
-        uPull: rotateHue(accent, 78),
-        uPress: accent,
-        uDark: luminance(paper) < 0.2 ? 1 : 0,
-      };
+      const { uAccent, ...plain } = paletteOf(canvas);
+      palette = { ...plain, uPull: rotateHue(uAccent, 78), uPress: uAccent };
     },
     stats: (fps) => events.onStats(fps),
     frame({ dt, reduced }) {

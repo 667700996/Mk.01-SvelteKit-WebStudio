@@ -14,7 +14,7 @@
  *   node docs/tools/cell-proof.mjs       # in another
  */
 import { chromium } from "@playwright/test";
-import { build } from "vite";
+import { bundle } from "./bundle.mjs";
 
 const SIGNS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.!?-"];
 const WORDS = ["LIGHT", "ALIVE", "CELL", "QUARTZ", "WWWWWWWW", "2026"];
@@ -24,19 +24,12 @@ const browser = await chromium.launch({
   channel: "chromium",
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
-const [{ output }] = await build({
-  configFile: false,
-  logLevel: "warn",
-  build: {
-    write: false,
-    lib: { entry: "src/lib/engine/tissue/teach.ts", formats: ["iife"], name: "teach" },
-  },
-});
+const teach = await bundle(["tissue/teach"], "teach");
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.setDefaultTimeout(600_000);
 
 await page.goto("http://localhost:4173/labs");
-await page.addScriptTag({ content: output[0].code });
+await page.addScriptTag({ content: teach });
 const slopes = await page.evaluate(async () => {
   const { teach } = window;
   const { RULE_SIZE, HELD, BIAS_AT, OUT_AT } = teach;

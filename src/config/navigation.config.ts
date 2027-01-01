@@ -51,6 +51,7 @@ export const paletteNav: NavLink[] = [
   { label: "Home", href: "/", description: "Digital matter, engineered." },
   ...primaryNav,
   { label: "Relay", href: "/labs/relay", description: "One word through six engines" },
+  { label: "Pieces", href: "/labs/pieces", description: "Posters that hold only the cause" },
   { label: "Colophon", href: "/colophon", description: "How this site is built, measured live" },
   { label: "Privacy", href: "/privacy", description: "What this site keeps, and where" },
 ];

@@ -11,6 +11,7 @@ export const media = [
   { name: "Sound", slug: "sonic-orbit", mode: "sung" },
   { name: "Bone", slug: "bone-script" },
   { name: "Machine", slug: "bone-script", mode: "machine" },
+  { name: "Paper", slug: "one-cut" },
   { name: "Cells", slug: "flicker-field" },
   { name: "Life", slug: "flicker-field", mode: "life" },
   { name: "Chemistry", slug: "flicker-field", mode: "chemistry" },
@@ -77,6 +78,8 @@ export const saidOf = (medium: Medium, word: string) => {
     drum: when("drum"),
     sung: when("sung"),
     machine: when("machine"),
+    // It has corners of its own instead of a word.
+    outline: undefined,
     life: when("life"),
     chemistry: when("chemistry"),
   };

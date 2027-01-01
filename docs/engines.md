@@ -17,6 +17,8 @@ src/lib/engine
 ├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
 ├── optics/         a glass shaped for its light      → /labs/caustic-lens
 ├── shadow/         a solid with a word on every side → /labs/caustic-lens
+├── fold/           folds that one cut frees a word from → /labs/one-cut
+├── ground/         planes, outlines, envelopes and logic that several engines stand on
 ├── bone/           a plate grown for its weight      → /labs/bone-script
 ├── writer/         cams that write a word            → /labs/bone-script
 ├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
@@ -108,6 +110,62 @@ One question: which solid has this word in its shadow, and that one from the sid
 The idea of several pictures in one solid's shadows, and of bending them until they agree,
 is Mitra and Pauly's (Shadow Art, 2009). Moving letters, one connected solid and the
 statement of what cannot be are this project's.
+
+## Fold — One Cut
+
+Every edge of every letter has to come to lie on one line, so that one straight cut
+frees the word. The way there is the fold and cut theorem (Demaine, Demaine and
+Lubiw, 1998), and every step of it is written here:
+
+- **Skeleton** (`skeleton.ts`). All edges move sideways at one speed. Their corners
+  draw the straight skeleton (Aichholzer and others, 1995), and along each of its
+  lines two edges are equally far away: fold there, and one comes to lie on the other.
+- **Plumb lines** (`creases.ts`). From each corner of the skeleton a line is dropped
+  onto each edge that meets there, and goes on from field to field until it leaves
+  the sheet. A line that never ends is the first way in which a sheet can fail.
+- **Corridors** (`corridors.ts`). Plumb lines that hang together are walls. On a sheet
+  without holes, walls and the paper between them are a tree. With one corridor as the
+  root, all paper opens like the pages of a book, and that says which lines are folded.
+- **Layers** (`stack.ts`, `layers.ts`). A walk around each wall reads the order of the
+  layers off the sheet. Where a wall closes paper in there is no place to begin, and
+  a SAT solver (`ground/logic.ts`) looks for an order, or proves that there is none.
+- **Disks** (`disks.ts`, `molecules.ts`). A single outline whose plumb lines never end
+  is packed with disks instead (Bern, Demaine, Eppstein and Hayes, 1998).
+
+**Two checks that know none of this.** `cut.ts` puts a knife through all layers along
+the line, unfolds what it cut, and compares that with the outline; the pieces are what
+the knife left in one. `strips.ts` cuts
+the folded sheet into strips, from each of its corners to the next. Within a strip each layer
+is a band and each fold joins two, so paper that goes through paper is a matter of
+comparing numbers. It names the same shuffled orders as wrong as the rules of the search do.
+
+**What reading the layers off is worth.** `node docs/tools/fold-compare.mjs` gives the
+same sheets to the walk and to the solver alone, on an Apple M4:
+
+| Word   | Facets | Read off |            Solver alone |
+| ------ | -----: | -------: | ----------------------: |
+| CUT    |     88 |    42 ms |                  166 ms |
+| FOLD   |     90 |    13 ms |                   75 ms |
+| HOUSE  |    162 |    22 ms |                  259 ms |
+| LIGHT  |    178 |    36 ms |                  308 ms |
+| GLASS  |    384 |   126 ms |   gives up after 909 ms |
+| PAPER  |    300 |    59 ms |                  357 ms |
+| WATER  |    388 |    93 ms |                  715 ms |
+| MATTER |    426 |   112 ms |                  636 ms |
+| SIGNAL |    422 |   125 ms |   gives up after 949 ms |
+| STAR   |    770 |   409 ms | gives up after 1,622 ms |
+
+Of 200 outlines with 5 to 12 corners, drawn by lot, the skeleton alone folds 172, and
+all 200 can be folded with the disks behind it. For words there are no disks, since the
+pages of separate letters cannot be brought into one order. So some words fail, after
+about ten seconds: of fifty common nouns each, the page folds all in English and 47 in Korean
+(`node docs/tools/fold-proof.mjs`).
+
+**The way there** (`motion.ts`). Stiff panels would lock, so each panel turns to where
+it fits best and the corners follow (Sorkine and Alexa, 2007). It starts from the
+folded sheet and is played backwards. Nothing in it keeps paper from going through
+paper, so `front.ts` looks at the picture twice: once for what is nearest, and once to
+choose, of all that is hardly further away, what will lie on top in the end.
 
 ## Bone — Bone Script
 
@@ -255,7 +313,7 @@ past at all is a question of logic: each cell of it is a clause over nine cells 
 
 - **Clauses** (`rule.ts`): what a cell says of the nine that made it, as the prime clauses, worked out
   from the rule itself. The solver concludes as early as a neighbourhood allows.
-- **Solver** (`solver.ts`): conflict-driven clause learning (Marques-Silva and Sakallah 1996), with
+- **Solver** (`logic.ts`): conflict-driven clause learning (Marques-Silva and Sakallah 1996), with
   two watched literals and activities (Moskewicz et al. 2001), restarts by the quality of what is
   learned (Audemard and Simon 2009), and learned clauses made as short as they go.
 - **Further back** (`past.ts`): the word falls into plots that no cell sees two of, so each is a

@@ -93,57 +93,6 @@
 </figure>
 
 <style>
-	.plate {
-		position: relative;
-		width: 100%;
-		border-radius: var(--radius-l);
-		background: var(--bg-raised);
-		color: var(--fg);
-		overflow: hidden;
-		isolation: isolate;
-		container-type: inline-size;
-	}
-
-	svg {
-		position: absolute;
-		inset: 8%;
-		width: 84%;
-		height: 84%;
-		overflow: visible;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1;
-		vector-effect: non-scaling-stroke;
-	}
-
-	svg :global(*) {
-		vector-effect: non-scaling-stroke;
-	}
-
-	.ink-faint {
-		stroke: var(--fg-3);
-		fill: var(--fg-3);
-		opacity: 0.55;
-	}
-
-	.solid {
-		fill: currentColor;
-		stroke: none;
-	}
-
-	.accent {
-		fill: var(--accent);
-		stroke: none;
-	}
-
-	figcaption {
-		position: absolute;
-		inset: auto var(--space-5) var(--space-4);
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-4);
-	}
-
 	/* Narrow plates keep only the index, so the caption never collides. */
 	@container (max-width: 26rem) {
 		figcaption span:last-child {

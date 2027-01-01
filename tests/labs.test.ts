@@ -36,6 +36,8 @@ test.describe("GPU scenes", () => {
     "flicker-field",
     "sonic-orbit",
     "glyph-suite",
+    "one-cut",
+    "nine-points",
   ]) {
     test(`${slug} renders live frames that answer input`, async ({ page }) => {
       // CI renders WebGL in software (SwiftShader): GPU scenes get the slow-test budget.
@@ -65,6 +67,8 @@ test.describe("a lost GPU context", () => {
     "holo-cascade",
     "flicker-field",
     "sonic-orbit",
+    "one-cut",
+    "nine-points",
   ]) {
     test(`${slug} says it is paused, then draws again`, async ({ page }) => {
       test.slow();
@@ -99,6 +103,8 @@ for (const slug of [
   "flicker-field",
   "sonic-orbit",
   "glyph-suite",
+  "one-cut",
+  "nine-points",
 ])
   test(`${slug} opens on its own defaults, so there is nothing to reset`, async ({ page }) => {
     await page.goto(`/labs/${slug}`);
@@ -113,7 +119,8 @@ test("a lab whose chunk cannot be fetched says so", async ({ page }) => {
     else await route.fulfill({ response });
   });
   await page.goto("/labs/holo-cascade");
-  await expect(page.getByRole("alert")).toHaveText(/failed to load/);
+  // Every script goes through the test on its way, which takes a while on a busy machine.
+  await expect(page.getByRole("alert")).toHaveText(/failed to load/, { timeout: 20_000 });
 });
 
 test("glyph suite renders off the main thread and morphs to typed text", async ({ page }) => {
@@ -191,6 +198,8 @@ test("a finger can scroll the page past every lab that only turns sideways", asy
     ["sonic-orbit", "pan-y"],
     ["holo-cascade", "pan-y"],
     ["glyph-suite#drum", "pan-y"],
+    ["one-cut", "pan-y"],
+    ["nine-points", "pan-y"],
     ["glyph-suite#marbles", "pan-y"],
     ["flicker-field", "pan-y"],
     ["flicker-field#life", "pan-y"],

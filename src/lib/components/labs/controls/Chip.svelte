@@ -12,6 +12,7 @@
 
 <style>
 	button {
+		min-height: 2rem;
 		padding: 2px var(--space-3);
 		border: var(--hairline) solid var(--line);
 		border-radius: 999px;
@@ -27,6 +28,12 @@
 	button[aria-pressed='true'] {
 		border-color: var(--fg);
 		color: var(--fg);
+	}
+
+	@media (pointer: coarse) {
+		button {
+			min-height: 2.25rem;
+		}
 	}
 
 	@media (forced-colors: active) {

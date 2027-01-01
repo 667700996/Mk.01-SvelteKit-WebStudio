@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { breath } from "../../../unit";
 import { createPlate, POISSON } from "./plate";
 import { createBench, createBlur, grow, regrid, work } from "./grow";
 import { createGrower, proveShape, type BoneJob, type BoneNews } from "./design";
@@ -152,7 +153,7 @@ describe("growing bone", () => {
     expect(work(ba, b)).toBeCloseTo(work(a, bb), 9);
   });
 
-  it("gives more bone to a smaller sag, and keeps its word", { timeout: 60_000 }, () => {
+  it("gives more bone to a smaller sag, and keeps its word", () => {
     const shares = [90, 180].map((may) => {
       const bench = createBench(site, 64);
       const plan = new Float64Array(bench.given.length).fill(0.3);
@@ -252,7 +253,7 @@ describe("the struts", () => {
 });
 
 describe("the finished plate", () => {
-  it("sags as far as it may and no further, on two grids", { timeout: 120_000 }, () => {
+  it("sags as far as it may and no further, on two grids", async () => {
     const news = [...createGrower()(job())];
     const done = news[news.length - 1] as Extract<BoneNews, { type: "done" }>;
     expect(done.type).toBe("done");
@@ -262,13 +263,14 @@ describe("the finished plate", () => {
     expect(done.rough / done.sag).toBeLessThan(1.03);
     expect(done.asked).toBe(0.5);
 
+    await breath();
     const floors = [...proveShape({ ...site, kilos: 5, may: 0.5, field: done.field })];
     const least = Math.max(...floors.map(({ bone }) => bone));
     expect(least).toBeGreaterThan(0.35 * done.bone);
     expect(least).toBeLessThan(done.bone);
   });
 
-  it("says when not even a solid sheet would do", { timeout: 120_000 }, () => {
+  it("says when not even a solid sheet would do", () => {
     const news = createGrower()(job({ kilos: 12, may: 0.05 }));
     const { value } = news.next() as { value: Extract<BoneNews, { type: "never" }> };
     expect(value.type).toBe("never");
@@ -288,7 +290,7 @@ describe("the floor", () => {
   const { nx, ny, plate, given, springs, weight } = bench;
   const area = (shape: Float64Array) => shape.reduce((sum, s, i) => sum + s - given[i], 0);
 
-  it("is under every plate one can think of", { timeout: 60_000 }, () => {
+  it("is under every plate one can think of", () => {
     const next = random(11);
     for (let trial = 0; trial < 12; trial++) {
       // Bone at random: noise, blurred and cut at a random level.
@@ -329,7 +331,7 @@ describe("the floor", () => {
     }
   });
 
-  it("is under a plain column too, though the grids differ", { timeout: 60_000 }, () => {
+  it("is under a plain column too, though the grids differ", () => {
     // The weight stands right above a foot, off the lines of the coarser grid, on a column as wide as they are.
     for (const y of [13, 21, 45]) {
       const column: Site = {

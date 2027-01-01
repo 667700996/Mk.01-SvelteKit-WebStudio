@@ -105,6 +105,8 @@ export function createDesk<Job, News>(
 
 export interface CrewEvents<News> {
   news(part: number, news: News): void;
+  /** One part came to nothing. Without this, the whole job has failed with it. */
+  nothing?(part: number): void;
   /** Every part has said its last word. */
   done(): void;
   failed(reason: string): void;
@@ -146,14 +148,19 @@ export function createCrew<Part, News>(
           if (part < parts.length) desk.start(parts[part]);
           else desk.destroy();
         };
+        const done = () => {
+          left -= 1;
+          take();
+          if (!left) on.done();
+        };
         const desk = createDesk<Part, News>(hire, here, {
           news: (news) => on.news(part, news),
-          done() {
-            left -= 1;
-            take();
-            if (!left) on.done();
-          },
+          done,
           failed(reason) {
+            if (on.nothing) {
+              on.nothing(part);
+              return done();
+            }
             stop();
             on.failed(reason);
           },

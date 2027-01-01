@@ -22,6 +22,7 @@ export function GET() {
     ...projects.map((project) => `/work/${project.slug}`),
     ...labExperiments.map((experiment) => `/labs/${experiment.slug}`),
     "/labs/relay",
+    "/labs/pieces",
     ...(posts.length ? ["/blog"] : []),
     ...posts.map((post) => `/blog/${post.slug}`),
     ...getCategories().map((category) => `/blog/category/${category.slug}`),

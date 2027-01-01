@@ -501,5 +501,16 @@ export function setUniform(
   } else if (value.length === 2) gl.uniform2fv(location, value);
   else if (value.length === 3) gl.uniform3fv(location, value);
   else if (value.length === 4) gl.uniform4fv(location, value);
+  else if (value.length === 9) gl.uniformMatrix3fv(location, false, value);
   else gl.uniform1fv(location, value);
+}
+
+/** Sets those of the values that the program knows, which has to be in use. None is a texture. */
+export function give(
+  gl: WebGL2RenderingContext,
+  { uniforms }: Program,
+  values: Record<string, number | readonly number[] | boolean>,
+) {
+  for (const [name, value] of Object.entries(values))
+    if (uniforms[name]) setUniform(gl, uniforms[name], value, () => 0);
 }

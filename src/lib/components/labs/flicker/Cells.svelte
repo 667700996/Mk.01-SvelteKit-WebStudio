@@ -4,8 +4,7 @@
 	does not know it.
 -->
 <script lang="ts">
-	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
 	import { RULE_SIZE } from '$lib/engine/tissue/rule';
 	import {
@@ -17,53 +16,28 @@
 	import Instrument from '../controls/Instrument.svelte';
 	import WordField from '../controls/WordField.svelte';
 	import { putDown } from '../made.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	let { picker }: { picker: Snippet } = $props();
 
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
-
 	const planted = { word: 'LIGHT' };
 	const cellWords = ['LIGHT', 'ALIVE', 'Hello', 'Mk.01', '새싹'];
 	let grown = $state({ ...planted });
-	let tissue: TissueScene | null = null;
 	let status = $state<TissueStatus | null>(null);
 	let spoken = $state('');
 
-	const runTissue: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const unmount = mountScene(
-				canvas,
-				() =>
-					createTissueScene(canvas, grown, {
-						onStatus(next) {
-							const turned = next.phase !== status?.phase || next.word !== status.word;
-							status = next;
-							if (turned) spoken = standing(next);
-						},
-						onStats: (f) => (fps = f)
-					}),
-				{
-					start(started) {
-						tissue = started;
-						paused = false;
-					},
-					lost() {
-						tissue = null;
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				unmount();
-				tissue = status = null;
-				spoken = '';
-			};
-		});
+	const lab = new Stage<TissueScene>();
+	const run = lab.mount(mountScene, (canvas) =>
+		createTissueScene(canvas, grown, {
+			onStatus(next) {
+				const turned = next.phase !== status?.phase || next.word !== status.word;
+				status = next;
+				if (turned) spoken = standing(next);
+			},
+			onStats: (f) => (lab.fps = f)
+		})
+	);
 
 	const percent = (share: number | null | undefined) =>
 		share === null || share === undefined ? '--' : `${(100 * share).toFixed(1)}%`;
@@ -111,24 +85,18 @@
 	);
 
 	// Debounced: a new word starts again from its seeds.
-	let timer = 0;
-	const later = (begin: () => void, delay: number) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(begin, delay);
-	};
-	$effect(() => () => clearTimeout(timer));
 	function plant(word: string, delay = 0) {
 		grown.word = word;
-		later(() => tissue?.grow(), delay);
+		lab.later(() => lab.scene?.grow(), delay);
 	}
 </script>
 
 <Instrument
 	label="A word grown from single cells"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		plant(planted.word);
@@ -136,8 +104,8 @@
 	resetDisabled={grown.word === planted.word}
 >
 	{#snippet stage()}
-		<canvas {@attach runTissue} aria-hidden="true"></canvas>
-		<p class="sr-only" aria-live="polite">{unsupported ? '' : spoken}</p>
+		<canvas {@attach run} aria-hidden="true"></canvas>
+		<p class="sr-only" aria-live="polite">{lab.unsupported ? '' : spoken}</p>
 	{/snippet}
 
 	{#snippet controls()}
@@ -148,10 +116,10 @@
 		</WordField>
 		<div>
 			<div class="pair">
-				<button type="button" class="button button--quiet" onclick={() => tissue?.hurt()}>
+				<button type="button" class="button button--quiet" onclick={() => lab.scene?.hurt()}>
 					Cut a hole
 				</button>
-				<button type="button" class="button button--quiet" onclick={() => tissue?.plant()}>
+				<button type="button" class="button button--quiet" onclick={() => lab.scene?.plant()}>
 					Plant it again
 				</button>
 			</div>
@@ -164,7 +132,7 @@
 			<button
 				type="button"
 				class="button button--quiet wide"
-				onclick={() => (teaching ? tissue?.stop() : tissue?.teach())}
+				onclick={() => (teaching ? lab.scene?.stop() : lab.scene?.teach())}
 				aria-disabled={!status?.canTeach || status.phase === 'blank'}
 			>
 				{teaching ? 'Stop the lessons' : 'Teach it this word'}
@@ -195,7 +163,7 @@
 
 	{#snippet telemetry()}
 		<dl>
-			<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
+			<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 			<div><dt>Off the drawing</dt><dd>{percent(status?.off)}</dd></div>
 			<div><dt>Just after the cut</dt><dd>{percent(status?.wound)}</dd></div>
 			<div>
@@ -218,13 +186,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 		gap: var(--space-2);
-	}
-
-	.note {
-		min-height: calc(var(--lines, 1) * 1lh);
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 
 	.button[aria-disabled='true'] {

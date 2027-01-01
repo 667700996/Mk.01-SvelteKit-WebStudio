@@ -3,7 +3,7 @@ import { printOf } from "../src/lib/engine/audio/find";
 import { FINE, LENGTH, strength } from "../src/lib/engine/audio/picture";
 
 // Sonic Orbit finds a sound whose picture is a word, and draws what it hears.
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 180_000 });
 
 const say = (page: Page, text: RegExp) =>
   expect(page.locator(".stage [aria-live]")).toHaveText(text, { timeout: 45_000 });
@@ -40,11 +40,36 @@ test("what comes out of the synthesiser is the word", async ({ page, isMobile })
   await page.getByRole("button", { name: "Sing the word" }).click();
   // It may be asked to sing before there is a sound, and sings once there is.
   await say(page, /Heard “HEAR”, [\d.]+% off the drawing/);
-  const near = async () => {
-    const [found, heard] = [await reading(page, "Off the drawing"), await reading(page, "Heard")];
-    expect(Math.abs(heard - found)).toBeLessThan(1.5);
-  };
+  // It sings on and on, and hears itself each time. A machine without a sound card may stutter
+  // through one of them, but a sound that is late or wrong is so every time.
+  const near = () =>
+    expect
+      .poll(
+        async () =>
+          Math.abs((await reading(page, "Heard")) - (await reading(page, "Off the drawing"))),
+        { timeout: 30_000, intervals: [500] },
+      )
+      .toBeLessThan(1.5);
   await near();
+  // A page that is held up sings later, and has to know it: no round of it may be heard wrong.
+  const held = await page.evaluate(async () => {
+    const said: number[] = [];
+    const rows = [...document.querySelectorAll(".telemetry dl > div")];
+    const row = rows.find((each) => each.textContent!.includes("Heard"))!;
+    const note = () => said.push(Number.parseFloat(row.querySelector("dd")!.textContent!));
+    const watch = new MutationObserver(note);
+    watch.observe(row, { subtree: true, childList: true, characterData: true });
+    for (let stop = 0; stop < 5; stop++) {
+      const until = performance.now() + 1800;
+      while (performance.now() < until);
+      await new Promise((go) => setTimeout(go, 150));
+    }
+    await new Promise((go) => setTimeout(go, 6000));
+    note();
+    return said.filter(Number.isFinite);
+  });
+  const found = await reading(page, "Off the drawing");
+  for (const heard of held) expect(Math.abs(heard - found)).toBeLessThan(1.5);
   // On one note there is little to miss, and being late by half a column would double it.
   await page.getByRole("radio", { name: "One note" }).check();
   await say(page, /Heard “HEAR”, \d\.\d% off the drawing/);

@@ -72,6 +72,14 @@
 		box-shadow: inset 0 0 0 var(--hairline) var(--line);
 	}
 
+	@media (forced-colors: active) {
+		input:checked + span {
+			background: Highlight;
+			color: HighlightText;
+			forced-color-adjust: none;
+		}
+	}
+
 	input:focus-visible + span {
 		outline: 2px solid var(--accent);
 		outline-offset: 1px;

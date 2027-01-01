@@ -4,19 +4,16 @@
 	backwards. Nudge one of them by the least there is, and the word never comes.
 -->
 <script lang="ts">
-	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
-	import type { GasCurve, GasParams, GasScene, GasStatus } from '$lib/engine/gas/scene';
+	import type { Snippet } from 'svelte';
+	import type { GasParams, GasScene, GasStatus } from '$lib/engine/gas/scene';
 	import { putDown } from '../made.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import WordField from '../controls/WordField.svelte';
 
 	let { picker }: { picker: Snippet } = $props();
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
 
 	const defaults: GasParams = { word: 'ORDER', time: 0 };
 	const words = ['ORDER', 'Hello', 'Mk.01', 'Time', '구슬'];
@@ -24,7 +21,6 @@
 	const REACH = 4000;
 	let params = $state<GasParams>({ ...defaults });
 	let status = $state<GasStatus | null>(null);
-	let scene: GasScene | null = null;
 	let time = $state(0);
 	/** The slider can be ahead of the marbles. */
 	let at = $state(0);
@@ -40,55 +36,35 @@
 		return path;
 	};
 
+	const lab = new Stage<GasScene>({
+		start: () => later(),
+		lost: () => {
+			if (status) status = { ...status, running: false };
+		}
+	});
 	/** Fetched when it is asked for: the swarm has no use for it. */
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			let gone = false;
-			let stop = () => {};
-			Promise.all([import('$lib/engine/gas/scene'), import('$lib/engine/gl')]).then(
-				([{ createGasScene }, { mountScene }]) => {
-					if (gone) return;
-					const events = {
-						onStatus: (s: GasStatus) => (status = s),
-						onStats: (f: number) => (fps = f),
-						onTime: ({ at: now, shown, still }: GasCurve) => {
-							[time, at] = [params.time, now];
-							lines = { shown: line(shown), still: line(still) };
-						}
-					};
-					stop = mountScene<GasScene>(canvas, () => (scene = createGasScene(canvas, params, events)), {
-						start: () => {
-							paused = false;
-							later();
-						},
-						lost: () => {
-							scene = null;
-							if (status) status = { ...status, running: false };
-							paused = true;
-							fps = 0;
-						},
-						fail: (reason) => (unsupported = reason)
-					});
-				},
-				() => (unsupported = 'The marbles failed to load. Reload the page to try again.')
-			);
-			return () => {
-				gone = true;
-				stop();
-				scene = null;
-			};
-		});
+	const run = lab.fetch(async () => {
+		const [{ createGasScene }, { mountScene }] = await Promise.all([
+			import('$lib/engine/gas/scene'),
+			import('$lib/engine/gl')
+		]);
+		const create = (canvas: HTMLCanvasElement) =>
+			createGasScene(canvas, params, {
+				onStatus: (s) => (status = s),
+				onStats: (f) => (lab.fps = f),
+				onTime: ({ at: now, shown, still }) => {
+					[time, at] = [params.time, now];
+					lines = { shown: line(shown), still: line(still) };
+				}
+			});
+		return [mountScene, create];
+	}, 'The marbles failed to load. Reload the page to try again.');
 
 	// Debounced: every new word is a new gas.
-	let timer = 0;
-	const later = (delay = 0) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(() => scene?.make(), delay);
-	};
-	$effect(() => () => clearTimeout(timer));
+	const later = (delay = 0) => lab.later(() => lab.scene?.make(), delay);
 
 	const phase = $derived(status?.phase);
-	const ready = $derived(phase === 'ready' && !paused);
+	const ready = $derived(phase === 'ready' && !lab.paused);
 	const signed = (t: number) =>
 		`${t < 0 ? '−' : t > 0 ? '+' : ''}${Math.abs(t).toLocaleString('en')}`;
 	const count = (n: number) => n.toLocaleString('en');
@@ -104,7 +80,7 @@
 		return status.lost ? `Step 0 / ${count(status.lost)} astray` : 'Step 0 / the word';
 	});
 	const spoken = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		if (phase === 'blank') return 'Type a word for the marbles.';
 		if (phase === 'failed') return 'The marbles could not be moved.';
 		if (phase !== 'ready') return `Looking for a gas that becomes “${status.word}”.`;
@@ -135,9 +111,9 @@
 <Instrument
 	label="Marbles in a box that come together as a word"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		params.word = defaults.word;
@@ -148,7 +124,7 @@
 	{#snippet stage()}
 		<canvas {@attach run} aria-hidden="true"></canvas>
 		<p class="sr-only" aria-live="polite">{spoken}</p>
-		{#if lines.still && !unsupported}
+		{#if lines.still && !lab.unsupported}
 			<svg class="taken" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
 				<path class="axis" d="M100 0V40" />
 				<path class="still" d={lines.still} />
@@ -181,7 +157,7 @@
 					() => time,
 					(to) => {
 						time = params.time = to;
-						scene?.wake();
+						lab.scene?.wake();
 					}
 				}
 				min={-REACH}
@@ -194,7 +170,7 @@
 					type="button"
 					class="button button--quiet"
 					onclick={() => {
-						if (ready) (status!.running ? scene?.pause : scene?.play)?.();
+						if (ready) (status!.running ? lab.scene?.pause : lab.scene?.play)?.();
 					}}
 					aria-disabled={!ready}>{status?.running ? 'Stop time' : 'Let time run'}</button
 				>
@@ -202,7 +178,7 @@
 					type="button"
 					class="button button--quiet"
 					onclick={() => {
-						if (ready) (status!.nudges ? scene?.undo : scene?.nudge)?.();
+						if (ready) (status!.nudges ? lab.scene?.undo : lab.scene?.nudge)?.();
 					}}
 					aria-disabled={!ready}>{status?.nudges ? 'Put it back' : 'Nudge one'}</button
 				>
@@ -297,12 +273,5 @@
 
 	.button[aria-disabled='true'] {
 		opacity: 0.5;
-	}
-
-	.note {
-		min-height: calc(var(--lines, 1) * 1lh);
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

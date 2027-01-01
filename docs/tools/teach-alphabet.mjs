@@ -9,21 +9,14 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { build } from "vite";
+import { bundle } from "./bundle.mjs";
 
 const LESSONS = Number(process.argv[2] ?? 20_000);
 const OUT = process.env.OUT ?? "src/lib/engine/tissue/alphabet.rule";
 const RATE = Number(process.env.RATE ?? 0.003);
 const from = process.argv[3] && existsSync(process.argv[3]) ? readFileSync(process.argv[3]) : null;
 
-const [{ output }] = await build({
-  configFile: false,
-  logLevel: "warn",
-  build: {
-    write: false,
-    lib: { entry: "src/lib/engine/tissue/teach.ts", formats: ["iife"], name: "teach" },
-  },
-});
+const teach = await bundle(["tissue/teach"], "teach");
 
 const browser = await chromium.launch({
   channel: "chromium",
@@ -35,7 +28,7 @@ await page.exposeFunction("report", (line) => console.log(line));
 await page.exposeFunction("save", (numbers) => writeFileSync(OUT, Uint8Array.from(numbers)));
 // Any page of the site will do: what is needed of it is its type.
 await page.goto("http://localhost:4173/labs");
-await page.addScriptTag({ content: output[0].code });
+await page.addScriptTag({ content: teach });
 await page.evaluate(
   async ({ LESSONS, RATE, from }) => {
     const { createGL, createCells, planWord, mulberry32, blankRule, pack, unpack, ALPHABET } =

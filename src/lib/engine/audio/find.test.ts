@@ -124,7 +124,7 @@ describe("picture", () => {
   });
 });
 
-describe("search", { timeout: 30_000 }, () => {
+describe("search", () => {
   it("gets nearer with every round", () => {
     const asked = ask(block, "solid", COARSE);
     let before = Infinity;

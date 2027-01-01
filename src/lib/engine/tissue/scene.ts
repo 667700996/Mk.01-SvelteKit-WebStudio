@@ -9,6 +9,7 @@
 import { mixOklab, readTokens, type RGB } from "../color";
 import { createGL, createPass } from "../gl";
 import { mulberry32 } from "../random";
+import { listen } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import alphabet from "./alphabet.rule?url";
 import { createCells, type Dish, type School } from "./cells";
@@ -416,31 +417,30 @@ export function createTissueScene(
       );
     last = to;
   };
-  const down = (event: PointerEvent) => {
-    canvas.setPointerCapture(event.pointerId);
-    last = null;
-    waits = event.pointerType === "touch";
-    if (waits) last = place(event);
-    else slice(event);
-  };
-  const move = (event: PointerEvent) => {
-    if (!last) return;
-    waits = false;
-    slice(event);
-  };
   const drop = () => {
     last = null;
     waits = false;
     void probe();
   };
-  const up = (event: PointerEvent) => {
-    if (waits) slice(event);
-    drop();
-  };
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", drop);
+  const unlisten = listen(canvas, {
+    pointerdown(event) {
+      canvas.setPointerCapture(event.pointerId);
+      last = null;
+      waits = event.pointerType === "touch";
+      if (waits) last = place(event);
+      else slice(event);
+    },
+    pointermove(event) {
+      if (!last) return;
+      waits = false;
+      slice(event);
+    },
+    pointerup(event) {
+      if (waits) slice(event);
+      drop();
+    },
+    pointercancel: drop,
+  });
 
   fetch(alphabet)
     .then((answer) => {
@@ -468,10 +468,7 @@ export function createTissueScene(
     },
     destroy() {
       gone = true;
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", drop);
+      unlisten();
       surface?.destroy();
       ctx.dispose();
     },

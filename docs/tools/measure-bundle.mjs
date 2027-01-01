@@ -5,7 +5,7 @@
 //   npm run preview                     # serves the build on :4173; leave it running
 //   node docs/tools/measure-bundle.mjs  # in a second terminal
 //
-// It opens / and each lab, and Glyph Suite's Drum mode, in Playwright's Chromium, records every .js request,
+// It opens /, each lab, the relay and the pieces, and Glyph Suite's Drum mode, in Playwright's Chromium, records every .js request,
 // gzips each file at level 9 and prints one JSON object. Chunk names hash
 // differently per build, so totals move by a few bytes between builds.
 import { chromium } from "@playwright/test";
@@ -19,6 +19,8 @@ const gz = (s) => gzipSync(readFileSync(client + s), { level: 9 }).length;
 const sum = (fs, f = gz) => fs.reduce((a, x) => a + f(x), 0);
 const LABS = [
   "caustic-lens",
+  "one-cut",
+  "nine-points",
   "bone-script",
   "holo-cascade",
   "flicker-field",
@@ -26,6 +28,8 @@ const LABS = [
   "glyph-suite",
   "sense-grid",
   "quantum-docs",
+  "relay",
+  "pieces",
 ];
 const b = await chromium.launch();
 async function visit(path, until = "networkidle") {
@@ -89,6 +93,7 @@ const lazy = Object.fromEntries(
     return [s, rest.filter(mine)];
   }),
 );
+for (const l of Object.values(lazy)) for (const f of l) uses.set(f, (uses.get(f) ?? 0) + 1);
 const allLazy = new Set(Object.values(lazy).flat());
 const shared = [...uses].filter(([, c]) => c > 1).map(([f]) => f);
 const out = {
@@ -100,9 +105,8 @@ const out = {
   openingDrum: { files: drum.length, gzip: sum(drum) },
   own: Object.fromEntries(
     LABS.map((s) => {
-      const own = labs[s].filter((f) => uses.get(f) === 1);
-      const extra = lazy[s];
-      return [s, { files: own.length + extra.length, gzip: sum(own) + sum(extra) }];
+      const own = [...labs[s], ...lazy[s]].filter((f) => uses.get(f) === 1);
+      return [s, { files: own.length, gzip: sum(own) }];
     }),
   ),
   sharedByLabs: { files: shared.length, gzip: sum(shared) },

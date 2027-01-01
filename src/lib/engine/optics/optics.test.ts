@@ -176,7 +176,7 @@ describe("the glass", () => {
     const focus = seen(glass.focus);
     expect(focus).toBeGreaterThan(seen(glass.focus * 0.4) + 0.1);
     expect(focus).toBeGreaterThan(seen(glass.focus * 2) + 0.1);
-  }, 30_000);
+  });
 
   it("is a closed solid with the thickness it says", () => {
     const grid = { width: 32, height: 16 };

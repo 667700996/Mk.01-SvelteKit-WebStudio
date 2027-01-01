@@ -4,6 +4,7 @@ import { blank, eye, HIGH, likeness, soften, stroke, WIDE, type Picture } from "
 import { LINE, read, sameWord, settled, type Alphabet } from "./reader";
 import { hands, pass, type HandName } from "./stations";
 import { relay, type Leg, type RelayNews } from "./work";
+import { breath, finish } from "../../../unit";
 
 /** Signs made of a few lines, on a square of 1 by 1.4: there is no typeface out here. */
 type Line = [x: number, y: number][];
@@ -172,18 +173,12 @@ describe("the reader", () => {
   });
 });
 
-function finish<R>(work: Generator<unknown, R>): R {
-  let next = work.next();
-  while (!next.done) next = work.next();
-  return next.value;
-}
-
 // Every hand works in earnest, on whatever machine this is.
 type Hand = {
   find(seen: Uint8Array): Generator<void, unknown>;
   happen(cause: unknown): Generator<void, Picture> | Picture;
 };
-describe("the hands", { timeout: 90_000 }, () => {
+describe("the hands", () => {
   const seen = eye(word);
   const result = <T>(come: Generator<void, T> | T): T =>
     come && typeof come === "object" && "next" in come ? finish(come) : (come as T);
@@ -235,18 +230,24 @@ describe("the hands", { timeout: 90_000 }, () => {
     solid: () => {
       const { find, happen } = hands.solid;
       const cause = finish(find(seen));
-      const corners = cause.surface.corners.slice(0, cause.surface.corners.length / 2);
-      return [happen(cause), happen({ ...cause, surface: { ...cause.surface, corners } })];
+      const half = cause.solid.map((on, i) => (i % cause.side < cause.side / 2 ? on : 0));
+      return [happen(cause), happen({ ...cause, solid: half })];
     },
   } satisfies Record<HandName, () => (Generator<void, Picture> | Picture)[]>;
 
-  it.each(Object.keys(hands) as HandName[])("%s makes what it was given, and only so", (name) => {
-    const [out, other] = causes[name]().map(result);
-    expect([out.width, out.height]).toEqual([WIDE, HIGH]);
-    expect(likeness(seen, eye(out))).toBeGreaterThan(least[name]);
-    expect(read(eye(out), sizes).text).toBe("LIOHT");
-    expect(likeness(eye(out), eye(other))).toBeLessThan(0.8);
-  });
+  it.each(Object.keys(hands) as HandName[])(
+    "%s makes what it was given, and only so",
+    async (name) => {
+      const [first, second] = causes[name]();
+      const out = result(first);
+      await breath();
+      const other = result(second);
+      expect([out.width, out.height]).toEqual([WIDE, HIGH]);
+      expect(likeness(seen, eye(out))).toBeGreaterThan(least[name]);
+      expect(read(eye(out), sizes).text).toBe("LIOHT");
+      expect(likeness(eye(out), eye(other))).toBeLessThan(0.8);
+    },
+  );
 
   it("shows its cause, and says something of it", () => {
     for (const name of ["marbles", "life"] as const) {
@@ -296,7 +297,7 @@ describe("the hands", { timeout: 90_000 }, () => {
   });
 });
 
-describe("the relay", { timeout: 90_000 }, () => {
+describe("the relay", () => {
   const run = (...job: Parameters<typeof relay>) => [...relay(...job)];
   const legsOf = (news: RelayNews[]): Leg[] =>
     news.flatMap((one) => (one.type === "leg" ? [one.leg] : []));

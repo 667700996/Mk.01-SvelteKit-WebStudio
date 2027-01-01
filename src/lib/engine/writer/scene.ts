@@ -2,11 +2,15 @@
  * The machine on a table. The crank turns the three cams, the cams push the arms and the paper, and
  * the pen writes. Where the parts stand comes from turning the finished cams, not from the word.
  */
-import { luminance, readTokens, type RGB } from "../color";
 import { createDesk } from "../desk";
-import { createGL, createProgram, setUniform } from "../gl";
+import { createGL } from "../gl";
+import { turned } from "../gl/shade";
+import { createWorkshop, type Piece, prism, type Solid, tintsOf } from "../gl/workshop";
+import type { Point } from "../ground/planar";
+import { block as plank, disc } from "../ground/shapes";
+import { listen, paletteOf, type Palette } from "../stage";
 import { createSurface, type Surface } from "../surface";
-import { framed } from "../view";
+import { cameraAt } from "../view";
 import { typeReady } from "../word";
 import {
   jointAt,
@@ -19,8 +23,7 @@ import {
   type Turn,
   type Works,
 } from "./machine";
-import { BRACKET, CRANK, disc, HALF, PAGE, PEN, PIN, plates, SHAFT, sheet } from "./parts";
-import type { Point } from "./strokes";
+import { BRACKET, CRANK, HALF, PAGE, PEN, PIN, plates, SHAFT, sheet } from "./parts";
 import { machinist, STEPS, type WriterFacts, type WriterJob, type WriterNews } from "./work";
 
 export interface WriterParams {
@@ -62,90 +65,6 @@ const TURNING = 17;
 const LOOKING = 2.6;
 /** Pixels: how large a letter is drawn before its middle lines are looked for. */
 const SIZE = 150;
-const MAP = 2048;
-
-const VERTEX = /* glsl */ `#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPoint;
-layout(location = 1) in vec3 aNormal;
-uniform vec4 uPlace;            // cosine, sine, x, y
-uniform float uHeight;
-uniform mat3 uLook, uSun;
-uniform vec4 uView;             // tall, away, middle
-uniform vec3 uMiddle;
-uniform float uReach, uAspect;
-uniform bool uCast;
-out vec3 vNormal, vShade;
-void main() {
-  vec3 p = vec3(aPoint.xy * mat2(uPlace.x, -uPlace.y, uPlace.y, uPlace.x) + uPlace.zw, aPoint.z + uHeight);
-  vNormal = vec3(aNormal.xy * mat2(uPlace.x, -uPlace.y, uPlace.y, uPlace.x), aNormal.z);
-  // A little off its own surface, or it would lie half in its own shadow.
-  vec3 sun = uSun * (p + (uCast ? 0.0 : 0.9) * vNormal - uMiddle) / uReach;
-  vShade = sun * 0.5 + 0.5;
-  vec3 q = uLook * (p - uMiddle);
-  float deep = uView.y - q.z;
-  gl_Position = uCast
-    ? vec4(sun.xy, -sun.z, 1.0)
-    : vec4((q.x * uView.y - uView.z * deep) / (uView.x * uAspect), (q.y * uView.y - uView.w * deep) / uView.x, deep * 1.002 - 2.0, deep);
-  if (uCast) vShade.z = 0.0;
-}`;
-const FRAGMENT = /* glsl */ `#version 300 es
-precision highp float;
-in vec3 vNormal, vShade;
-uniform highp sampler2DShadow uShade;
-uniform vec3 uTint, uPaper, uToSun;
-uniform bool uCast, uGround;
-uniform float uDark;
-out vec4 o;
-void main() {
-  if (uCast) { o = vec4(1.0); return; }
-  vec3 n = normalize(vNormal);
-  float towards = max(0.0, dot(n, uToSun)), sun = 0.0;
-  // The picture's depth runs away from the sun.
-  vec3 at = vec3(vShade.xy, 1.0 - vShade.z);
-  float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  for (int i = 0; i < 12; i++) {
-    float r = 0.0045 * sqrt((float(i) + 0.5) / 12.0), a = turn + float(i) * 2.39996;
-    sun += texture(uShade, at + vec3(r * vec2(cos(a), sin(a)), -0.0012));
-  }
-  sun /= 12.0;
-  // Past the edge of the picture nothing stands in the light.
-  if (any(greaterThan(abs(vShade - 0.5), vec3(0.5)))) sun = 1.0;
-  if (uGround) {
-    o = vec4(uPaper * mix(uDark > 0.5 ? 0.45 : 0.8, 1.0, sun), 1.0);
-    return;
-  }
-  float light = 0.42 + 0.14 * n.z + 0.5 * towards * sun;
-  o = vec4(uTint * light, 1.0);
-}`;
-
-/** Shapes, end to end in one block: prisms with a top and sides. */
-interface Solid {
-  from: number;
-  count: number;
-}
-function prism(into: number[], middle: Point, rim: Point[], low: number, high: number) {
-  const area = rim.reduce((sum, [x, y], i) => {
-    const [u, v] = rim[(i + 1) % rim.length];
-    return sum + x * v - u * y;
-  }, 0);
-  const ring = area > 0 ? rim : rim.slice().reverse();
-  ring.forEach((a, i) => {
-    const b = ring[(i + 1) % ring.length];
-    into.push(...middle, high, 0, 0, 1, ...a, high, 0, 0, 1, ...b, high, 0, 0, 1);
-    const size = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const n = [(b[1] - a[1]) / size, (a[0] - b[0]) / size, 0];
-    for (const [p, z] of [
-      [a, low],
-      [b, low],
-      [b, high],
-      [a, low],
-      [b, high],
-      [a, high],
-    ] as [Point, number][])
-      into.push(...p, z, ...n);
-  });
-}
 
 /** Ink is black. A sign with colours of its own keeps its rim, and what is darker than the rest. */
 function keepLines(shape: Uint8Array, width: number, data: Uint8ClampedArray) {
@@ -187,20 +106,8 @@ function inkOf(word: string, fontFamily: string) {
   return shape.includes(1) ? { shape, width, height } : null;
 }
 
-const turned = (yaw: number, pitch: number) => {
-  // Round the shaft first, then back from the table. Rows: right, up, towards the viewer.
-  const [c, s, d, t] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-  return [
-    [c, s, 0],
-    [-s * t, c * t, d],
-    [s * d, -c * d, t],
-  ];
-};
-/** For GLSL, which wants columns. */
-const columns = (rows: number[][]) => [0, 1, 2].flatMap((k) => rows.map((row) => row[k]));
 const YAW = Math.PI - 0.24;
 const PITCH = 0.86;
-const SUN = turned(Math.PI + 0.75, 0.9);
 
 export function createWriterScene(
   canvas: HTMLCanvasElement,
@@ -209,44 +116,8 @@ export function createWriterScene(
 ): WriterScene {
   const ctx = createGL(canvas, { antialias: true, depth: true });
   const { gl } = ctx;
-  const program = createProgram(ctx, VERTEX, FRAGMENT);
-  const [body, ink] = [gl.createVertexArray(), gl.createVertexArray()];
-  const [bodyBuffer, inkBuffer] = [gl.createBuffer(), gl.createBuffer()];
-  for (const [vao, buffer] of [
-    [body, bodyBuffer],
-    [ink, inkBuffer],
-  ]) {
-    gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.enableVertexAttribArray(0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-  }
-  gl.bindVertexArray(null);
-  const shade = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, shade);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, MAP, MAP);
-  for (const [name, value] of [
-    [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
-    [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL],
-  ])
-    gl.texParameteri(gl.TEXTURE_2D, name, value);
-  const cast = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, cast);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shade, 0);
-  gl.drawBuffers([gl.NONE]);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  ctx.track(() => {
-    for (const vao of [body, ink]) gl.deleteVertexArray(vao);
-    for (const buffer of [bodyBuffer, inkBuffer]) gl.deleteBuffer(buffer);
-    gl.deleteTexture(shade);
-    gl.deleteFramebuffer(cast);
-  });
+  const workshop = createWorkshop(ctx);
+  const [body, ink] = [workshop.block(), workshop.block()];
 
   let destroyed = false;
   let surface: Surface | null = null;
@@ -273,35 +144,17 @@ export function createWriterScene(
   let shown: { machine: Machine; wide: number; low: number; high: number } | null = null;
   let word: string | null = null;
   let solids: Record<string, Solid> = {};
+  let line: Solid | null = null;
   /** How far the ink reaches at each step, in points of its buffer. */
   let inked = new Uint32Array(1);
 
   const cutParts = (machine: Machine, cams: Works["cams"]) => {
-    const block: number[] = [];
-    solids = {};
-    const add = (name: string, build: () => void) => {
-      const from = block.length / 6;
-      build();
-      solids[name] = { from, count: block.length / 6 - from };
-    };
-    const round = (radius: number, low: number, high: number) =>
-      prism(block, [0, 0], disc([0, 0], radius), low, high);
+    const round = (radius: number, low: number, high: number) => (into: number[]) =>
+      prism(into, [0, 0], disc([0, 0], radius), low, high);
+    const slab = (wide: number, tall: number, low: number, high: number) => (into: number[]) =>
+      prism(into, [0, 0], plank(-wide, -tall, wide, tall), low, high);
     const far = 6 * machine.long;
-    add("ground", () =>
-      prism(
-        block,
-        [0, 0],
-        [
-          [-far, -far],
-          [far, -far],
-          [far, far],
-          [-far, far],
-        ],
-        -7,
-        -6,
-      ),
-    );
-    for (const [name, { points, low, high }] of Object.entries(plates(machine, cams))) {
+    const flat = Object.entries(plates(machine, cams)).map(([name, { points, low, high }]) => {
       // Enough of the outline of a cam for the eye.
       const seen = points.length === TEETH ? points.filter((_, i) => i % 4 === 0) : points;
       const middle = seen.reduce(
@@ -309,25 +162,11 @@ export function createWriterScene(
         [0, 0] as Point,
       );
       // An arm has no point that sees all of its outline but its pivot.
-      add(name, () => prism(block, name.endsWith("Arm") ? [0, 0] : middle, seen, low, high));
-    }
-    const { width, height } = PAGE;
-    add("paper", () =>
-      prism(
-        block,
-        [0, 0],
-        [
-          [-width, -height],
-          [width, -height],
-          [width, height],
-          [-width, height],
-        ],
-        4,
-        4.4,
-      ),
-    );
+      const from: Point = name.endsWith("Arm") ? [0, 0] : middle;
+      return [name, (into: number[]) => prism(into, from, seen, low, high)] as const;
+    });
     // As the slide goes out, its wedge gets under the one on the bed.
-    add("wedge", () => {
+    const wedge = (into: number[]) => {
       for (const k of [-1, 1]) {
         const x = k * 5;
         const corner = (side: number, y: number, z: number) => [x + side, y, z];
@@ -340,25 +179,29 @@ export function createWriterScene(
           [0, -1, 0],
         ];
         faces.forEach((face, f) => {
-          for (const i of [0, 1, 2, 0, 2, 3]) block.push(...face[i], ...normals[f]);
+          for (const i of [0, 1, 2, 0, 2, 3]) into.push(...face[i], ...normals[f]);
         });
       }
+    };
+    solids = body.cut({
+      ground: slab(far, far, -7, -6),
+      ...Object.fromEntries(flat),
+      paper: slab(PAGE.width, PAGE.height, 4, 4.4),
+      wedge,
+      roller: round(machine.roller, 0, 3),
+      shaft: round(SHAFT, -6, 24),
+      knob: round(3, 21, 31),
+      leftPost: round(PIN, -6, 6.2),
+      rightPost: round(PIN, 15.4, 20.8),
+      pillar: round(PIN, -6, 20.8),
+      leftPin: round(PIN, 3.6, 9.4),
+      rightPin: round(PIN, 9.6, 18.4),
+      pen(into) {
+        round(PEN, 6.4, 27)(into);
+        round(0.8, 4.4 + RISE, 6.4)(into);
+      },
+      hub: round(HALF, 15, 15.6),
     });
-    add("roller", () => round(machine.roller, 0, 3));
-    add("shaft", () => round(SHAFT, -6, 24));
-    add("knob", () => round(3, 21, 31));
-    add("leftPost", () => round(PIN, -6, 6.2));
-    add("rightPost", () => round(PIN, 15.4, 20.8));
-    add("pillar", () => round(PIN, -6, 20.8));
-    add("leftPin", () => round(PIN, 3.6, 9.4));
-    add("rightPin", () => round(PIN, 9.6, 18.4));
-    add("pen", () => {
-      round(PEN, 6.4, 27);
-      round(0.8, 4.4 + RISE, 6.4);
-    });
-    add("hub", () => round(HALF, 15, 15.6));
-    gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(block), gl.STATIC_DRAW);
   };
 
   /** What the pen leaves: a strip of ink for every step with the paper up. */
@@ -394,8 +237,7 @@ export function createWriterScene(
       }
       inked[i + 1] = block.length / 6;
     });
-    gl.bindBuffer(gl.ARRAY_BUFFER, inkBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(block), gl.STATIC_DRAW);
+    ({ line } = ink.cut({ line: (into) => block.forEach((value) => into.push(value)) }));
   };
 
   // Making --------------------------------------------------------------------------
@@ -495,7 +337,7 @@ export function createWriterScene(
   }
 
   let hand: { id: number; x: number } | null = null;
-  const listeners = {
+  const unlisten = listen(canvas, {
     pointerdown(event: PointerEvent) {
       if (event.button) return;
       hand = { id: event.pointerId, x: event.clientX };
@@ -510,18 +352,11 @@ export function createWriterScene(
     },
     pointerup: () => void (hand = null),
     pointercancel: () => void (hand = null),
-  };
-  for (const [name, listener] of Object.entries(listeners))
-    canvas.addEventListener(name, listener as EventListener);
+  });
 
   // A frame -------------------------------------------------------------------------
 
-  let palette: { uPaper: RGB; uInk: RGB; uAccent: RGB; uDark: number } | null = null;
-  const mix = (a: RGB, b: RGB, part: number): RGB => [
-    a[0] + part * (b[0] - a[0]),
-    a[1] + part * (b[1] - a[1]),
-    a[2] + part * (b[2] - a[2]),
-  ];
+  let palette: Palette;
   const at = (values: Float64Array, step: number) => {
     const k = Math.min(values.length - 1, Math.floor(step));
     const next = values[(k + 1) % values.length];
@@ -531,8 +366,7 @@ export function createWriterScene(
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, { uPaper: "--bg-raised", uInk: "--fg", uAccent: "--accent" });
-      palette = { ...t, uDark: luminance(t.uPaper) < 0.2 ? 1 : 0 };
+      palette = paletteOf(canvas);
     },
     motion(reduced) {
       if (reduced && status.turning) {
@@ -542,7 +376,7 @@ export function createWriterScene(
     },
     stats: (fps) => events.onStats(fps),
     frame({ dt }) {
-      const { uPaper, uInk, uAccent, uDark } = palette!;
+      const { uPaper, uAccent } = palette;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...uPaper, 1);
@@ -573,31 +407,9 @@ export function createWriterScene(
       const k = Math.min(STEPS - 1, Math.floor(step));
       const [p, n] = [turn.pen[k], turn.pen[(k + 1) % STEPS]];
       const pen: Point = [p[0] + (step - k) * (n[0] - p[0]), p[1] + (step - k) * (n[1] - p[1])];
-      const wood = (part: number) => mix(uPaper, uInk, part);
-      const tints = uDark
-        ? {
-            base: wood(0.1),
-            bed: wood(0.2),
-            page: wood(0.05),
-            metal: wood(0.42),
-            bright: wood(0.8),
-          }
-        : {
-            base: wood(0.02),
-            bed: wood(0.2),
-            page: [1.5, 1.5, 1.5] as RGB,
-            metal: wood(0.45),
-            bright: wood(0.72),
-          };
-      type Piece = [
-        name: string,
-        tint: RGB,
-        x?: number,
-        y?: number,
-        turned?: number,
-        height?: number,
-      ];
-      const pieces: Piece[] = [
+      const tints = tintsOf(palette);
+      type Part = [name: string, tint: Piece["tint"], ...place: number[]];
+      const parts: Part[] = [
         ["base", tints.base],
         ["slide", tints.metal, 0, paper],
         ["bed", tints.bed, 0, rest[1], 0, paper],
@@ -626,85 +438,44 @@ export function createWriterScene(
       ];
       (["leftRod", "rightRod"] as const).forEach((name, side) => {
         const [x, y] = joints[side];
-        pieces.push([name, tints.metal, x, y, Math.atan2(pen[1] - y, pen[0] - x)]);
+        parts.push([name, tints.metal, x, y, Math.atan2(pen[1] - y, pen[0] - x)]);
       });
 
-      program.use();
-      const { wide, low, high } = shown;
-      const middle = [0, rest[1] / 2, 0];
-      const look = turned(YAW, PITCH);
-      const reachOut = machine.side + machine.long * Math.sin(machine.splay) + 8;
-      const corners = [
-        ...[-wide, wide].flatMap((x) => [low, high].map((y) => [x, y, -6])),
-        ...[-reachOut, reachOut].map((x) => [x, machine.up + machine.long * 0.8, 6]),
-        [0, -machine.side - 8, 14],
-        [0, 0, 32],
-      ].map((corner) => {
-        const from = corner.map((v, i) => v - middle[i]);
-        return look.map((row) => row.reduce((sum, v, i) => sum + v * from[i], 0)) as [
-          number,
-          number,
-          number,
-        ];
-      });
-      const aspect = canvas.width / canvas.height;
-      const label = Math.min(0.1, 40 / (canvas.clientHeight || 600));
-      const shared = {
-        uLook: columns(look),
-        uSun: columns(SUN),
-        uToSun: SUN[2],
-        uView: framed(corners, { aspect, label, far: 4 }),
-        uMiddle: middle,
-        uReach: 0.72 * (high - low),
-        uAspect: aspect,
-        uPaper,
-        uDark,
-      };
-      const put = (name: string, value: number | number[] | boolean | RGB) => {
-        const location = program.uniforms[name];
-        if (!location) return;
-        if (Array.isArray(value) && value.length === 9) gl.uniformMatrix3fv(location, false, value);
-        else setUniform(gl, location, value, () => 0);
-      };
-      for (const [name, value] of Object.entries(shared)) put(name, value);
-      gl.enable(gl.DEPTH_TEST);
-      gl.bindVertexArray(body);
-      const draw = (pieces: Piece[]) => {
-        for (const [name, tint, x = 0, y = 0, turned = 0, height = 0] of pieces) {
-          put("uTint", tint);
-          put("uPlace", [Math.cos(turned), Math.sin(turned), x, y]);
-          put("uHeight", height);
-          gl.drawArrays(gl.TRIANGLES, solids[name].from, solids[name].count);
-        }
-      };
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, cast);
-      gl.viewport(0, 0, MAP, MAP);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      put("uCast", true);
-      put("uGround", false);
-      draw(pieces);
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.bindTexture(gl.TEXTURE_2D, shade);
-      put("uShade", { texture: shade } as never);
-      put("uCast", false);
-      put("uGround", true);
-      draw([["ground", uPaper]]);
-      put("uGround", false);
-      draw(pieces);
+      const pieces = parts.map(
+        ([name, tint, x, y, turned, height]): Piece => ({
+          solid: solids[name],
+          tint,
+          x,
+          y,
+          turned,
+          height,
+        }),
+      );
       const reach = inked[Math.min(STEPS, Math.floor((params.crank / 360) * STEPS))];
-      if (reach) {
-        gl.bindVertexArray(ink);
-        put("uTint", uAccent);
-        put("uPlace", [1, 0, 0, rest[1]]);
-        put("uHeight", paper);
-        gl.drawArrays(gl.TRIANGLES, 0, reach);
-      }
-      gl.bindVertexArray(null);
-      gl.disable(gl.DEPTH_TEST);
+      if (reach && line)
+        pieces.push({
+          solid: { ...line, count: reach },
+          tint: uAccent,
+          y: rest[1],
+          height: paper,
+          flat: true,
+        });
+
+      const { wide, low, high } = shown;
+      const reachOut = machine.side + machine.long * Math.sin(machine.splay) + 8;
+      const camera = cameraAt(
+        canvas,
+        { look: turned(YAW, PITCH), middle: [0, rest[1] / 2, 0] },
+        [
+          ...[-wide, wide].flatMap((x) => [low, high].map((y) => [x, y, -6] as const)),
+          ...[-reachOut, reachOut].map((x) => [x, machine.up + machine.long * 0.8, 6] as const),
+          [0, -machine.side - 8, 14],
+          [0, 0, 32],
+        ],
+        { label: 40, most: 0.1, far: 4 },
+      );
+      const scene = { ground: solids.ground, reach: 0.72 * (high - low) };
+      workshop.render(canvas, camera, palette, scene, pieces);
       return status.turning;
     },
   });
@@ -721,8 +492,7 @@ export function createWriterScene(
       destroyed = true;
       desk.destroy();
       surface?.destroy();
-      for (const [name, listener] of Object.entries(listeners))
-        canvas.removeEventListener(name, listener as EventListener);
+      unlisten();
       ctx.dispose();
     },
   };

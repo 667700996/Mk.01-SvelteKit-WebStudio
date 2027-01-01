@@ -27,9 +27,6 @@ export function hashString(input: string) {
 
 export type Random = () => number;
 
-export const pick = <T>(random: Random, items: readonly T[]): T =>
-  items[Math.floor(random() * items.length)];
-
 /** Picks an index with probability proportional to its weight. */
 export function weighted(random: Random, weights: readonly number[]) {
   const total = weights.reduce((sum, w) => sum + Math.max(0, w), 0);

@@ -1,0 +1,10 @@
+{
+  "slug": "one-cut",
+  "title": "One Cut",
+  "summary": "Type a word, and the page looks for a way to fold a sheet of paper so that one straight cut frees all of its letters at once. It folds, it cuts, and the word falls out.",
+  "tech": ["Straight skeleton", "Flat folding", "SAT solver", "WebGL2"],
+  "status": "production",
+  "links": {
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/fold"
+  }
+}

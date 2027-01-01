@@ -30,8 +30,6 @@ export interface Rules {
 }
 export const RULES: Rules = { learn: true, names: true, marks: true };
 
-export const ZERO: Stamp = { wall: 0, counter: 0, node: "" };
-
 export function compare(a: Stamp, b: Stamp, { names } = RULES): number {
   const time = a.wall - b.wall || a.counter - b.counter;
   if (time || !names) return time;

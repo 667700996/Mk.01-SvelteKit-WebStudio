@@ -4,8 +4,7 @@
 	turns the finished cams, and compares what the pen left with the word.
 -->
 <script lang="ts">
-	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
 	import { MOST } from '$lib/engine/writer/machine';
 	import {
@@ -19,6 +18,7 @@
 	import WordField from '../controls/WordField.svelte';
 	import { putDown } from '../made.svelte';
 	import { save } from '../save';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	let { picker }: { picker: Snippet } = $props();
@@ -27,49 +27,22 @@
 	const words = ['Hello', 'WRITE', 'Mk.01', 'Quartz', '안녕'];
 	let params = $state<WriterParams>({ ...defaults });
 	let status = $state<WriterStatus | null>(null);
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
 	let crank = $state(0);
-	let scene: WriterScene | null = null;
 
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const stop = mountScene<WriterScene>(
-				canvas,
-				() =>
-					(scene = createWriterScene(canvas, params, {
-						onStatus: (s) => (status = s),
-						onStats: (f) => (fps = f),
-						onTurn: () => (crank = params.crank)
-					})),
-				{
-					// Not at once: the address may have another word.
-					start: () => {
-						paused = false;
-						later(() => scene?.make());
-					},
-					lost: () => {
-						scene = null;
-						if (status) status = { ...status, turning: false };
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				stop();
-				scene = null;
-			};
-		});
-
-	let timer = 0;
-	const later = (begin: () => void, delay = 0) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(begin, delay);
-	};
-	$effect(() => () => clearTimeout(timer));
+	const lab = new Stage<WriterScene>({
+		// Not at once: the address may have another word.
+		start: () => lab.later(() => lab.scene?.make()),
+		lost: () => {
+			if (status) status = { ...status, turning: false };
+		}
+	});
+	const run = lab.mount(mountScene, (canvas) =>
+		createWriterScene(canvas, params, {
+			onStatus: (s) => (status = s),
+			onStats: (f) => (lab.fps = f),
+			onTurn: () => (crank = params.crank)
+		})
+	);
 
 	const phase = $derived(status?.phase);
 	const ready = $derived(phase === 'ready');
@@ -85,7 +58,7 @@
 		return `Crank / ${Math.round(crank)}°`;
 	});
 	const spoken = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		if (phase === 'blank') return 'Type a word for the machine to write.';
 		if (phase === 'failed') return 'No machine was found for this word.';
 		if (phase === 'making') return `Making a machine that writes “${status.word}”.`;
@@ -101,7 +74,7 @@
 	});
 
 	function saveParts() {
-		const svg = ready && scene?.parts();
+		const svg = ready && lab.scene?.parts();
 		if (svg) save(svg, 'image/svg+xml', 'mk01-machine.svg');
 	}
 </script>
@@ -109,13 +82,13 @@
 <Instrument
 	label="A machine that writes a word when its crank is turned"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		Object.assign(params, defaults);
-		later(() => scene?.make());
+		lab.later(() => lab.scene?.make());
 	}}
 	resetDisabled={params.word === defaults.word && params.off === defaults.off}
 >
@@ -133,7 +106,7 @@
 			{words}
 			onword={(word, delay) => {
 				params.word = word;
-				later(() => scene?.make(), delay);
+				lab.later(() => lab.scene?.make(), delay);
 			}}
 		>
 			All of the word is in the edges of three cams: one for each arm, and one that lifts the paper
@@ -147,7 +120,7 @@
 					() => crank,
 					(turned) => {
 						crank = params.crank = turned;
-						scene?.wake();
+						lab.scene?.wake();
 					}
 				}
 				min={0}
@@ -160,15 +133,15 @@
 					type="button"
 					class="button button--quiet"
 					onclick={() => {
-						if (ready) (status?.turning ? scene?.pause : scene?.play)?.();
+						if (ready) (status?.turning ? lab.scene?.pause : lab.scene?.play)?.();
 					}}
-					aria-disabled={!ready || paused}>{status?.turning ? 'Let it rest' : 'Turn the crank'}</button
+					aria-disabled={!ready || lab.paused}>{status?.turning ? 'Let it rest' : 'Turn the crank'}</button
 				>
 				<button
 					type="button"
 					class="button button--quiet"
 					onclick={saveParts}
-					aria-disabled={!ready || paused}>Save the parts</button
+					aria-disabled={!ready || lab.paused}>Save the parts</button
 				>
 			</div>
 		</div>
@@ -180,7 +153,7 @@
 					() => params.off,
 					(off) => {
 						params.off = off;
-						later(() => scene?.saw(), 200);
+						lab.later(() => lab.scene?.saw(), 200);
 					}
 				}
 				min={0}
@@ -237,12 +210,5 @@
 
 	.button[aria-disabled='true'] {
 		opacity: 0.5;
-	}
-
-	.note {
-		min-height: calc(var(--lines, 1) * 1lh);
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

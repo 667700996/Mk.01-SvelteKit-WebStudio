@@ -10,17 +10,16 @@
 // `npm run preview` first. The OCR is macOS Vision, through swift; elsewhere
 // `words` prints the correlations and skips the reading. The browser is Playwright's
 // Chromium on the machine's own GPU (ANGLE on Metal here), never SwiftShader:
-// each part prints the renderer it ran on. esbuild comes with Vite.
+// each part prints the renderer it ran on.
 import { chromium } from "@playwright/test";
-import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { bundle, load } from "./bundle.mjs";
 
-const ENGINE = fileURLToPath(new URL("../../src/lib/engine/", import.meta.url));
 const LAB = "http://localhost:4173/labs/holo-cascade";
 // The parameters were chosen while looking at the first ten words, so a second
 // list, fixed before any of it was ever run, is the fairer test.
@@ -52,24 +51,8 @@ const HELD_OUT = [
 ];
 const GRID = [128, 80];
 
-/** The engine modules as one script, for the browser or for Node. */
-async function bundle(format) {
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `export * from "./gl"; export * from "./fluid/inverse"; export * from "./fluid/reference";
-                 export * from "./fluid/spectral"; export * from "./fluid/word"; export * from "./random";`,
-      resolveDir: ENGINE,
-    },
-    bundle: true,
-    write: false,
-    format,
-    globalName: "engine",
-    target: "es2022",
-  });
-  return outputFiles[0].text;
-}
-const inNode = async () =>
-  import("data:text/javascript;base64," + Buffer.from(await bundle("esm")).toString("base64"));
+const PARTS = ["gl", "fluid/inverse", "fluid/reference", "fluid/spectral", "word", "random"];
+const inNode = () => load(PARTS);
 
 const launch = () =>
   chromium.launch({
@@ -106,7 +89,7 @@ const problem = (engine, text, [width, height]) => {
 async function gradient() {
   const browser = await launch();
   const page = await browser.newPage();
-  await page.addScriptTag({ content: await bundle("iife") });
+  await page.addScriptTag({ content: await bundle(PARTS, "engine") });
   await page.addScriptTag({ content: `var problem = ${problem}` });
   console.log("renderer", await page.evaluate(renderer));
 
@@ -317,7 +300,7 @@ function search(engine, { task, setting, budget }) {
 async function compare() {
   const browser = await launch();
   const page = await browser.newPage();
-  await page.addScriptTag({ content: await bundle("iife") });
+  await page.addScriptTag({ content: await bundle(PARTS, "engine") });
   await page.addScriptTag({ content: `var problem = ${problem}` });
   const task = await page.evaluate((grid) => {
     const { width, height, ink, target } = problem(engine, "FLUID", grid);

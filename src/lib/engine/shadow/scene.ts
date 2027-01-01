@@ -5,9 +5,9 @@
  * which is its shadow, and once as we do. Both times it is the same net of triangles, the one that
  * would be printed, so the word on the wall is cast and not drawn: the scene does not know it.
  */
-import { luminance, readTokens, type RGB } from "../color";
 import { createCrew, createDesk } from "../desk";
-import { createGL, createPass, createProgram, formats, setUniform, type Program } from "../gl";
+import { createGL, createPass, createProgram, formats, give, type Program } from "../gl";
+import { listen, paletteOf, type Palette } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import {
   designSolid,
@@ -321,8 +321,7 @@ export function createShadowScene(
     what: Net[],
   ) => {
     program.use();
-    for (const [name, value] of Object.entries(uniforms))
-      if (program.uniforms[name]) setUniform(gl, program.uniforms[name], value, () => 0);
+    give(gl, program, uniforms);
     for (const { vao, count } of what) {
       gl.bindVertexArray(vao);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
@@ -338,7 +337,7 @@ export function createShadowScene(
   let drawn: WebGLSync | null = null;
   let slow = false;
   let surface: Surface | null = null;
-  let palette: { uPaper: RGB; uInk: RGB; uAccent: RGB; uDark: number } | null = null;
+  let palette: Palette;
   const status: ShadowStatus = {
     phase: "carving",
     words: [],
@@ -502,7 +501,7 @@ export function createShadowScene(
   };
 
   const hands = new Map<number, number>();
-  const listeners = {
+  const unlisten = listen(canvas, {
     pointerdown(event: PointerEvent) {
       if (!(event.buttons & 1)) return;
       hands.set(event.pointerId, event.clientX);
@@ -519,9 +518,7 @@ export function createShadowScene(
     },
     pointerup: (event: PointerEvent) => void hands.delete(event.pointerId),
     pointercancel: (event: PointerEvent) => void hands.delete(event.pointerId),
-  };
-  for (const [name, listener] of Object.entries(listeners))
-    canvas.addEventListener(name, listener as EventListener);
+  });
 
   // A frame -----------------------------------------------------------------------
 
@@ -579,8 +576,7 @@ export function createShadowScene(
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, { uPaper: "--bg-raised", uInk: "--fg", uAccent: "--accent" });
-      palette = { ...t, uDark: luminance(t.uPaper) < 0.2 ? 1 : 0 };
+      palette = paletteOf(canvas);
     },
     motion(reduced) {
       if (!reduced) return;
@@ -609,7 +605,7 @@ export function createShadowScene(
       draw(lampProgram, { ...cast, uTurn, uDeep: 2 * WIDTH }, things);
 
       const view = look(canvas.width, canvas.height);
-      const shared = { ...cast, ...palette!, uSpot: SPOT, uTaps: slow ? 4 : 16 };
+      const shared = { ...cast, ...palette, uSpot: SPOT, uTaps: slow ? 4 : 16 };
       gl.disable(gl.DEPTH_TEST);
       room.run(null, {
         ...shared,
@@ -665,8 +661,7 @@ export function createShadowScene(
       crew.stop();
       desk.destroy();
       surface?.destroy();
-      for (const [name, listener] of Object.entries(listeners))
-        canvas.removeEventListener(name, listener as EventListener);
+      unlisten();
       ctx.dispose();
     },
   };

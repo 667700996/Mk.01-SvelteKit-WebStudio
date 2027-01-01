@@ -26,9 +26,9 @@
 	// Typed before the page was live: hydration would put the old word back.
 	const find = () => document.querySelector<HTMLInputElement>(`#${id}`);
 	const field = browser && !live ? untrack(find) : null;
-	const early = field && field.value !== field.defaultValue ? field.value : '';
+	const early = field && field.value !== field.defaultValue ? field.value : null;
 	onMount(() => void (live = true));
-	if (early)
+	if (early !== null)
 		// Once the address has been heard, whose word is older. By then another field may be here, if
 		// the visitor has also chosen another medium.
 		tick().then(() => {

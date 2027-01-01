@@ -13,12 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  code:
     # Pinned: Playwright's browser builds lag new Ubuntu releases, and
     # ubuntu-latest moving to 26.04 broke `playwright install --with-deps`.
     runs-on: ubuntu-24.04
-    # The browser suite solves real fluids on a software renderer: 14 minutes on this runner.
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +27,48 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run lint
-      - run: npm run test:unit
+
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit -- --shard=${{ matrix.part }}/2
+
+  browser:
+    runs-on: ubuntu-24.04
+    # The suite solves real fluids on a software renderer: 370 of its tests took 23 minutes on
+    # one of these machines. Four of them share it.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Builds for production first, then drives that build in a real browser.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
+
+  # One name to wait for, however many machines there are.
+  verify:
+    needs: [code, unit, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}

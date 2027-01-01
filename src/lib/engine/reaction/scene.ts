@@ -14,6 +14,7 @@
  */
 import { mixOklab, readTokens, type RGB } from "../color";
 import { createGL, createPass, createSwap, formats, uploadTexture, type Swap } from "../gl";
+import { listen } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import { typeReady } from "../word";
 
@@ -283,26 +284,23 @@ export function createReactionScene(
     brush.x = ((event.clientX - rect.left) / rect.width) * state.read.width;
     brush.y = (1 - (event.clientY - rect.top) / rect.height) * state.read.height;
   };
-  const down = (event: PointerEvent) => {
-    canvas.setPointerCapture(event.pointerId);
-    toTexels(event);
-    brush.down = true;
-    budget = Math.max(budget, 600);
-    surface?.wake();
-  };
-  const move = (event: PointerEvent) => {
-    if (!brush.down) return;
-    toTexels(event);
-    surface?.wake();
-  };
-  const up = () => {
-    brush.down = false;
-  };
-
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", up);
+  const lift = () => void (brush.down = false);
+  const unlisten = listen(canvas, {
+    pointerdown(event) {
+      canvas.setPointerCapture(event.pointerId);
+      toTexels(event);
+      brush.down = true;
+      budget = Math.max(budget, 600);
+      surface?.wake();
+    },
+    pointermove(event) {
+      if (!brush.down) return;
+      toTexels(event);
+      surface?.wake();
+    },
+    pointerup: lift,
+    pointercancel: lift,
+  });
 
   return {
     params,
@@ -314,10 +312,7 @@ export function createReactionScene(
     },
     destroy() {
       gone = true;
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", up);
+      unlisten();
       surface?.destroy();
       ctx.dispose();
     },

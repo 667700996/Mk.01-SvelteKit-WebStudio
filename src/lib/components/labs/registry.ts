@@ -8,6 +8,8 @@ type Loader = () => Promise<{ default: Component }>;
 
 export const experiments: Record<string, Loader> = {
   "caustic-lens": () => import("./experiments/CausticLens.svelte"),
+  "one-cut": () => import("./experiments/OneCut.svelte"),
+  "nine-points": () => import("./experiments/NinePoints.svelte"),
   "bone-script": () => import("./experiments/BoneScript.svelte"),
   "sonic-orbit": () => import("./experiments/SonicOrbit.svelte"),
   "holo-cascade": () => import("./experiments/HoloCascade.svelte"),

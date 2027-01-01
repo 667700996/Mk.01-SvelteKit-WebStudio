@@ -5,8 +5,7 @@
 	a pattern that nothing can become, and proves it.
 -->
 <script lang="ts">
-	import { type Snippet, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
 	import {
 		AHEAD,
@@ -21,61 +20,36 @@
 	import WordField from '../controls/WordField.svelte';
 	import { follow, say } from '../address';
 	import { putDown } from '../made.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	let { picker }: { picker: Snippet } = $props();
-
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
 
 	const defaults: LifeParams = { word: 'LIGHT', far: 4, eden: false, time: 0, turn: 29 };
 	const words = ['LIGHT', 'ALIVE', 'HELLO', 'MK.01', '빛'];
 	let params = $state<LifeParams>({ ...defaults });
 	let status = $state<LifeStatus | null>(null);
-	let scene: LifeScene | null = null;
 	/** The clock, for the slider: the scene moves its own copy sixty times a second. */
 	let time = $state(0);
 	let turn = $state(defaults.turn);
 
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const stop = mountScene<LifeScene>(
-				canvas,
-				() =>
-					(scene = createLifeScene(canvas, params, {
-						onStatus: (s) => (status = s),
-						onStats: (f) => (fps = f),
-						onTime: () => ([time, turn] = [params.time, params.turn])
-					})),
-				{
-					// Not at once: the address may have another word.
-					start: () => {
-						paused = false;
-						later();
-					},
-					lost: () => {
-						scene = null;
-						if (status) status = { ...status, running: false };
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				stop();
-				scene = null;
-			};
-		});
+	const lab = new Stage<LifeScene>({
+		// Not at once: the address may have another word.
+		start: () => later(),
+		lost: () => {
+			if (status) status = { ...status, running: false };
+		}
+	});
+	const run = lab.mount(mountScene, (canvas) =>
+		createLifeScene(canvas, params, {
+			onStatus: (s) => (status = s),
+			onStats: (f) => (lab.fps = f),
+			onTime: () => ([time, turn] = [params.time, params.turn])
+		})
+	);
 
 	// Debounced: every new word is a new search.
-	let timer = 0;
-	const later = (delay = 0) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(() => scene?.seek(), delay);
-	};
-	$effect(() => () => clearTimeout(timer));
+	const later = (delay = 0) => lab.later(() => lab.scene?.seek(), delay);
 	function take(word: string, delay: number) {
 		if (params.eden) say({ life: '' });
 		Object.assign(params, { word, eden: false, far: defaults.far });
@@ -96,7 +70,7 @@
 	const phase = $derived(status?.phase);
 	const garden = $derived(params.eden);
 	const shown = $derived(phase === 'ready' || phase === 'proven');
-	const further = $derived(phase === 'ready' && !!status?.far && !paused);
+	const further = $derived(phase === 'ready' && !!status?.far && !lab.paused);
 	const signed = (t: number) => (t < 0 ? `−${-t}` : t > 0 ? `+${t}` : '0');
 	const many = (v: number, one: string) => `${v.toLocaleString('en')} ${one}${v === 1 ? '' : 's'}`;
 	const readout = $derived.by(() => {
@@ -110,7 +84,7 @@
 		return `Generation ${signed(now)}`;
 	});
 	const spoken = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		const { word, far, wish, wrong, size } = status;
 		if (phase === 'blank') return 'Type a word to look for its past.';
 		if (phase === 'failed') return 'The search did not come to an end.';
@@ -135,9 +109,9 @@
 <Instrument
 	label="A word in the Game of Life, with its past behind it"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		if (garden) say({ life: '' });
@@ -166,7 +140,7 @@
 					() => Math.floor(time),
 					(t) => {
 						time = params.time = t;
-						scene?.wake();
+						lab.scene?.wake();
 					}
 				}
 				min={garden ? 0 : -(status?.far ?? 0)}
@@ -179,9 +153,9 @@
 					type="button"
 					class="button button--quiet"
 					onclick={() => {
-						if (shown) (status?.running ? scene?.pause : scene?.play)?.();
+						if (shown) (status?.running ? lab.scene?.pause : lab.scene?.play)?.();
 					}}
-					aria-disabled={!shown || paused}>{status?.running ? 'Pause' : 'Play'}</button
+					aria-disabled={!shown || lab.paused}>{status?.running ? 'Pause' : 'Play'}</button
 				>
 				<button
 					type="button"
@@ -195,7 +169,7 @@
 				>
 			</div>
 			<p class="note" style:--lines={5}>
-				{#if paused}
+				{#if lab.paused}
 					The browser took the picture away. When it comes back, the search begins again.
 				{:else if !status || phase === 'blank'}
 					Type a word, and the page looks for its past.
@@ -235,7 +209,7 @@
 				() => Math.round(turn),
 				(to) => {
 					turn = params.turn = to;
-					scene?.wake();
+					lab.scene?.wake();
 				}
 			}
 			min={-TURN}
@@ -248,7 +222,7 @@
 				type="button"
 				class="button button--quiet garden"
 				onclick={plant}
-				aria-disabled={garden || paused}>Grow a garden of Eden</button
+				aria-disabled={garden || lab.paused}>Grow a garden of Eden</button
 			>
 			<p class="note">
 				A pattern that nothing can become, whatever came before. It can only stand at a beginning.
@@ -296,12 +270,5 @@
 
 	.button[aria-disabled='true'] {
 		opacity: 0.5;
-	}
-
-	.note {
-		min-height: calc(var(--lines, 1) * 1lh);
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

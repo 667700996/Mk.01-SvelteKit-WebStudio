@@ -120,12 +120,6 @@
 		margin-top: var(--space-3);
 	}
 
-	.note {
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
-	}
-
 	.media {
 		display: flex;
 		flex-wrap: wrap;

@@ -107,7 +107,7 @@ describe("the places", () => {
 });
 
 // Thousands of steps each, on whatever machine this is.
-describe("the keeper", { timeout: 60_000 }, () => {
+describe("the keeper", () => {
   const work = keeper();
   const last = (job: GasJob) =>
     [...work(job)].filter((one): one is Frame => one.type === "frame").pop()!;

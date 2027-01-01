@@ -12,6 +12,8 @@
 	import Chip from '../controls/Chip.svelte';
 	import WordInput from '../controls/WordInput.svelte';
 	import { followWord, giveWord, lastWord, leaveWord, linkTo, media, type Medium } from '../word';
+	import { onRepaint } from '../theme';
+	import { openPrinter, type Printer } from './printer';
 	import Sheet from './Sheet.svelte';
 
 	const trades: Record<HandName, { medium: Medium['name']; does: string }> = {
@@ -73,13 +75,7 @@
 	/** A word can wear out, but this page is not to run for ever. */
 	const MOST = 12;
 
-	type Tools = {
-		print: typeof import('$lib/engine/relay/print');
-		same: typeof import('$lib/engine/relay/reader').sameWord;
-		desk: Desk<RelayJob>;
-		sizes: RelayJob['sizes'];
-		family: string;
-	};
+	type Tools = Printer & { desk: Desk<RelayJob> };
 	let tools: Tools | null = null;
 	let running: HandName[] = [];
 
@@ -170,20 +166,10 @@
 	});
 
 	let theme = $state(0);
-	/** Fetches the printer and the reader, and has the alphabet drawn. */
-	async function unpack() {
-		const family = getComputedStyle(document.body).fontFamily;
-		const [print, { sameWord }] = await Promise.all([
-			import('$lib/engine/relay/print'),
-			import('$lib/engine/relay/reader'),
-			document.fonts.load(`680 64px ${family}`, 'Aa1')
-		]);
-		return { print, sameWord, family, sizes: await print.alphabets(family) };
-	}
 	onMount(() => {
 		let gone = false;
-		unpack().then(
-			({ print, sameWord, family, sizes }) => {
+		openPrinter().then(
+			(printer) => {
 				if (gone) return;
 				const desk = createDesk<RelayJob, RelayNews>(
 					() =>
@@ -205,25 +191,20 @@
 						}
 					}
 				);
-				tools = { print, same: sameWord, desk, sizes, family };
+				tools = { ...printer, desk };
 				ready = true;
 				begin();
 			},
 			() => (failed = true)
 		);
-		const repaint = () => (theme += 1);
-		const scheme = matchMedia('(prefers-color-scheme: dark)');
-		scheme.addEventListener('change', repaint);
-		const watch = new MutationObserver(repaint);
-		watch.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+		const stop = onRepaint(() => (theme += 1));
 		return () => {
 			gone = true;
 			clearTimeout(timer);
 			leaveWord();
 			tools?.desk.destroy();
 			tools = null;
-			scheme.removeEventListener('change', repaint);
-			watch.disconnect();
+			stop();
 		};
 	});
 
@@ -342,10 +323,13 @@
 			{/each}
 		</div>
 
-		<p class="verdict h4" aria-hidden="true" class:now={!verdict}>{verdict || doing}</p>
-		<p class="sr-only" aria-live="polite">{spoken}</p>
+		<p class="verdict h4" aria-hidden="true" class:now={!verdict}>
+			{verdict || doing}<noscript>&nbsp;The relay needs JavaScript.</noscript>
+		</p>
+		<p class="sr-only" aria-live="polite">
+			{spoken}<noscript>The relay needs JavaScript.</noscript>
+		</p>
 		<p class="sr-only" aria-live="polite">{moved}</p>
-		<noscript><p class="note">The relay needs JavaScript.</p></noscript>
 		<div class="actions">
 			<button type="button" aria-disabled={!open} onclick={() => open && again()}>Another lap</button>
 			<button

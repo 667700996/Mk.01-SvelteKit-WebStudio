@@ -4,11 +4,12 @@
  * Newton's laws alone the gas comes together, is the word, and is a gas again. Nudge one marble by
  * the least there is, and it never comes.
  */
-import { luminance, readTokens, type RGB } from "../color";
+import { readTokens, type RGB } from "../color";
 import { placesIn } from "./places";
 import { createDesk } from "../desk";
-import { createGL, createProgram, setUniform } from "../gl";
+import { createGL, createProgram, give } from "../gl";
 import { hashString } from "../random";
+import { listen, paletteOf, type Palette } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import { rasteriseWord, typeReady } from "../word";
 import { BOX, RADIUS } from "./gas";
@@ -387,21 +388,15 @@ export function createGasScene(
     if (best < 0) return;
     ask({ type: "nudge", marble: best });
   };
-  canvas.addEventListener("click", pointed as EventListener);
+  const unlisten = listen(canvas, { click: pointed });
 
   // A frame ---------------------------------------------------------------------------
 
-  let palette: { uPaper: RGB; uInk: RGB; uAccent: RGB; uLine: RGB; uDark: number } | null = null;
+  let palette: Palette & { uLine: RGB };
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const t = readTokens(canvas, {
-        uPaper: "--bg-raised",
-        uInk: "--fg",
-        uAccent: "--accent",
-        uLine: "--line-control",
-      });
-      palette = { ...t, uDark: luminance(t.uPaper) < 0.2 ? 1 : 0 };
+      palette = { ...paletteOf(canvas), ...readTokens(canvas, { uLine: "--line-control" }) };
     },
     motion: (reduced) => void (reduced && halt()),
     stats: (fps) => events.onStats(fps),
@@ -418,23 +413,19 @@ export function createGasScene(
       lies = { scale, shift: [(-scale[0] * WIDE) / 2, bottom - top - (scale[1] * HIGH) / 2] };
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, width, height);
-      gl.clearColor(...palette!.uPaper, 1);
+      gl.clearColor(...palette.uPaper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      const own = { ...palette!, uScale: lies.scale, uShift: lies.shift, uBox: [WIDE, HIGH] };
-      const load = ({ uniforms }: typeof program, all: Record<string, unknown>) => {
-        for (const [name, value] of Object.entries(all))
-          if (uniforms[name]) setUniform(gl, uniforms[name], value as number, () => 0);
-      };
+      const own = { ...palette, uScale: lies.scale, uShift: lies.shift, uBox: [WIDE, HIGH] };
       edge.use();
-      load(edge, own);
+      give(gl, edge, own);
       gl.bindVertexArray(none);
       gl.drawArrays(gl.LINE_LOOP, 0, 4);
       program.use();
       gl.bindVertexArray(vao);
       for (const uShadow of [1, 0]) {
-        load(program, { ...own, uShadow });
+        give(gl, program, { ...own, uShadow });
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, places.length / 2);
       }
       gl.bindVertexArray(null);
@@ -472,7 +463,7 @@ export function createGasScene(
       destroyed = true;
       desk.destroy();
       surface?.destroy();
-      canvas.removeEventListener("click", pointed as EventListener);
+      unlisten();
       ctx.dispose();
     },
   };

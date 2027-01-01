@@ -8,8 +8,7 @@
 	typed, sings it, and draws what it hears.
 -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
+	import { onMount } from 'svelte';
 	import {
 		GenerativeEngine,
 		patternsFor,
@@ -26,6 +25,7 @@
 	import { follow, say } from '../address';
 	import { putDown } from '../made.svelte';
 	import { save } from '../save';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord, lastWord } from '../word';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
@@ -58,13 +58,9 @@
 	let step = $state(-1);
 	let bar = $state(0);
 	let lastNote = $state<number | null>(null);
-	let fps = $state(0);
 	let particles = $state(0);
 	let latency = $state<number | null>(null);
 	let sampleRate = $state<number | null>(null);
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let scene: OrbitScene | null = null;
 	let engine: GenerativeEngine | null = null;
 	let spectrum: Uint8Array<ArrayBuffer> | null = null;
 
@@ -78,45 +74,19 @@
 	const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 	const noteName = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
-	const runOrbit: Attachment<HTMLCanvasElement> = (canvas) => {
-		const count = matchMedia('(max-width: 48rem)').matches ? 8192 : 16384;
+	// The music is not on the GPU: it plays on when the context is lost.
+	const orbit = new Stage<OrbitScene>();
+	const runOrbit = orbit.mount(mountScene, (canvas) => {
 		const readSpectrum = () => {
 			if (!engine?.playing || !spectrum) return null;
 			engine.analyser.getByteFrequencyData(spectrum);
 			return spectrum;
 		};
-		const unmount = mountScene(
-			canvas,
-			() =>
-				createOrbitScene(canvas, readSpectrum, {
-					count,
-					onStats: (f, n) => {
-						fps = f;
-						particles = n;
-					}
-				}),
-			{
-				start: (started) => {
-					scene = started;
-					paused = false;
-				},
-				lost: () => {
-					// The music is not on the GPU: it plays on.
-					scene = null;
-					paused = true;
-					fps = 0;
-				},
-				fail: (reason) => (unsupported = reason)
-			}
-		);
-		return () => {
-			unmount();
-			scene = null;
-			unsupported = null;
-			paused = false;
-			fps = 0;
-		};
-	};
+		return createOrbitScene(canvas, readSpectrum, {
+			count: matchMedia('(max-width: 48rem)').matches ? 8192 : 16384,
+			onStats: (f, n) => ([orbit.fps, particles] = [f, n])
+		});
+	});
 	onMount(() => () => {
 		void engine?.dispose();
 		engine = null;
@@ -131,7 +101,6 @@
 	] as const;
 	const words = ['LIGHT', 'SOUND', 'Mk.01', 'Quartz', '소리'];
 	let sung = $state({ ...wordDefaults });
-	let ring: RingScene | null = null;
 	let status = $state<RingStatus | null>(null);
 	let sound: Float32Array<ArrayBuffer> | null = null;
 	let spoken = $state('');
@@ -139,74 +108,46 @@
 	/** What the best known pattern of holes leaves of an endless solid sheet. */
 	const LATTICE_MISS = 0.371;
 
+	const ring = new Stage<RingScene>({
+		gone: () => {
+			sound = null;
+			engine?.sing(null, RATE);
+			clearTimeout(speaking);
+			status = null;
+			spoken = '';
+		}
+	});
 	/** The ring is fetched when it is asked for: the score has no use for it. */
-	const runRing: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			let gone = false;
-			let unmount = () => {};
-			import('$lib/engine/audio/ring').then(
-				({ createRingScene }) => {
-					if (gone) return;
-					const playingNow = () =>
-						engine?.playing && sound
-							? {
-									scope: engine.scope,
-									sung: engine.sung,
-									round: engine.round,
-									alone: engine.alone
-								}
-							: null;
-					unmount = mountScene(
-						canvas,
-						() =>
-							(ring = createRingScene(canvas, sung, playingNow, {
-								onStatus(s) {
-									const turned = s.phase !== status?.phase || s.word !== status.word || s.voice !== status.voice;
-									const heard = s.heard !== null && status?.heard === null;
-									status = s;
-									if (turned || heard) speak(s);
-								},
-								onSound(samples) {
-									sound = samples;
-									engine?.sing(samples, RATE);
-								},
-								onStats: (f) => (fps = f)
-							})),
-						{
-							start: () => (paused = false),
-							lost() {
-								ring = null;
-								paused = true;
-								fps = 0;
-							},
-							fail: (reason) => (unsupported = reason)
-						}
-					);
+	const runRing = ring.fetch(async () => {
+		const { createRingScene } = await import('$lib/engine/audio/ring');
+		const playingNow = () =>
+			engine?.playing && sound
+				? { scope: engine.scope, sung: engine.sung, round: engine.round, alone: engine.alone }
+				: null;
+		const create = (canvas: HTMLCanvasElement) =>
+			createRingScene(canvas, sung, playingNow, {
+				onStatus(s) {
+					const turned = s.phase !== status?.phase || s.word !== status.word || s.voice !== status.voice;
+					const heard = s.heard !== null && status?.heard === null;
+					status = s;
+					if (turned || heard) speak(s);
 				},
-				() => (unsupported = 'The ring failed to load. Reload the page to try again.')
-			);
-			return () => {
-				gone = true;
-				unmount();
-				ring = null;
-				sound = null;
-				engine?.sing(null, RATE);
-				clearTimeout(speaking);
-				status = unsupported = null;
-				spoken = '';
-				paused = false;
-				fps = 0;
-			};
-		});
+				onSound(samples) {
+					sound = samples;
+					engine?.sing(samples, RATE);
+				},
+				onStats: (f) => (ring.fps = f)
+			});
+		return [mountScene, create];
+	}, 'The ring failed to load. Reload the page to try again.');
+	/** The one on show. */
+	const lab = $derived(show === 'word' ? ring : orbit);
 
 	// Debounced: every word is a search of its own.
-	let timer = 0;
 	const seek = (next: Partial<typeof sung>, delay = 0) => {
 		Object.assign(sung, next);
-		clearTimeout(timer);
-		timer = window.setTimeout(() => ring?.find(), delay);
+		ring.later(() => ring.scene?.find(), delay);
 	};
-	$effect(() => () => clearTimeout(timer));
 
 	/** A search is only worth a word when it takes a while: someone may still be typing. */
 	let speaking = 0;
@@ -294,7 +235,7 @@
 
 	async function toggle() {
 		if (typeof AudioContext === 'undefined') {
-			unsupported = 'The Web Audio API is not available in this browser.';
+			lab.unsupported = 'The Web Audio API is not available in this browser.';
 			return;
 		}
 		if (!engine) {
@@ -309,7 +250,7 @@
 				step = event.step;
 				bar = event.bar;
 				if (event.note !== null) lastNote = event.note;
-				if (event.voices.includes('kick')) scene?.pulse();
+				if (event.voices.includes('kick')) orbit.scene?.pulse();
 			};
 		}
 		if (engine.playing) stop();
@@ -319,8 +260,8 @@
 			await engine.start();
 			playing = true;
 			latency = (engine.ctx.baseLatency + (engine.ctx.outputLatency || 0)) * 1000;
-			scene?.pulse();
-			ring?.wake();
+			orbit.scene?.pulse();
+			ring.scene?.wake();
 		}
 	}
 
@@ -366,9 +307,9 @@
 <Instrument
 	label={show === 'word' ? 'A word in its own sound' : 'Audio-reactive particle viewport'}
 	hudLeft={show === 'word' ? wordReadout : playing ? `Bar ${bar + 1} · step ${String(step + 1).padStart(2, '0')}` : 'Silent / idle spectrum'}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={reset}
 	resetDisabled={isDefault}
 	aspect="16 / 11"
@@ -376,7 +317,7 @@
 	{#snippet stage()}
 		{#if show === 'word'}
 			<canvas class="ring" {@attach runRing} aria-hidden="true"></canvas>
-			<p class="sr-only" aria-live="polite">{unsupported ? '' : spoken}</p>
+			<p class="sr-only" aria-live="polite">{lab.unsupported ? '' : spoken}</p>
 		{:else}
 			<canvas {@attach runOrbit} aria-hidden="true"></canvas>
 			<p class="sr-only">Particles orbiting in rings that swell with the frequency spectrum of the music.</p>
@@ -471,7 +412,7 @@
 
 	{#snippet telemetry()}
 		<dl>
-			<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
+			<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 			{#if show === 'word'}
 				<div><dt>Off the drawing</dt><dd>{percent(status?.miss)}</dd></div>
 				{#if sung.voice === 'solid'}
@@ -534,10 +475,7 @@
 	}
 
 	.note {
-		min-height: calc(var(--lines, 1) * 1lh);
 		margin-top: var(--space-2);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 
 	.button[aria-disabled='true'] {

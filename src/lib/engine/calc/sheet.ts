@@ -44,8 +44,6 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   avg: (...xs) => xs.reduce((a, b) => a + b, 0) / Math.max(xs.length, 1),
 };
 
-export const builtins = Object.keys(FUNCTIONS);
-
 class EvalError extends Error {
   constructor(readonly error: CellError) {
     super(error.message);

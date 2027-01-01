@@ -2,9 +2,9 @@
  * How a word is written: the middle of every stroke, thinned out of the drawn word, and one way to
  * go along all of it with as little as possible gone over twice.
  */
-import { loops } from "../glyph/outline";
+import { loops } from "../ground/outline";
+import type { Point } from "../ground/planar";
 
-export type Point = [x: number, y: number];
 export type Line = Point[];
 
 const RING = [

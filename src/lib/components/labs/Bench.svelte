@@ -22,6 +22,7 @@
 		Sound: 'A sound that looks like the word when it is drawn',
 		Bone: 'The least bone that holds a weight on the letters',
 		Machine: 'Three cams, two arms and a pen: turn the crank, and it writes',
+		Paper: 'A sheet folded so that one straight cut frees every letter',
 		Cells: 'Letters that grow from one cell each, and heal',
 		Life: 'What it came from in the Game of Life, a few generations back',
 		Chemistry: 'A pattern that grows from the outline. It has no goal to be checked against'
@@ -41,7 +42,7 @@
 
 <section class="wrap bench" aria-labelledby="bench-title">
 	<div class="ask">
-		<h2 id="bench-title" class="h3">One word, twelve ways to make it</h2>
+		<h2 id="bench-title" class="h3">One word, thirteen ways to make it</h2>
 		<label class="sr-only" for="bench-word">Word</label>
 		<WordInput
 			id="bench-word"
@@ -54,18 +55,22 @@
 		/>
 		<p class="label tabular" aria-live="polite">{done} of {checked.length} checked</p>
 		<p class="note">
-			Take it from lab to lab. Ten of them check what they made, and leave here what the check
-			found, until the page is reloaded. Sense Grid and Quantum Docs take no word: they work on
-			edits and on formulas.
+			Take it from lab to lab. Eleven of them check what they made, and leave here what the check
+			found, until the page is reloaded. Nine Points, Sense Grid and Quantum Docs take no word:
+			they work on points, on edits and on formulas.
 		</p>
 		<p class="note">
-			Or have six of them pass it on, each from the picture that the one before it made.
+			Or have six of them pass it on, each from the picture that the one before it made. Or hang
+			it on the wall as six posters, none of which shows it.
 		</p>
-		<a
-			class="button button--quiet"
-			href={live ? `/labs/relay${fragment({ word: word.trim() || undefined })}` : '/labs/relay'}
-			>Pass it on</a
-		>
+		<div class="further">
+			{#each [['Pass it on', '/labs/relay'], ['Make posters', '/labs/pieces']] as [does, href] (href)}
+				<a
+					class="button button--quiet"
+					href={live ? `${href}${fragment({ word: word.trim() || undefined })}` : href}>{does}</a
+				>
+			{/each}
+		</div>
 
 	</div>
 	<ul role="list">
@@ -109,7 +114,10 @@
 		font-size: var(--text-small);
 	}
 
-	.button {
+	.further {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apply, countBelow, discover, modes, type Level, type Membrane } from "./membrane";
+import { apply } from "../ground/envelope";
+import { countBelow, discover, modes, type Level, type Membrane } from "./membrane";
 import { solveSkins } from "./skins";
 import { polygonLevel, twins, type Point } from "./twins";
 

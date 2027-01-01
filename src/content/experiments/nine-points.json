@@ -1,0 +1,10 @@
+{
+  "slug": "nine-points",
+  "title": "Nine Points",
+  "summary": "Put nine points on a sheet of paper, and the page finds every machine of four bars whose pen goes through all of them. There are 1,442 families of them, and it says which can exist, and which a motor can drive.",
+  "tech": ["Homotopy continuation", "Monodromy", "Kinematics", "WebGL2"],
+  "status": "production",
+  "links": {
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/linkage"
+  }
+}

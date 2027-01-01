@@ -59,7 +59,7 @@ test("a lab's engine arrives only when the lab is opened", async ({ page }) => {
 test("lab pages keep the height they were prerendered with", async ({ browser, page }) => {
   test.slow();
   const height = (on: Page) =>
-    on.locator("article.lab").evaluate((lab) => Math.round(lab.getBoundingClientRect().height));
+    on.locator("#main").evaluate((all) => Math.round(all.getBoundingClientRect().height));
 
   const { viewport, userAgent, deviceScaleFactor, isMobile } = test.info().project.use;
   const inert = await browser.newContext({

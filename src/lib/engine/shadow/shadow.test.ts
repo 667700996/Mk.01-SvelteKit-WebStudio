@@ -11,7 +11,8 @@ import {
   type Found,
 } from "./arrange";
 import { brace, carve, columnsOf, createBlock, facing, hold, sideOf, type Drawing } from "./carve";
-import { FINE, partsOf, type Lettering } from "./letters";
+import { partsOf } from "../word";
+import { FINE, type Lettering } from "./letters";
 import { check, coarser, skin, toStl, type Skin } from "./skin";
 
 /** A drawing from rows of text, the lowest last, over a plinth one cell high. */

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { moved } from "./still";
 
 // Glyph Suite's Drum mode: every letter is a skin, and the page works out what its shape can sound.
 test.describe.configure({ timeout: 120_000 });
@@ -182,9 +183,8 @@ test("stands still for visitors who ask for less motion, and still sounds", asyn
   const before = await picture();
   await page.getByRole("button", { name: "Strike U" }).click();
   await expect.poll(picture).not.toBe(before);
-  const struck = await picture();
-  await page.waitForTimeout(500);
-  expect(await picture()).toBe(struck);
+  // The pulse of a ring would show as many pixels as a letter has.
+  expect(await moved(page, () => page.waitForTimeout(500))).toBeLessThan(20);
   await sounds(page).toBe(1);
   expect(problems).toEqual([]);
 });

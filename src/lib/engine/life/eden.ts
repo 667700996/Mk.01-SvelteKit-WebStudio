@@ -5,7 +5,7 @@
  * to "no", and a second program, which shares no line with the solver, goes through them one by one.
  */
 import { AROUND, clausesFor, lives, type Field } from "./rule";
-import { createSolver } from "./solver";
+import { createSolver } from "../ground/logic";
 
 export interface Proof {
   /** Whose past is asked for. Nothing is assumed about the cells around it. */

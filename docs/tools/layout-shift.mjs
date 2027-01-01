@@ -9,13 +9,16 @@
 // motion: once with JavaScript off, which leaves the prerendered page,
 // and once with JavaScript on, after the experiment has mounted (the
 // Instrument, or Quantum Docs' document and source panel) and 2.5 s more.
-// It prints the growth of `article.lab` in CSS pixels, one line per viewport.
+// It prints the growth of the page between header and footer, in CSS pixels, one line per
+// viewport.
 // BASE=http://host:port measures another server.
 import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
 const labs = [
   "caustic-lens",
+  "one-cut",
+  "nine-points",
   "bone-script",
   "holo-cascade",
   "flicker-field",
@@ -23,6 +26,8 @@ const labs = [
   "glyph-suite",
   "sense-grid",
   "quantum-docs",
+  "relay",
+  "pieces",
 ];
 const viewports = [
   [1280, 900],
@@ -47,11 +52,13 @@ try {
             const page = await context.newPage();
             await page.goto(`${BASE}/labs/${slug}`, { waitUntil: "networkidle" });
             if (javaScriptEnabled) {
-              await page.waitForSelector("article.lab .instrument, article.lab .docs");
+              await page.waitForSelector(
+                "article.lab .instrument, article.lab .docs, section.relay, .wall article",
+              );
             }
             await page.waitForTimeout(javaScriptEnabled ? 2500 : 200);
             tall[javaScriptEnabled] = await page.evaluate(() =>
-              Math.round(document.querySelector("article.lab").getBoundingClientRect().height),
+              Math.round(document.querySelector("#main").getBoundingClientRect().height),
             );
           } finally {
             await context.close();

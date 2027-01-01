@@ -109,6 +109,8 @@ test("a link opens the garden, and the page stays smooth while it grows", async 
 
 test("nothing plays before there is a past, and the view turns by keys", async ({ page }) => {
   await page.goto("/labs/flicker-field#life");
+  // The page opens with the cells, and Life takes their place.
+  await expect(said(page)).toContainText("LIGHT", { timeout: 20_000 });
   await page.getByLabel("Word", { exact: true }).fill("  ");
   await expect(said(page)).toHaveText("Type a word to look for its past.");
   await page.getByRole("button", { name: "Play" }).click({ force: true });

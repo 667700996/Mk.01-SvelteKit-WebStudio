@@ -199,7 +199,7 @@ describe("every order", () => {
   it("says so when there is more than it can look at", () => {
     const { verdict } = ask({ replicas: 3, writes: 4, times: 3, copies: 2 });
     expect(verdict).toMatchObject({ complete: false, failure: null, states: 1_000_000 });
-  }, 60_000);
+  });
 });
 
 describe("the tree", () => {

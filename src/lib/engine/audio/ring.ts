@@ -7,9 +7,10 @@
  *
  * What lights up while it plays is what was heard. The sound that was found stands behind it, dim.
  */
-import { luminance, readTokens, rotateHue, type RGB } from "../color";
+import { rotateHue, type RGB } from "../color";
 import { createDesk } from "../desk";
 import { createGL, createPass } from "../gl";
+import { listen, paletteOf } from "../stage";
 import { createSurface, type Surface } from "../surface";
 import type { FindJob, FindNews, Holes } from "./find";
 import {
@@ -436,24 +437,13 @@ export function createRingScene(
     camera.toTurn = camera.toTilt = 0;
     surface?.wake();
   };
-  canvas.addEventListener("pointermove", lean);
-  canvas.addEventListener("pointerleave", leave);
+  const unlisten = listen(canvas, { pointermove: lean, pointerleave: leave });
 
   surface = createSurface(canvas, {
     maxDpr: 2,
     theme() {
-      const { paper, ink, accent } = readTokens(canvas, {
-        paper: "--bg-raised",
-        ink: "--fg",
-        accent: "--accent",
-      });
-      palette = {
-        uPaper: paper,
-        uInk: ink,
-        uLow: rotateHue(accent, -34),
-        uHigh: rotateHue(accent, 52),
-        uDark: luminance(paper) < 0.2 ? 1 : 0,
-      };
+      const { uAccent, ...plain } = paletteOf(canvas);
+      palette = { ...plain, uLow: rotateHue(uAccent, -34), uHigh: rotateHue(uAccent, 52) };
     },
     stats: (fps) => events.onStats(fps),
     frame({ dt, reduced }) {
@@ -490,8 +480,7 @@ export function createRingScene(
     wake: () => surface?.wake(),
     destroy() {
       destroyed = true;
-      canvas.removeEventListener("pointermove", lean);
-      canvas.removeEventListener("pointerleave", leave);
+      unlisten();
       surface?.destroy();
       desk.destroy();
       ctx.dispose();

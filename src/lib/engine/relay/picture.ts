@@ -1,4 +1,5 @@
 /** What goes from hand to hand in the relay: a grey picture, and nothing else. */
+import type { Point } from "../ground/planar";
 
 export interface Picture {
   width: number;
@@ -92,10 +93,13 @@ export function at({ width, height, ink }: Picture, x: number, y: number): numbe
   );
 }
 
-type Spot = [x: number, y: number];
-
 /** Draws a line with a round pen. One spot alone is a dot. */
-export function stroke({ width, height, ink }: Picture, line: Spot[], thick: number, dark = 1) {
+export function stroke(
+  { width, height, ink }: Picture,
+  line: readonly Point[],
+  thick: number,
+  dark = 1,
+) {
   const reach = thick / 2 + 1;
   for (let k = 0; k < Math.max(1, line.length - 1); k++) {
     const [[ax, ay], [bx, by]] = [line[k], line[Math.min(k + 1, line.length - 1)]];
@@ -114,4 +118,29 @@ export function stroke({ width, height, ink }: Picture, line: Spot[], thick: num
         if (cover > ink[y * width + x]) ink[y * width + x] = cover;
       }
   }
+}
+
+/** Where a word stands on the sheet. Every hand has room for as much, and some for no more. */
+const ROOM = { width: 440, height: 112 };
+/** The same drawing as large as a word, in the middle, wherever on the sheet it was made. */
+export function fitted(from: Picture): Picture {
+  const { width, height, ink } = from;
+  let [x0, x1, y0, y1] = [width, 0, height, 0];
+  ink.forEach((v, i) => {
+    if (v < 0.5) return;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    [x0, x1] = [Math.min(x0, x), Math.max(x1, x + 1)];
+    [y0, y1] = [Math.min(y0, y), Math.max(y1, y + 1)];
+  });
+  const to = blank();
+  if (x1 <= x0) return to;
+  const scale = Math.min(3, ROOM.width / (x1 - x0), ROOM.height / (y1 - y0));
+  for (let y = 0; y < HIGH; y++)
+    for (let x = 0; x < WIDE; x++)
+      to.ink[y * WIDE + x] = at(
+        from,
+        (x0 + x1) / 2 + (x + 0.5 - WIDE / 2) / scale,
+        (y0 + y1) / 2 + (y + 0.5 - HIGH / 2) / scale,
+      );
+  return to;
 }

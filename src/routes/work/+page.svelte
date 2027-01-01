@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { siteConfig } from '$lib/config/site';
+	import Opening from '$lib/components/ui/Opening.svelte';
 	import Plate, { plateForProject } from '$lib/components/ui/Plate.svelte';
 	import { pad } from '$lib/utils/format';
 
@@ -7,21 +8,15 @@
 </script>
 
 <header class="wrap intro">
-	<div class="grid meta label">
-		<p>Selected systems / 2025—2026</p>
-		<p>Art direction × Interaction × Code</p>
-	</div>
-	<p class="kicker">A compact archive of things made to move.</p>
-	<h1 class="display">Selected systems.</h1>
-	<div class="grid foot">
-		<p class="lead">
-			Three projects by Hwan, each built in a different stack to show one kind of engineering end to
-			end.
-		</p>
-		<a class="jump" href="#project-index">
-			Open index <span class="arrow arrow--down" aria-hidden="true">↓</span>
-		</a>
-	</div>
+	<Opening
+		notes={['Selected systems / 2025—2026', 'Art direction × Interaction × Code']}
+		kicker="A compact archive of things made to move."
+		lead="Three projects by Hwan, each built in a different stack to show one kind of engineering end to end."
+		href="#project-index"
+		jump="Open index"
+	>
+		{#snippet title()}<h1 class="display">Selected systems.</h1>{/snippet}
+	</Opening>
 </header>
 
 <!-- A spec-sheet index first: scannable in one glance, like a table of contents. -->
@@ -119,44 +114,8 @@
 		padding-block: var(--space-6) var(--space-9);
 	}
 
-	.meta p:first-child {
-		grid-column: 1 / span 6;
-	}
-
-	.meta p:last-child {
-		grid-column: 7 / -1;
-		text-align: right;
-	}
-
-	.kicker {
-		margin-top: clamp(4rem, 2rem + 8vw, 10rem);
-		color: var(--fg-2);
-		font-size: var(--text-lead);
-		letter-spacing: -0.016em;
-	}
-
 	h1 {
 		margin-top: var(--space-4);
-	}
-
-
-	.foot {
-		align-items: end;
-		row-gap: var(--space-5);
-		margin-top: var(--space-8);
-		padding-top: var(--space-5);
-		border-top: var(--hairline) solid var(--line);
-	}
-
-	.foot .lead {
-		grid-column: 1 / span 6;
-		max-width: 30em;
-	}
-
-	.jump {
-		grid-column: 10 / -1;
-		justify-self: end;
-		font-weight: 520;
 	}
 
 	/* Index table ---------------------------------------------------------- */
@@ -321,16 +280,8 @@
 	}
 
 	@media (max-width: 47.99rem) {
-		.hide-s,
-		.meta p:last-child {
+		.hide-s {
 			display: none;
-		}
-
-		.meta p:first-child,
-		.foot .lead,
-		.jump {
-			grid-column: 1 / -1;
-			justify-self: start;
 		}
 
 		.projects {

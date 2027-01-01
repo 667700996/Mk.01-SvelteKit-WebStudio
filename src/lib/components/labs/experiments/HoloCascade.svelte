@@ -7,8 +7,6 @@
 	pointer: move to stir, press to inject ink.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import type { GradientCheck } from '$lib/engine/fluid/inverse';
 	import { createFluidScene, type FluidParams, type FluidScene } from '$lib/engine/fluid/scene';
 	import {
@@ -24,6 +22,7 @@
 	import Toggle from '../controls/Toggle.svelte';
 	import WordField from '../controls/WordField.svelte';
 	import { putDown } from '../made.svelte';
+	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 
 	type Mode = 'write' | 'stir';
@@ -45,86 +44,55 @@
 	let mode = $state<Mode>('write');
 	let fluid = $state<FluidParams>({ ...fluidDefaults });
 	let writing = $state<WritingParams>({ ...writingDefaults });
-	let stirring: FluidScene | null = null;
-	let writer: WritingScene | null = null;
-
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
 	let grid = $state('');
 	let status = $state<WritingStatus | null>(null);
 	let gradient = $state<GradientCheck | 'busy' | null>(null);
 
+	const stirring = new Stage<FluidScene>();
+	const forget = () => (status = gradient = null);
+	const writer = new Stage<WritingScene>({ lost: forget, gone: forget });
 	/** Each mode has its own canvas: a canvas keeps the first context it is given. */
-	const run =
-		(mode: Mode): Attachment<HTMLCanvasElement> =>
-		(canvas) =>
-			untrack(() => {
-				const stop = mountScene<FluidScene | WritingScene>(
-					canvas,
-					() =>
-						mode === 'stir'
-							? (stirring = createFluidScene(canvas, fluid, {
-									onStats: (f, g) => {
-										fps = f;
-										grid = g;
-									}
-								}))
-							: (writer = createWritingScene(canvas, writing, {
-									onStats: (f) => (fps = f),
-									onStatus: (s) => (status = s),
-									onError: (reason) => {
-										writer = null;
-										unsupported = reason;
-									}
-								})),
-					{
-						start: () => (paused = false),
-						lost: () => {
-							stirring = writer = null;
-							status = gradient = null;
-							paused = true;
-							fps = 0;
-						},
-						fail: (reason) => (unsupported = reason)
-					}
-				);
-				return () => {
-					stop();
-					stirring = writer = null;
-					status = gradient = unsupported = null;
-					paused = false;
-					fps = 0;
-				};
-			});
+	const run = {
+		stir: stirring.mount(mountScene, (canvas) =>
+			createFluidScene(canvas, fluid, { onStats: (f, g) => ([stirring.fps, grid] = [f, g]) })
+		),
+		write: writer.mount(mountScene, (canvas) =>
+			createWritingScene(canvas, writing, {
+				onStats: (f) => (writer.fps = f),
+				onStatus: (s) => (status = s),
+				onError: (reason) => {
+					writer.scene = null;
+					writer.unsupported = reason;
+				}
+			})
+		)
+	};
+	const lab = $derived(mode === 'stir' ? stirring : writer);
 
 	$effect(() => {
 		void [fluid.iterations, fluid.curl, fluid.fade, fluid.radius, fluid.showVelocity];
-		stirring?.wake();
+		stirring.scene?.wake();
 	});
 
 	$effect(() => {
 		void [writing.pace, writing.showForces];
-		writer?.wake();
+		writer.scene?.wake();
 	});
 
 	// Debounced: a new word forgets every force found for the last one.
-	let timer = 0;
 	const write = (word: string, delay = 0) => {
 		writing.word = word;
 		gradient = null;
-		clearTimeout(timer);
-		timer = window.setTimeout(() => writer?.write(word.trim()), delay);
+		writer.later(() => writer.scene?.write(word.trim()), delay);
 	};
-	$effect(() => () => clearTimeout(timer));
 
 	const check = async () => {
-		if (!writer || !ready || gradient === 'busy') return;
-		const mine = writer;
+		const mine = writer.scene;
+		if (!mine || !ready || gradient === 'busy') return;
 		gradient = 'busy';
 		const answer = await mine.check().catch(() => null);
 		// Another word cleared the note, and the answer belongs to the last one.
-		if (mine === writer && gradient === 'busy') gradient = answer;
+		if (mine === writer.scene && gradient === 'busy') gradient = answer;
 	};
 
 	function reset() {
@@ -169,7 +137,7 @@
 	});
 	/** What the scene is writing, which a word half typed is not yet. */
 	const announcement = $derived.by(() => {
-		if (unsupported) return '';
+		if (lab.unsupported) return '';
 		if (!status || status.phase === 'blank') return 'Type a word for the ink to write.';
 		if (status.phase !== 'playing')
 			return `Finding the forces that make the ink write “${status.word}”.`;
@@ -194,15 +162,15 @@
 <Instrument
 	label="Fluid simulation viewport"
 	hudLeft={readout}
-	hudRight={!fps ? '-- fps' : mode === 'stir' ? `${fps} fps · ${passes} passes` : `${fps} fps`}
-	{unsupported}
-	{paused}
+	hudRight={!lab.fps ? '-- fps' : mode === 'stir' ? `${lab.fps} fps · ${passes} passes` : `${lab.fps} fps`}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={reset}
 	resetDisabled={isDefault}
 >
 	{#snippet stage()}
 		{#key mode}
-			<canvas class={mode} {@attach run(mode)} aria-hidden="true"></canvas>
+			<canvas class={mode} {@attach run[mode]} aria-hidden="true"></canvas>
 		{/key}
 		{#if mode === 'stir'}
 			<p class="sr-only">
@@ -210,12 +178,12 @@
 			</p>
 		{:else}
 			<p class="sr-only" aria-live="polite">{announcement}</p>
-			{#if status && !unsupported && status.phase !== 'blank'}
+			{#if status && !lab.unsupported && status.phase !== 'blank'}
 				<div class="transport">
 					<button
 						type="button"
 						class="play"
-						onclick={() => (running ? writer?.pause() : writer?.play())}
+						onclick={() => (running ? writer.scene?.pause() : writer.scene?.play())}
 						disabled={!ready}
 						aria-label={running ? 'Pause' : 'Play'}
 					>
@@ -238,7 +206,7 @@
 								step={0.5}
 								value={status.step}
 								style:--fill={along(status.step)}
-								oninput={(event) => writer?.seek(event.currentTarget.valueAsNumber)}
+								oninput={(event) => writer.scene?.seek(event.currentTarget.valueAsNumber)}
 							/>
 						</div>
 					{:else}
@@ -271,7 +239,7 @@
 			<Toggle id="fl-forces" label="Show the forces" bind:checked={writing.showForces} />
 			<div>
 				<div class="actions">
-					<button type="button" class="button button--quiet" onclick={() => writer?.restart()}>
+					<button type="button" class="button button--quiet" onclick={() => writer.scene?.restart()}>
 						Restart
 					</button>
 					<button
@@ -332,10 +300,10 @@
 			/>
 			<Toggle id="fl-velocity" label="Show velocity field" bind:checked={fluid.showVelocity} />
 			<div class="actions">
-				<button type="button" class="button button--quiet" onclick={() => stirring?.burst()}
+				<button type="button" class="button button--quiet" onclick={() => stirring.scene?.burst()}
 					>Burst</button
 				>
-				<button type="button" class="button button--quiet" onclick={() => stirring?.clear()}
+				<button type="button" class="button button--quiet" onclick={() => stirring.scene?.clear()}
 					>Clear</button
 				>
 			</div>
@@ -345,7 +313,7 @@
 	{#snippet telemetry()}
 		{#if mode === 'write'}
 			<dl>
-				<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
+				<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 				<div><dt>Attempts</dt><dd>{status?.attempt ?? '--'}</dd></div>
 				<div><dt>Correlation</dt><dd>{status?.correlation?.toFixed(2) ?? '--'}</dd></div>
 				<div><dt>Ink / word’s</dt><dd>{status?.ink ? percent(status.ink) : '--'}</dd></div>
@@ -354,7 +322,7 @@
 			</dl>
 		{:else}
 			<dl>
-				<div><dt>Frame rate</dt><dd>{fps || '--'} fps</dd></div>
+				<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
 				<div><dt>GPU passes</dt><dd>{passes} / frame</dd></div>
 				<div><dt>Velocity grid</dt><dd>{grid.split(' / ')[0] || '--'}</dd></div>
 				<div><dt>Dye grid</dt><dd>{grid.split(' / ')[1] || '--'}</dd></div>
@@ -378,12 +346,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(6rem, auto));
 		gap: var(--space-2);
-	}
-
-	.note {
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 
 	.transport {

@@ -3,7 +3,6 @@
  * Every λ is a pitch the shape can sound, and its φ is how the skin moves.
  *
  *   discover    grid cells inside the outline, one list per connected piece
- *   factorise   A = L D Lᵀ inside an envelope that hugs the diagonal
  *   modes       Lanczos on A⁻¹, which meets the lowest pitches first
  *   countBelow  Sylvester's law of inertia: how many λ there are below σ
  *
@@ -16,21 +15,16 @@
  *
  * Pure functions, no DOM: the worker runs them, and so do the tests.
  */
+import { apply, dot, type Envelope, type Factor, factorise, solve } from "../ground/envelope";
 import { mulberry32 } from "../random";
 
 /** Above zero inside the shape, zero on its outline. Coordinates in cells. */
 export type Level = (x: number, y: number) => number;
 
-/** One connected piece of skin. */
-export interface Membrane {
-  /** Unknowns: grid points strictly inside. */
-  readonly size: number;
+/** One connected piece of skin: its unknowns are the grid points strictly inside. */
+export interface Membrane extends Envelope {
   /** Grid index, y · width + x, of every unknown. */
   readonly cells: Int32Array;
-  /** The matrix by rows, from column `first[i]` to the diagonal: values start at `start[i]`. */
-  readonly first: Int32Array;
-  readonly start: Int32Array;
-  readonly values: Float64Array;
 }
 
 export interface Modes {
@@ -150,89 +144,8 @@ function assemble(
   return { size, cells, first, start, values };
 }
 
-export interface Factor {
-  /** L below the diagonal, D on it, in the membrane's own envelope. */
-  readonly values: Float64Array;
-  /** Negative numbers in D: how many λ lie below the shift. */
-  readonly below: number;
-}
-
-/** Σ a[i…] b[j…] over n numbers. Four sums at once: a single one waits on itself. */
-function span(a: Float64Array, i: number, b: Float64Array, j: number, n: number) {
-  let s0 = 0;
-  let s1 = 0;
-  let s2 = 0;
-  let s3 = 0;
-  let k = 0;
-  for (; k < n - 3; k += 4) {
-    s0 += a[i + k] * b[j + k];
-    s1 += a[i + k + 1] * b[j + k + 1];
-    s2 += a[i + k + 2] * b[j + k + 2];
-    s3 += a[i + k + 3] * b[j + k + 3];
-  }
-  for (; k < n; k++) s0 += a[i + k] * b[j + k];
-  return s0 + s1 + s2 + s3;
-}
-
-/** A − σ = L D Lᵀ, row by row. No fill ever leaves the envelope. */
-export function factorise({ size, first, start, values }: Membrane, sigma = 0): Factor {
-  const L = values.slice();
-  const D = new Float64Array(size);
-  let below = 0;
-  for (let i = 0; i < size; i++) {
-    const row = start[i] - first[i];
-    for (let j = first[i]; j < i; j++) {
-      const other = start[j] - first[j];
-      const from = Math.max(first[i], first[j]);
-      // L D for now: the division waits until the row is done.
-      L[row + j] -= span(L, row + from, L, other + from, j - from);
-    }
-    let d = L[row + i] - sigma;
-    for (let j = first[i]; j < i; j++) {
-      const scaled = L[row + j];
-      L[row + j] = scaled / D[j];
-      d -= scaled * L[row + j];
-    }
-    // A pivot of exactly zero would poison the rest. A nudge the size of rounding does not.
-    if (d === 0) d = Number.EPSILON * values[row + i];
-    D[i] = L[row + i] = d;
-    if (d < 0) below += 1;
-  }
-  return { values: L, below };
-}
-
-/** Solves (A − σ) x = b in place. */
-export function solve({ size, first, start }: Membrane, { values: L }: Factor, x: Float64Array) {
-  for (let i = 0; i < size; i++) {
-    x[i] -= span(L, start[i], x, first[i], i - first[i]);
-  }
-  for (let i = 0; i < size; i++) x[i] /= L[start[i + 1] - 1];
-  for (let i = size - 1; i >= 0; i--) {
-    const row = start[i] - first[i];
-    const value = x[i];
-    for (let j = first[i]; j < i; j++) x[j] -= L[row + j] * value;
-  }
-}
-
-/** y = A x. Off the diagonal A has at most four entries a row, found again from the envelope. */
-export function apply({ size, first, start, values }: Membrane, x: Float64Array): Float64Array {
-  const y = new Float64Array(size);
-  for (let i = 0; i < size; i++) {
-    const row = start[i] - first[i];
-    y[i] += values[row + i] * x[i];
-    for (let j = first[i]; j < i; j++) {
-      const a = values[row + j];
-      if (a === 0) continue;
-      y[i] += a * x[j];
-      y[j] += a * x[i];
-    }
-  }
-  return y;
-}
-
 export const countBelow = (skin: Membrane, sigma: number) => factorise(skin, sigma).below;
 
-const dot = (a: Float64Array, b: Float64Array) => span(a, 0, b, 0, a.length);
 const add = (to: Float64Array, from: Float64Array, times: number) => {
   for (let i = 0; i < to.length; i++) to[i] += from[i] * times;
 };

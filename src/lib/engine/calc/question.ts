@@ -1,5 +1,6 @@
 /** A question put to one answer of a sheet: which inputs may move, how far it can go, and what gets it there. */
-import { leastChange, solve, tidy, type Goal } from "./ask";
+import { solve } from "../ground/linear";
+import { leastChange, tidy, type Goal } from "./ask";
 import { enclose, reach, type Range, type Reach } from "./interval";
 import { Sheet } from "./sheet";
 import { choices, compile, NotAsked, run, slopes, sweep, type Tape } from "./tape";

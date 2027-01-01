@@ -63,7 +63,6 @@ const FRESH = 2;
 const HURT = 4;
 /** Spans of eight steps in a lesson. */
 const SPANS = 6;
-export const LESSON_STEPS = SPANS * SPAN;
 
 export interface Dish {
   /** What the cells hold now. */

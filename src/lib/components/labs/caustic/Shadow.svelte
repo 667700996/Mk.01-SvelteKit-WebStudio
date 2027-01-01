@@ -13,7 +13,6 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import { mountScene } from '$lib/engine/gl';
 	import {
 		ACROSS,
@@ -26,6 +25,7 @@
 	import { follow, say } from '../address';
 	import { putDown } from '../made.svelte';
 	import { save } from '../save';
+	import { Stage } from '../stage.svelte';
 	import Chip from '../controls/Chip.svelte';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
@@ -48,53 +48,26 @@
 
 	let params = $state<ShadowParams>({ ...defaults, words: [...kept] });
 	let status = $state<ShadowStatus | null>(null);
-	let unsupported = $state<string | null>(null);
-	let paused = $state(false);
-	let fps = $state(0);
-	let scene: ShadowScene | null = null;
 
-	const run: Attachment<HTMLCanvasElement> = (canvas) =>
-		untrack(() => {
-			const stop = mountScene<ShadowScene>(
-				canvas,
-				() =>
-					(scene = createShadowScene(canvas, params, {
-						onStatus: (s) => (status = s),
-						onStats: (f) => (fps = f)
-					})),
-				{
-					// Not at once: the address may have other words.
-					start: () => {
-						paused = false;
-						later();
-					},
-					lost: () => {
-						scene = null;
-						status = null;
-						paused = true;
-						fps = 0;
-					},
-					fail: (reason) => (unsupported = reason)
-				}
-			);
-			return () => {
-				stop();
-				scene = null;
-			};
-		});
+	const lab = new Stage<ShadowScene>({
+		// Not at once: the address may have other words.
+		start: () => later(),
+		lost: () => (status = null)
+	});
+	const run = lab.mount(mountScene, (canvas) =>
+		createShadowScene(canvas, params, {
+			onStatus: (s) => (status = s),
+			onStats: (f) => (lab.fps = f)
+		})
+	);
 
 	$effect(() => {
 		void params.turn;
-		untrack(() => scene?.wake());
+		untrack(() => lab.scene?.wake());
 	});
 
 	// Debounced: every new word is a new solid.
-	let timer = 0;
-	const later = (delay = 0) => {
-		clearTimeout(timer);
-		timer = window.setTimeout(() => scene?.carve(), delay);
-	};
-	$effect(() => () => clearTimeout(timer));
+	const later = (delay = 0) => lab.later(() => lab.scene?.carve(), delay);
 	function take(word: string, delay: number) {
 		params.words[0] = word;
 		if (!delay && company[word]) [params.words[1], params.words[2]] = company[word];
@@ -136,7 +109,7 @@
 	const percent = (v: number) => `${(100 * v).toFixed(1)}%`;
 	const cells = (v?: number) => (v === undefined ? '--' : `${v.toLocaleString('en')} cells`);
 	const spoken = $derived.by(() => {
-		if (unsupported || !status) return '';
+		if (lab.unsupported || !status) return '';
 		const named = status.words.map((word) => `“${word}”`).join(', ');
 		if (status.phase === 'blank') return 'Type a word for the shadow.';
 		if (status.phase === 'failed') return `No solid was found for ${named}.`;
@@ -159,7 +132,7 @@
 	);
 
 	function saveSolid() {
-		const solid = ready && scene?.stl();
+		const solid = ready && lab.scene?.stl();
 		if (solid) save(solid, 'model/stl', 'mk01-shadow.stl');
 	}
 </script>
@@ -167,9 +140,9 @@
 <Instrument
 	label="A solid on a turntable, and its shadow on a wall"
 	hudLeft={readout}
-	hudRight={fps ? `${fps} fps` : '-- fps'}
-	{unsupported}
-	{paused}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	unsupported={lab.unsupported}
+	paused={lab.paused}
 	onreset={() => {
 		forgetWord();
 		Object.assign(params, defaults, { words: [...defaults.words] });
@@ -215,7 +188,7 @@
 			/>
 			<div class="stops" role="group" aria-label="Turn it to">
 				{#each cast as word, k (k)}
-					<Chip pressed={facing === k} onclick={() => scene?.show(k)}>{word}</Chip>
+					<Chip pressed={facing === k} onclick={() => lab.scene?.show(k)}>{word}</Chip>
 				{/each}
 			</div>
 		</div>
@@ -239,7 +212,7 @@
 				<button
 					type="button"
 					class="button button--quiet"
-					onclick={() => (status?.turning ? scene?.halt() : scene?.parade())}
+					onclick={() => (status?.turning ? lab.scene?.halt() : lab.scene?.parade())}
 					aria-disabled={!cast.length}>{status?.turning ? 'Stop turning' : 'Turn it round'}</button
 				>
 				<button
@@ -329,11 +302,5 @@
 	/* The page keeps its height whichever sentence stands here. */
 	.check {
 		min-height: 7lh;
-	}
-
-	.note {
-		margin-top: var(--space-3);
-		color: var(--fg-2);
-		font-size: 0.8125rem;
 	}
 </style>

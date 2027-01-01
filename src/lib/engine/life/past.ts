@@ -4,7 +4,7 @@
  */
 import { mulberry32, type Random } from "../random";
 import { AROUND, clausesFor, type Field } from "./rule";
-import { createSolver, type Solver } from "./solver";
+import { createSolver, type Solver } from "../ground/logic";
 
 const CLAUSES = [clausesFor(0), clausesFor(1)];
 /** Cells a pattern may be larger than what it becomes, at most: sideways, and up and down. */

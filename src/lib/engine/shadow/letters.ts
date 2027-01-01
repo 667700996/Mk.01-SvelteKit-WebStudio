@@ -2,6 +2,8 @@
  * Words for the shadows. The engine moves letters to help the words agree, so each comes alone:
  * as wide as the grid it is drawn on, and as high as its word lets it be.
  */
+import { partsOf } from "../word";
+
 export interface Letter {
   /** Ink from 0 to 1, FINE cells wide and `tall` high, row 0 at the bottom. */
   ink: Uint8Array;
@@ -24,20 +26,6 @@ const FINER = 4;
 const STRETCH = 1.6;
 const GAP = 0.09 * PX;
 const SPACE = 0.32 * PX;
-
-/**
- * Letters that stand side by side, from left to right. In other scripts they join, stack or run
- * the other way: a word in one of those is drawn whole, as a browser writes it, and stays whole.
- */
-const APART =
-  /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]*$/u;
-
-/** The parts of a word that can be moved apart, as people count letters. */
-export function partsOf(word: string) {
-  const whole = word.normalize("NFC").trim();
-  if (!APART.test(whole)) return [whole];
-  return [...new Intl.Segmenter().segment(whole)].map(({ segment }) => segment);
-}
 
 /** The word for a drawing `across` cells wide, with `tall` rows for the letters. */
 export function lettering(word: string, tall: number, across: number, family: string): Lettering {

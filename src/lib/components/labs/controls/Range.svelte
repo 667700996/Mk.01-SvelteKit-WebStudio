@@ -7,7 +7,8 @@
 		min,
 		max,
 		step = 0.01,
-		format = (v: number) => v.toFixed(2)
+		format = (v: number) => v.toFixed(2),
+		disabled = false
 	}: {
 		id: string;
 		label: string;
@@ -16,18 +17,19 @@
 		max: number;
 		step?: number;
 		format?: (value: number) => string;
+		disabled?: boolean;
 	} = $props();
 
 	const fill = $derived(`${((value - min) / (max - min)) * 100}%`);
 </script>
 
-<div class="control">
+<div class="control" class:disabled>
 	<div class="row">
 		<label for={id}>{label}</label>
 		<!-- Not live: the slider says its own value, and some move by themselves. -->
 		<output for={id} aria-live="off" class="label tabular">{format(value)}</output>
 	</div>
-	<input {id} type="range" {min} {max} {step} bind:value aria-valuetext={format(value)} style:--fill={fill} />
+	<input {id} type="range" {min} {max} {step} {disabled} bind:value aria-valuetext={format(value)} style:--fill={fill} />
 </div>
 
 <style>
@@ -45,6 +47,15 @@
 
 	output {
 		color: var(--fg);
+	}
+
+	.disabled :is(label, output) {
+		color: var(--fg-3);
+	}
+
+	.disabled input {
+		opacity: 0.5;
+		cursor: default;
 	}
 
 	input {
