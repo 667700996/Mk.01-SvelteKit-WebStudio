@@ -1,9 +1,9 @@
 /**
- * Incompressible fluid on the GPU — Jos Stam's "Stable Fluids" (SIGGRAPH 1999),
- * in the form GPU Gems 1, ch. 38 made canonical, with vorticity confinement
- * (Fedkiw, Stam & Jensen 2001) to restore the curl that numerical diffusion eats.
+ * Incompressible fluid on the GPU: Jos Stam's "Stable Fluids" (SIGGRAPH 1999) as in GPU Gems 1, ch.
+ * 38, with vorticity confinement (Fedkiw, Stam & Jensen 2001) for the curl that numerical diffusion
+ * eats.
  *
- * One frame, eight passes:
+ * Eight passes a frame, velocity on a coarse grid and dye on a finer one:
  *
  *   splat      inject velocity + dye where the pointer moved
  *   curl       ω = ∂v/∂x − ∂u/∂y
@@ -13,9 +13,6 @@
  *   project    u ← u − ∇p                (now divergence-free)
  *   advect     semi-Lagrangian back-trace, velocity then dye
  *   display    dye → OKLab ramp of the theme, with a soft light from ∇dye
- *
- * Velocity is simulated at a coarse grid; dye at a finer one, so the picture
- * stays sharp while the solver stays cheap.
  */
 import { readTokens, rotateHue, type RGB } from "../color";
 import {
@@ -38,7 +35,6 @@ export interface FluidParams {
   fade: number;
   /** Splat radius as a fraction of the shorter side. */
   radius: number;
-  /** Draw the velocity field instead of the dye. */
   showVelocity: boolean;
 }
 
@@ -195,7 +191,6 @@ const QUALITY = [1, 0.7, 0.5, 0.35];
 
 export interface FluidScene {
   params: FluidParams;
-  /** Throws a ring of splats from the centre. */
   burst(): void;
   clear(): void;
   wake(): void;
@@ -349,8 +344,8 @@ export function createFluidScene(
   };
 
   const ambient = (elapsed: number) => {
-    // An idle field breathes: an emitter on a slow Lissajous path, its velocity the
-    // path's analytic derivative, so the stream always flows along its own wake.
+    // An idle field breathes: an emitter on a slow Lissajous path, its velocity the path's
+    // derivative.
     const t = elapsed * 0.45 + phase;
     const x = 0.5 + Math.sin(t * 1.3) * 0.3;
     const y = 0.5 + Math.sin(t * 0.9 + 1.2) * 0.26;

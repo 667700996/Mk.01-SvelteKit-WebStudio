@@ -1,23 +1,22 @@
 /**
- * A reactive dependency graph of named formulas — the engine of a living document.
+ * A reactive dependency graph of named formulas.
  *
- * Editing a cell recomputes exactly the cells downstream of it, each once, in
- * topological order (Kahn's algorithm over the affected subgraph). Cycles are
- * found with Tarjan's strongly-connected-components algorithm and reported
- * with their path, instead of overflowing the stack. Errors propagate:
- * a cell that reads a broken cell is broken too, and says which one.
+ * Editing a cell recomputes the cells downstream of it, each once, in topological order (Kahn).
+ * Cycles are found with Tarjan's strongly connected components and reported with their path. A cell
+ * that reads a broken cell is broken too, and says which one.
  */
+import { after, circles } from "./order";
 import { FormulaError, parse, references, type Node, type Span } from "./parser";
 
-export type Value = number | string | boolean;
+type Value = number | string | boolean;
 
-export interface CellError {
+interface CellError {
   kind: "syntax" | "reference" | "cycle" | "type" | "upstream";
   message: string;
   span?: Span;
 }
 
-export interface Cell {
+interface Cell {
   name: string;
   source: string;
   tree: Node | null;
@@ -133,7 +132,7 @@ function compute(node: Node, read: (name: string, span: Span) => Value): Value {
   throw new EvalError({ kind: "type", message: "Unsupported expression", span: node });
 }
 
-export interface RecomputeReport {
+interface RecomputeReport {
   /** Cells evaluated, in the order they were evaluated. */
   order: string[];
   /** Microseconds the recompute took. */
@@ -178,23 +177,12 @@ export class Sheet {
   /** Topological depth of every cell (inputs are 0): the layout of the dependency graph. */
   layers(): Map<string, number> {
     const depth = new Map<string, number>();
-    const visit = (name: string, trail: Set<string>): number => {
-      if (depth.has(name)) return depth.get(name)!;
-      if (trail.has(name)) return 0;
-      trail.add(name);
-      const cell = this.cells.get(name);
-      const d = cell?.deps.length
-        ? 1 +
-          Math.max(
-            ...cell.deps.filter((dep) => this.cells.has(dep)).map((dep) => visit(dep, trail)),
-            -1,
-          )
-        : 0;
-      trail.delete(name);
-      depth.set(name, d);
-      return d;
-    };
-    for (const name of this.cells.keys()) visit(name, new Set());
+    const reads = (name: string) => this.cells.get(name)!.deps.filter((dep) => this.cells.has(dep));
+    for (const name of after(this.cells.keys(), reads))
+      depth.set(
+        name,
+        reads(name).reduce((most, dep) => Math.max(most, 1 + (depth.get(dep) ?? 0)), 0),
+      );
     return depth;
   }
 
@@ -231,46 +219,6 @@ export class Sheet {
     return seen;
   }
 
-  /** Tarjan's SCC over a subgraph: every component with a cycle in it. */
-  #cycles(nodes: Set<string>) {
-    let index = 0;
-    const indices = new Map<string, number>();
-    const low = new Map<string, number>();
-    const onStack = new Set<string>();
-    const stack: string[] = [];
-    const cycles: string[][] = [];
-
-    const strongConnect = (v: string) => {
-      indices.set(v, index);
-      low.set(v, index++);
-      stack.push(v);
-      onStack.add(v);
-      for (const w of this.cells.get(v)?.deps ?? []) {
-        if (!nodes.has(w) || !this.cells.has(w)) continue;
-        if (!indices.has(w)) {
-          strongConnect(w);
-          low.set(v, Math.min(low.get(v)!, low.get(w)!));
-        } else if (onStack.has(w)) {
-          low.set(v, Math.min(low.get(v)!, indices.get(w)!));
-        }
-      }
-      if (low.get(v) === indices.get(v)) {
-        const component: string[] = [];
-        let w: string;
-        do {
-          w = stack.pop()!;
-          onStack.delete(w);
-          component.push(w);
-        } while (w !== v);
-        const selfLoop = this.cells.get(v)?.deps.includes(v);
-        if (component.length > 1 || selfLoop) cycles.push(component.reverse());
-      }
-    };
-
-    for (const v of nodes) if (!indices.has(v)) strongConnect(v);
-    return cycles;
-  }
-
   #recompute(roots: string[]): RecomputeReport {
     const started = performance.now();
     const affected = this.#affected(roots.filter((r) => this.cells.has(r)));
@@ -278,7 +226,8 @@ export class Sheet {
 
     // Cells caught in a cycle get a cycle error naming the loop; they're then settled.
     const settled = new Set<string>();
-    for (const cycle of this.#cycles(affected)) {
+    const reads = (name: string) => this.cells.get(name)!.deps.filter((dep) => affected.has(dep));
+    for (const cycle of circles(affected, reads)) {
       const path = [...cycle, cycle[0]].join(" → ");
       for (const name of cycle) {
         const cell = this.cells.get(name)!;
@@ -292,8 +241,7 @@ export class Sheet {
     const inDegree = new Map<string, number>();
     for (const name of affected) {
       if (settled.has(name)) continue;
-      const deps = this.cells.get(name)!.deps.filter((d) => affected.has(d) && !settled.has(d));
-      inDegree.set(name, deps.length);
+      inDegree.set(name, reads(name).filter((dep) => !settled.has(dep)).length);
     }
     // `order` is its own queue: cells join it as their last dependency settles. With the
     // cycles taken out the rest is acyclic, so every cell gets in, exactly once.

@@ -1,10 +1,4 @@
-<!--
-	Glyph Suite — letters with bodies.
-
-	Swarm draws the word in particles on springs. Marbles have no springs: they are a
-	gas that comes together as the word by itself. Drum stretches a skin over every
-	letter, and lets it ring.
--->
+<!-- Glyph Suite — letters with bodies: grains that are sent, a gas that is not, and drums. -->
 <script lang="ts">
 	import { follow, say } from '../address';
 	import Segmented from '../controls/Segmented.svelte';
@@ -20,7 +14,6 @@
 		{ value: 'drum', label: 'Drum' }
 	] as const;
 	let mode = $state<Mode>('swarm');
-	// A link can open another one: /labs/glyph-suite#drum
 	follow((said, first) => {
 		if (said.drum !== undefined) mode = 'drum';
 		else if (said.marbles !== undefined) mode = 'marbles';

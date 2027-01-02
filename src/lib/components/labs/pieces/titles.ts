@@ -1,6 +1,5 @@
 import type { Kind } from "$lib/engine/commission/kinds";
 
-/** What a piece is, for people. */
 export const titles: Record<Kind, string> = {
   marbles: "Gas",
   glass: "Glass",
@@ -18,7 +17,6 @@ export const drawn: Record<Kind, string> = {
   life: "Every live cell, larger where it has more neighbours",
   solid: "The solid from above, blue at the top and green further down",
 };
-/** What happens when one lets it. */
 export const happens: Record<Kind, string> = {
   marbles: "The marbles come together",
   glass: "The pane rises into focus",

@@ -1,7 +1,4 @@
-<!--
-	One picture of the relay, drawn as large as its frame. A hand can wipe over it,
-	if somebody listens, or draw on it.
--->
+<!-- One picture of the relay. A hand can wipe over it, if somebody listens, or draw on it. -->
 <script lang="ts">
 	import { HIGH, WIDE, type Picture } from '$lib/engine/relay/picture';
 

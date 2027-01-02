@@ -9,11 +9,17 @@ import {
   setOut,
   STARTS,
   type Found,
+  type Size,
 } from "./arrange";
-import { brace, carve, columnsOf, createBlock, facing, hold, sideOf, type Drawing } from "./carve";
+import { columnsOf, createBlock, facing, hold, insideOf, sideOf } from "./block";
+import { brace, carve, type Drawing } from "./carve";
 import { partsOf } from "../word";
 import { FINE, type Lettering } from "./letters";
-import { check, coarser, skin, toStl, type Skin } from "./skin";
+import { toStl } from "../stl";
+import { plainly, roughly } from "./design";
+import { fill } from "./flesh";
+import { prop } from "./posts";
+import { check, coarser, facesOf, skin, type Skin } from "./skin";
 
 /** A drawing from rows of text, the lowest last, over a plinth one cell high. */
 const drawing = (...rows: string[]): Drawing => {
@@ -136,6 +142,29 @@ describe("a solid for its shadows", () => {
     });
   });
 
+  it("leaves no hollow closed, and every other one as it is", () => {
+    const side = 7;
+    const at = (x: number, y: number, z: number) => (z * side + y) * side + x;
+    const crate = (open: boolean) => {
+      const solid = new Uint8Array(side ** 3);
+      for (let z = 1; z < 6; z++)
+        for (let y = 1; y < 6; y++) for (let x = 1; x < 6; x++) solid[at(x, y, z)] = 1;
+      solid[at(3, 3, 3)] = solid[at(3, 3, 4)] = 0;
+      if (open) solid[at(3, 3, 5)] = 0;
+      fill({ solid, side, height: side });
+      return solid.reduce((sum, v) => sum + v, 0);
+    };
+    expect(crate(false)).toBe(5 ** 3);
+    expect(crate(true)).toBe(5 ** 3 - 3);
+    // And words so fat that their flesh meets again behind a hollow.
+    const drawings = crossed.map((word) => compose(word, setOut(word), 60, 30));
+    for (const drawing of drawings) brace(drawing);
+    const { solid, side: wide, height } = carve({ drawings, thick: 2, base: PLINTH });
+    const filled = solid.slice();
+    fill({ solid: filled, side: wide, height });
+    expect(filled).toEqual(solid);
+  });
+
   it("builds a bridge to what would hang in the air", () => {
     const i = drawing("..##..", "......", "..##..", "..##..");
     const before = i.ink.slice();
@@ -159,13 +188,15 @@ const plain = (...strokes: [from: number, to: number][]): Lettering => ({
   share: 1,
 });
 
+/** The tall letters stand where no point lies in the light of all three. */
+const crossed = [
+  plain([0, 17], [0, 6], [0, 4]),
+  plain([0, 17], [0, 4], [0, 6]),
+  plain([0, 5], [0, 4], [0, 17]),
+];
+
 describe("moving letters", () => {
-  const words = [
-    // The tall letters stand where no point lies in the light of all three.
-    plain([0, 17], [0, 6], [0, 4]),
-    plain([0, 17], [0, 4], [0, 6]),
-    plain([0, 5], [0, 4], [0, 17]),
-  ];
+  const words = crossed;
   it("helps three words agree, and keeps the letters in order and in shape", () => {
     const run = (work: Generator<{ tried: number }, Found>) => {
       let step = work.next();
@@ -175,9 +206,9 @@ describe("moving letters", () => {
     const first = judge(words, words.map(setOut), [40, 20]).missing;
     const found = Array.from({ length: STARTS }, (_, k) => run(search(words, k, [40, 20])));
     const best = run(polish(words, found, [40, 20]));
-    expect(best.missing).toBeLessThanOrEqual(Math.min(first, ...found.map((f) => f.missing)));
+    expect(best.cost).toBeLessThanOrEqual(Math.min(first, ...found.map((f) => f.cost)));
     // Nothing found, or worse than nothing: then the letters stay as they were set.
-    const worse = [{ places: found[0].places, missing: 1 }];
+    const worse = [{ ...found[0], cost: 1 }];
     expect(run(polish(words, worse, [40, 20])).missing).toBeLessThanOrEqual(first);
     const { places } = best;
     const missing = (at: number[][]) => {
@@ -198,6 +229,52 @@ describe("moving letters", () => {
         expect(stretched).toBeLessThanOrEqual(1.5);
       }
     });
+  });
+
+  it("keeps the room between letters as it was set", () => {
+    const uneven = words.map((word, k) => ({
+      ...word,
+      letters: word.letters.map((letter, n) => ({
+        ...letter,
+        gap: n ? 20 + 25 * ((n + k) % 2) : 0,
+      })),
+    }));
+    let step: IteratorResult<{ tried: number }, Found>;
+    const work = search(uneven, 0, [40, 20]);
+    do step = work.next();
+    while (!step.done);
+    const gaps = (ends: number[]) => [ends[2] - ends[1], ends[4] - ends[3]];
+    const wide = (ends: number[]) => ends.flatMap((v, i) => (i % 2 ? [v - ends[i - 1]] : []));
+    step.value.places.forEach((ends, k) => {
+      const home = setOut(uneven[k]);
+      gaps(ends).forEach((gap, n) => expect(gap).toBeCloseTo(gaps(home)[n], 10));
+      // So it is the letters that have given way.
+      expect(wide(ends)).not.toEqual(wide(home));
+    });
+  });
+
+  it("sets posts beside a word that would destroy the others, and beside no other", () => {
+    const size: Size = [40, 20];
+    // A dash: ink in the middle of the height, and nowhere else.
+    const dash = { ...plain([7, 10]), share: 0.3 };
+    const lost = (set: Lettering[]) => judge(set, set.map(setOut), size).worst;
+    const posts = (set: Lettering[]) =>
+      set.map(({ letters }) => letters.filter((l) => l.post).length);
+    for (const others of [[words[0]], [words[0], words[1]]]) {
+      const set = [dash, ...others];
+      expect(lost(set)).toBeGreaterThan(0.2);
+      const helped = prop(set, size);
+      expect(posts(helped).slice(0, 2)).toEqual([2, 0]);
+      expect(lost(helped)).toBeLessThan(0.6 * lost(set));
+    }
+    expect(posts(prop([words[0], words[1]], size))).toEqual([0, 0]);
+    expect(posts(prop([dash], size))).toEqual([0]);
+    // They are no part of the word, and nobody counts them as such.
+    const [held] = prop([dash, words[0]], size);
+    const { ink, aside } = compose(held, setOut(held), ...size);
+    const own = ink.reduce((sum, v, i) => sum + (v && !aside![i] ? 1 : 0), 0) - 40 * PLINTH;
+    expect(own).toBeGreaterThan(0);
+    expect(own).toBeLessThan(0.3 * 40 * 5);
   });
 
   it("stands every word on the plinth", () => {
@@ -316,8 +393,22 @@ describe("the surface", () => {
     }
   });
 
+  it("runs along the edge of a letter, not along the cells", () => {
+    // The ends of these letters lie somewhere between two cells.
+    const drawings = crossed.slice(0, 2).map((word) => compose(word, setOut(word), 40, 20));
+    const { solid, side, height: high } = carve({ drawings, thick: 2, base: PLINTH });
+    const off = (inside: Float32Array | null) => {
+      const made = skin(solid, side, high, inside);
+      return drawings.reduce((sum, word, k) => {
+        const { lit, spilt } = check(made, facing(k, 2), word, PLINTH);
+        return sum + lit + spilt;
+      }, 0);
+    };
+    expect(off(insideOf(drawings, side))).toBeLessThan(0.6 * off(null));
+  });
+
   it("becomes a file that a printer reads", () => {
-    const file = new DataView(toStl(made, 8, 100));
+    const file = new DataView(toStl(facesOf(made, 8, 100)));
     const count = file.getUint32(80, true);
     expect(count).toBe(made.corners.length / 3);
     expect(file.byteLength).toBe(84 + 50 * count);
@@ -348,4 +439,43 @@ it("takes a word apart as people count letters, or not at all where they join", 
   expect(partsOf("👩‍🚀A")).toEqual(["👩‍🚀", "A"]);
   expect(partsOf(" I AM ")).toEqual(["I", " ", "A", "M"]);
   for (const word of ["שלום", "سلام", "नमस्ते"]) expect(partsOf(word)).toEqual([word]);
+});
+
+describe("the plain way", () => {
+  // The bar in the middle of the first hangs in the air, for nobody has built it a bridge.
+  const words = [plain([0, 17], [12, 17], [0, 17]), plain([0, 17], [0, 9], [0, 17])];
+  const size: Size = [60, 30];
+
+  it("is measured by the same light, with what falls down and without", () => {
+    const { loose, shadows, fallen, cells } = plainly(words, size);
+    expect(loose).toBeGreaterThan(0);
+    expect(shadows[0].lit).toBeLessThan(0.01);
+    expect(fallen[0].lit).toBeGreaterThan(0.1);
+    const drawings = words.map((word) => compose(word, setOut(word), ...size));
+    for (const drawing of drawings) brace(drawing);
+    const ours = carve({ drawings, thick: 1.6, base: PLINTH });
+    expect(ours.missed).toEqual([0, 0]);
+    expect(ours.cells).toBeLessThan(0.5 * cells);
+  });
+
+  it("stands on the table at once, as large as the real one", () => {
+    const rough = roughly(words, size);
+    const ends = (n: number) => {
+      const along = rough.points.filter((_, i) => i % 3 === n);
+      return [along.reduce((a, b) => Math.min(a, b)), along.reduce((a, b) => Math.max(a, b))];
+    };
+    const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1);
+    for (const n of [0, 1]) ends(n).forEach((end, i) => near(end, i ? 30 : -30));
+    near(ends(2)[1], 30);
+    // And its shadow is the word, as far as it goes.
+    words.forEach((word, k) => {
+      const { lit, spilt } = check(
+        rough,
+        facing(k, 2),
+        compose(word, setOut(word), ...size),
+        PLINTH,
+      );
+      expect(lit + spilt).toBeLessThan(0.15);
+    });
+  });
 });

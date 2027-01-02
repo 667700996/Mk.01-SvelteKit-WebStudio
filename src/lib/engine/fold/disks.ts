@@ -1,9 +1,8 @@
 /**
- * Fills a part of a sheet with disks that touch, until no gap between them has more than four sides
- * (Bern, Demaine, Eppstein and Hayes, 1998). It begins with chains of disks around the part, each
- * touching the next. Every disk that is added touches three others at least and overlaps none, and is
- * chosen so that it parts its gap as evenly as it can. So there are about as many disks in the end as
- * there were at the beginning, for each of the two.
+ * Fills a part of a sheet with disks that touch, until no gap has more than four sides (Bern,
+ * Demaine, Eppstein and Hayes, 1998). It begins with chains of disks around the part. Every disk
+ * that is added touches three others at least, overlaps none, and parts its gap as evenly as it
+ * can: so about as many are added as there were.
  */
 import type { Point } from "../ground/planar";
 
@@ -144,10 +143,8 @@ export function pack(chains: readonly (readonly Disk[])[]): Packing {
     }
     return found;
   };
-  /**
-   * A disk that parts a gap well. All of those that touch three others are the knots of a tree. Begin
-   * at any, and go on to where the largest part is, for as long as that makes it smaller.
-   */
+  /** A disk that parts a gap well. All of those that touch three others are the knots of a tree. Begin
+   * at any, and go on to where the largest part is, for as long as that makes it smaller. */
   const best = (gap: number[][]): Found => {
     const [chain, ...rest] = gap;
     const failed = new Error("no disk fits into a gap");

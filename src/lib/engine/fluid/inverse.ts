@@ -1,22 +1,18 @@
 /**
  * The fluid's inverse problem: given a word, find the forces that make ink flow into it.
  *
- * Every attempt is one flow from the first frame to the last, one comparison
- * with the word, and one pass in reverse that carries the blame back: the
- * discrete adjoint of the solver, derived by hand (reference.ts has the
- * algebra) and exact but for the rounding of the GPU's floats. One reverse run
- * gives the derivative for every force of every step together, a hundred
- * thousand of them and more, for little more than the price of the run itself.
+ * Every attempt is one flow from the first frame to the last, one comparison with the word, and one
+ * pass in reverse that carries the blame back: the discrete adjoint of the solver, derived by hand
+ * (reference.ts) and exact but for rounding. It gives the derivative for every force of every step
+ * together, a hundred thousand and more, for little more than the price of the run.
  *
  *   attempt   for each step    gather · project · synthesise
  *             compare          ink − word, weighted per mode
  *             for each step    pull · gather · project · synthesise   (last step first)
  *             learn            momentum, one step size per solver step
  *
- * Two facts make it fit in fragment shaders. A projection is its own
- * transpose, so the same passes serve both directions. And the transpose of a
- * bilinear read is a bilinear write, which a fragment shader cannot do, but a
- * two-pixel point sprite with additive blending can.
+ * A projection is its own transpose, so the same passes serve both directions. The transpose of a
+ * bilinear read is a bilinear write: a two-pixel point sprite with additive blending.
  */
 import {
   createPass,
@@ -52,11 +48,8 @@ export interface Fit {
   ink: number;
 }
 
-/**
- * The same directional derivative, from the adjoint and from running the fluid
- * again. It would show most mistakes, not all: the float64 gradient in
- * reference.ts, compared number by number, is the proof.
- */
+/** The same directional derivative, from the adjoint and from running the fluid again. It shows
+ * most mistakes, not all: the float64 gradient of reference.ts is the proof. */
 export interface GradientCheck {
   adjoint: number;
   measured: number;
@@ -65,16 +58,16 @@ export interface GradientCheck {
 export interface InverseSolver {
   readonly width: number;
   readonly height: number;
-  /**
-   * Numbers the solver chooses: two for every mode of the flow, at every step.
-   * Projection keeps one combination of each two, so about half are independent.
-   */
+  /** Numbers the solver chooses: two for every mode of the flow, at every step.
+   * Projection keeps one combination of each two, so about half are independent. */
   readonly unknowns: number;
   readonly attempts: number;
   /** The first frame: r, g = velocity in cells per step, b = ink. Draw into it, then `pose`. */
   readonly start: Target;
   /** The ink at the end of the latest attempt, in b. */
   readonly draft: Target;
+  /** The flow at step k of the attempt in hand, or of the last one where it has not got there yet. */
+  tried(k: number): Target;
   /** Sets the word (coverage 0…1, row 0 at the bottom) and forgets every force. */
   pose(word: Float32Array): void;
   /** Runs up to `units` solver steps of the attempt in hand. True when that finished it. */
@@ -89,10 +82,8 @@ export interface InverseSolver {
   stir(x: number, y: number, dx: number, dy: number): Target;
   /** How well ink fits the word, `draft` unless told. Resolves a few frames later, without a stall. */
   fit(ink?: Target): Promise<Fit>;
-  /**
-   * Checks the adjoint against finite differences, on this GPU, in float32.
-   * Rejects if the word changes, or the solver is released, before it is done.
-   */
+  /** Checks the adjoint against finite differences, on this GPU, in float32.
+   * Rejects if the word changes, or the solver is released, before it is done. */
   check(seed: number): Promise<GradientCheck>;
   /** Reads an atlas back, for the scripts that compare it with the reference. */
   read(what: "force" | "gradient"): Float32Array;
@@ -105,6 +96,9 @@ const MOMENTUM = 0.9;
 const SCALE = 0.99;
 /** Step sizes the gradient check tries, each half the last. Two runs of the fluid each. */
 const HALVINGS = 5;
+/** The check is made with the forces so much weaker than they are. Once they are found, the slope is next to
+ * nothing, as it should be, and a comparison would only show the noise of float32. */
+const WEAKER = 0.9;
 /** Words that cover less of the box than this learn more slowly. */
 const LIGHT = 0.04;
 
@@ -257,10 +251,8 @@ export function createInverseSolver(
 
   // The two directions --------------------------------------------------------
 
-  /**
-   * The flow of one step: advance the last one (or take the first frame as it
-   * is), push it, project it. The pushes come from this step's tile.
-   */
+  /** The flow of one step: advance the last one (or take the first frame as it
+   * is), push it, project it. The pushes come from this step's tile. */
   const flowOn = (from: Target, to: Target, k: number, pushed: Target | null) => {
     const uAdvect = from !== start && from !== smeared;
     const [x, y] = tile(Math.min(k, steps - 1));
@@ -443,6 +435,7 @@ export function createInverseSolver(
     },
     start,
     draft,
+    tried: (k) => tape[Math.min(k, steps - 1)],
 
     pose(goal) {
       const data = new Float32Array(goal.length * 4);
@@ -538,6 +531,16 @@ export function createInverseSolver(
       };
       const along = createTarget(ctx, steps, 1, exact);
       const nudged = createTarget(ctx, ...atlas, exact);
+      const weaker = createTarget(ctx, ...atlas, exact);
+      const nudge = (to: Target, from: Target, share: number, step: number) =>
+        extra.nudge.run(to, {
+          uForce: from,
+          uGradient: gradient,
+          uSeed: seed,
+          uShare: share,
+          uStep: step,
+          ...layout,
+        });
       const loss = async (forces: Target) => {
         unfold(forces, pushes);
         for (let k = 0; k < steps; k++) forward(k);
@@ -564,7 +567,8 @@ export function createInverseSolver(
         return value + (0.5 * params.drift * drift) / (width * height);
       };
       try {
-        const here = await loss(force.read);
+        nudge(weaker, force.read, WEAKER, 0);
+        const here = await loss(weaker);
         compare(true);
         accuse();
         for (let k = steps - 1; k >= 0; k--) backward(k);
@@ -584,21 +588,14 @@ export function createInverseSolver(
 
         const slope = async (h: number) => {
           const at = (step: number) => {
-            extra.nudge.run(nudged, {
-              uForce: force.read,
-              uGradient: gradient,
-              uSeed: seed,
-              uStep: step,
-              ...layout,
-            });
+            nudge(nudged, weaker, 1, step);
             return loss(nudged);
           };
           return ((await at(h)) - (await at(-h))) / (2 * h);
         };
-        // Too wide a step meets the curvature of J, too narrow a one the noise of
-        // float32, and where the two cross depends on the forces. Ridders' method
-        // halves the step, extrapolates to zero, and keeps the estimate its own
-        // neighbours agree on best.
+        // Too wide a step meets the curvature of J, too narrow a one the noise of float32. Ridders'
+        // method halves the step, extrapolates to zero, and keeps the estimate its neighbours agree
+        // on best.
         let h = adjoint ? (0.002 * here) / Math.abs(adjoint) : 1;
         let previous: number[] = [];
         let measured = 0;
@@ -620,6 +617,7 @@ export function createInverseSolver(
       } finally {
         along.release();
         nudged.release();
+        weaker.release();
         if (mine === edition) restart();
       }
     },

@@ -1,15 +1,21 @@
 <!--
-	The project page's hero: each project's plate as a working system rather than a
-	picture of one. Same geometry and ink as <Plate>, driven by the pointer.
-	  · Mk.01 (orbital)  — the pointer steers the orbits; a satellite keeps time
-	  · Mk.03 (signal)   — the pointer moves the signal's centre and gain
-	  · Mk.02 (monolith) — tap to set a tempo; the composition breathes to it
-	Springs are integrated per frame; the loop sleeps when off-screen, in a
-	hidden tab, or — under reduced motion — as soon as it settles.
+	The project page's hero: each project's plate as a working system, driven by the pointer.
+	· Mk.01 (orbital)  — the pointer steers the orbits; a satellite keeps time
+	· Mk.03 (signal)   — the pointer moves the signal's centre and gain
+	· Mk.02 (monolith) — tap to set a tempo; the composition breathes to it
 -->
+<script lang="ts" module>
+	type PlateKind = 'orbital' | 'signal' | 'monolith';
+
+	export const plateForProject: Record<string, PlateKind> = {
+		'mk-01': 'orbital',
+		'mk-02': 'monolith',
+		'mk-03': 'signal'
+	};
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { PlateKind } from './Plate.svelte';
 
 	let {
 		kind,

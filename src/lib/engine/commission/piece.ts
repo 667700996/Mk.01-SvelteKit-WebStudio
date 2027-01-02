@@ -28,7 +28,7 @@ export const TROUBLE = {
   damaged: "This piece is damaged: its digest does not match what is in it.",
   newer: "This piece was made by a later version of the site.",
 };
-export type Trouble = keyof typeof TROUBLE;
+type Trouble = keyof typeof TROUBLE;
 export class PieceError extends Error {
   constructor(readonly trouble: Trouble) {
     super(TROUBLE[trouble]);

@@ -1,9 +1,7 @@
 import type { Action } from "svelte/action";
 
-/**
- * Makes every code block inside the node a keyboard-reachable, labelled region,
- * so horizontally scrolling code can be scrolled without a pointer (WCAG 2.1.1).
- */
+/** Makes every code block inside the node a keyboard-reachable, labelled region,
+ * so horizontally scrolling code can be scrolled without a pointer (WCAG 2.1.1). */
 export const scrollableCode: Action = (node) => {
   const label = () => {
     node.querySelectorAll("pre").forEach((pre) => {

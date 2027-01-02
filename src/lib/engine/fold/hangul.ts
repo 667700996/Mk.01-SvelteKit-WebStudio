@@ -1,11 +1,8 @@
 /**
- * Hangul for a broad pen. There are 11,172 syllables, and no list of them here: a syllable is put
- * together from its two to six letters as it is when written by hand. Its first letters stand at the top,
- * the vowel beside them or below, and the last letters at the foot. Each letter is told its place and
- * draws itself to fill it.
- *
- * A word that cannot be folded in one hand often can in another, where a tick is a little shorter or a
- * leg a little wider. So there are three hands. Of the letters in alphabet.ts, only the N has a second form.
+ * Hangul for a broad pen. A syllable, one of 11,172, is put together from its two to six letters as
+ * by hand: the first at the top, the vowel beside them or below, the last at the foot. Each letter
+ * draws itself to fill its place. A word that cannot be folded in one hand often can in another,
+ * where a tick is a little shorter or a leg a little wider. So there are three hands.
  */
 import type { Stroke } from "./pen";
 
@@ -24,7 +21,6 @@ export interface Hand {
   legs: number;
   ring: number;
   eaves: number;
-  /** The bar of an N is steep. */
   steep: boolean;
 }
 export const HANDS: readonly Hand[] = [

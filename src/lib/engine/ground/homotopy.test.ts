@@ -11,10 +11,8 @@ const cube: Equations = {
     if (way) drift?.set(way);
   },
 };
-/**
- * The line y = h x, and a circle of the radius √g about the middle: two answers, one against the other.
- * While the line lies flat, the first number of the first row is nought.
- */
+/** The line y = h x, and a circle of the radius √g about the middle: two answers, one against the other.
+ * While the line lies flat, the first number of the first row is nought. */
 const crossing: Equations = {
   unknowns: 2,
   givens: 2,

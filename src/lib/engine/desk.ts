@@ -1,24 +1,19 @@
 /**
  * A desk for heavy sums: one job at a time, off the main thread.
  *
- * A job is a generator, so its answer arrives in instalments. Only the newest
- * job matters: a worker still busy with an old one is let go, not waited for.
- * One whose instalments are short may stay instead, with all that it remembers:
- * between two of them it looks for a newer job.
- *
- * Where no worker can start, the same generator runs here, and the page gets a
- * turn between two instalments.
+ * A job is a generator, so its answer arrives in instalments. Only the newest job matters: a worker
+ * still busy with an old one is let go. One whose instalments are short may stay, with all that it
+ * remembers: between two of them it looks for a newer job. Where no worker can start, the generator
+ * runs here, and the page gets a turn between two instalments.
  */
-export interface DeskEvents<News> {
+interface DeskEvents<News> {
   news(news: News): void;
-  /** The job has no more to say. */
   done?(): void;
   failed(reason: string): void;
 }
 
 export interface Desk<Job> {
   start(job: Job): void;
-  /** Forgets the job in hand. */
   stop(): void;
   readonly thread: "worker" | "main";
   destroy(): void;
@@ -107,7 +102,6 @@ export interface CrewEvents<News> {
   news(part: number, news: News): void;
   /** One part came to nothing. Without this, the whole job has failed with it. */
   nothing?(part: number): void;
-  /** Every part has said its last word. */
   done(): void;
   failed(reason: string): void;
 }
@@ -119,10 +113,8 @@ export interface Crew<Part> {
 /** Leaves one core to the page. */
 const hands = () => Math.max(1, (navigator.hardwareConcurrency || 2) - 1);
 
-/**
- * Several desks for a job in parts that do not wait for each other. Each desk takes the next part
- * when it is done with one. They are hired for the job, and go when there is no more to do.
- */
+/** Several desks for a job in parts that do not wait for each other. Each desk takes the next part
+ * when it is done with one. They are hired for the job, and go when there is no more to do. */
 export function createCrew<Part, News>(
   hire: () => Worker,
   here: () => Promise<(part: Part) => Iterable<News>>,

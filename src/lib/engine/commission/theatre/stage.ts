@@ -1,6 +1,6 @@
 /**
- * What a cause is shown on, and how. A play has one length, from 0, where there is only the cause, to
- * 1, where all of it has happened, and can be shown at any point of it in any order.
+ * What a cause is shown on, and how. A play runs from 0, where there is only the cause, to 1, where
+ * all of it has happened, and can be shown at any point in any order.
  */
 import { fromOklab, mixOklab, toOklab, type RGB } from "../../color";
 import { HIGH, WIDE } from "../../relay/picture";
@@ -66,11 +66,9 @@ export function ramp(at: number, from: number, to: number) {
   return part * part * (3 - 2 * part);
 }
 
-/**
- * Things that lie wider than high stand on their side on a poster, and lie down when they happen.
- * This is where their points are on the way from the one to the other: `x` and `y` from their middle,
- * with y up. `size` is how large the whole thing is, and it gets no larger than the plate on the way.
- */
+/** Things that lie wider than high stand on their side on a poster, and lie down when they happen.
+ * Here are their points on the way: `x` and `y` from their middle, with y up. `size` is how large
+ * the whole thing is; it never gets larger than the plate. */
 export function lying(
   { width, height }: Stage,
   down: number,
@@ -99,11 +97,9 @@ export function lying(
 export const pointOf = ({ width }: Stage) => width / WIDE;
 export const topOf = (stage: Stage) => (stage.height - HIGH * pointOf(stage)) / 2;
 
-/**
- * So many shapes, those of one colour all at once. The value of a shape lies between 0 and 1, and one
- * below 0 is left out. They go straight to the canvas: lists or `Path2D` objects made for every frame
- * pile up, and when the browser clears them away, the picture stands still for a fifth of a second.
- */
+/** So many shapes, those of one colour all at once. The value of a shape lies between 0 and 1, and
+ * one below 0 is left out. They go straight to the canvas: lists or `Path2D` objects made for every
+ * frame pile up, and clearing them away holds the picture up for a fifth of a second. */
 export function byTone(
   { g, tone }: Stage,
   alpha: number,

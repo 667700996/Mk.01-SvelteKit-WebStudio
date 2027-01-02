@@ -1,8 +1,4 @@
-<!--
-	Machine: one crank, three cams, two arms and a pen. The page finds the lines
-	of the word and the smallest cams that can write them in one turn. Then it
-	turns the finished cams, and compares what the pen left with the word.
--->
+<!-- One crank, three cams, two arms and a pen: the smallest cams that write the word. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
@@ -30,7 +26,6 @@
 	let crank = $state(0);
 
 	const lab = new Stage<WriterScene>({
-		// Not at once: the address may have another word.
 		start: () => lab.later(() => lab.scene?.make()),
 		lost: () => {
 			if (status) status = { ...status, turning: false };
@@ -49,27 +44,37 @@
 	const mm = (v: number, digits = 2) => `${v.toFixed(digits)} mm`;
 	/** What cannot be told from none is not given as none. */
 	const missed = (v: number) => (v < 0.01 ? 'less than 0.01 mm' : mm(Math.ceil(100 * v) / 100));
+	const share = (v: number) => `${(100 * v).toFixed(1)}%`;
+	const result = $derived(ready ? status!.result : null);
+	/** Why there is no machine, and what would help. */
+	const refusal = $derived(
+		phase === 'refused'
+			? `“${status!.word}” has too many lines: even with cams ${2 * MOST} mm wide the crank would have to go round ${status!.turns.toFixed(1)} times, and it has one turn. Fewer or plainer signs will do.`
+			: ''
+	);
 	const readout = $derived.by(() => {
 		if (!status) return 'Machine';
 		if (phase === 'blank') return 'Machine / no word';
-		if (phase === 'failed') return 'Machine / not found';
-		if (phase === 'making')
-			return status.facts ? 'Turning the cams' : `Trying cams / ${mm(status.radius, 0)}`;
+		if (phase === 'refused') return `Machine / ${status.turns.toFixed(1)} turns needed`;
+		if (phase === 'failed') return 'Machine / not made';
+		if (phase === 'making' && !status.facts)
+			return status.radius ? `Trying cams / ${mm(2 * status.radius, 0)}` : 'Wanted / in pencil';
 		return `Crank / ${Math.round(crank)}°`;
 	});
 	const spoken = $derived.by(() => {
 		if (lab.unsupported || !status) return '';
 		if (phase === 'blank') return 'Type a word for the machine to write.';
-		if (phase === 'failed') return 'No machine was found for this word.';
-		if (phase === 'making') return `Making a machine that writes “${status.word}”.`;
-		return `The machine for “${status.word}” is ready. Its pen is off by ${missed(status.miss!)} at most.`;
+		if (phase === 'refused') return `No machine was made. ${refusal}`;
+		if (phase === 'failed') return 'Something went wrong, and no machine was made. Another word may do.';
+		if (!result) return `Making a machine that writes “${status.word}”.`;
+		return `The machine for “${status.word}” is ready. It leaves ${share(result.bare)} of the letters bare, and puts ${share(result.over)} beside them.`;
 	});
 	$effect(() => {
-		if (ready && !status!.off)
+		if (result && !status!.saw)
 			putDown(
 				'Machine',
 				status!.word,
-				`One turn of a crank writes it, ${missed(status!.miss!)} off at most, with cams of ${mm(2 * status!.radius, 0)}`
+				`One turn of a crank writes it with cams of ${mm(2 * status!.radius, 0)}, and leaves ${share(result.bare)} of it bare`
 			);
 	});
 
@@ -162,17 +167,20 @@
 				format={(v) => mm(v)}
 			/>
 			<p class="note" style:--lines={5}>
-				{#if phase === 'failed'}
-					No cams up to {2 * MOST} mm wide write this in one turn. A word with fewer lines may do.
-				{:else if ready && status?.off}
-					The arms make every fault of the saw larger: the pen is off by up to {missed(status.miss!)}.
-				{:else if ready}
-					These are the smallest cams with room for their pins that write the word in one turn, and
-					push no arm at more than 32° from the way it goes. Turned once, they were off by {missed(
-						status!.miss!
-					)} at most.
+				{#if phase === 'refused'}
+					{refusal}
+				{:else if phase === 'failed'}
+					Something went wrong, and no machine was made. Another word may do.
+				{:else if result && status?.saw}
+					The arms make every fault of the saw larger: the pen is off the way it was to go by up to
+					{missed(result.plan)}, and {share(result.bare)} of the letters stay bare.
+				{:else if result}
+					The smallest cams that write it in one turn and push no arm at more than 32° from the way
+					it goes. A round pen cannot fill square corners: {share(result.bare)} of the letters stay
+					bare, and {share(result.over)} goes beside them.
 				{:else}
-					Every finished machine is turned once, and what its pen leaves is compared with the word.
+					Every finished machine is turned once, and what its pen leaves is held against the letters
+					as they were drawn.
 				{/if}
 			</p>
 		</div>
@@ -180,7 +188,10 @@
 
 	{#snippet telemetry()}
 		<dl>
-			<div><dt>Off by</dt><dd>{ready ? mm(status!.miss!, 3) : '--'}</dd></div>
+			<div><dt>Left bare</dt><dd>{result ? share(result.bare) : '--'}</dd></div>
+			<div><dt>Put beside</dt><dd>{result ? share(result.over) : '--'}</dd></div>
+			<div><dt>Off the middle</dt><dd>{result ? `${mm(result.usual, 3)} mostly, ${mm(result.off)} at most` : '--'}</dd></div>
+			<div><dt>Off its plan</dt><dd>{result ? mm(result.plan, 3) : '--'}</dd></div>
 			<div><dt>Cams</dt><dd>{status?.facts ? `${mm(2 * status.radius, 0)} wide` : '--'}</dd></div>
 			<div><dt>Strokes</dt><dd>{status?.facts?.strokes ?? '--'}</dd></div>
 			<div><dt>Ink</dt><dd>{status?.facts ? mm(status.facts.ink, 0) : '--'}</dd></div>
@@ -191,7 +202,6 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
 		cursor: grab;

@@ -1,40 +1,26 @@
-<!--
-	Marbles: a gas that becomes the word. Its marbles stand in the letters for one
-	moment; the page works out where they have to be long before, by letting time run
-	backwards. Nudge one of them by the least there is, and the word never comes.
--->
+<!-- Marbles: a gas that is the word for one moment. Nudge one marble, and the word never comes. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { GasParams, GasScene, GasStatus } from '$lib/engine/gas/scene';
+	import { REACH } from '$lib/engine/gas/layout';
+	import type { GasCurve, GasParams, GasScene, GasStatus } from '$lib/engine/gas/scene';
 	import { putDown } from '../made.svelte';
 	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import WordField from '../controls/WordField.svelte';
+	import Spread from './Spread.svelte';
 
 	let { picker }: { picker: Snippet } = $props();
 
 	const defaults: GasParams = { word: 'ORDER', time: 0 };
 	const words = ['ORDER', 'Hello', 'Mk.01', 'Time', '구슬'];
-	/** Steps before and after the word. The scene has the same number. */
-	const REACH = 4000;
 	let params = $state<GasParams>({ ...defaults });
 	let status = $state<GasStatus | null>(null);
 	let time = $state(0);
-	/** The slider can be ahead of the marbles. */
-	let at = $state(0);
-	/** The part of the box that is taken, over time, as two lines. */
-	let lines = $state({ shown: '', still: '' });
-	const line = (taken: Float32Array) => {
-		let [path, lifted] = ['', true];
-		taken.forEach((v, i) => {
-			if (Number.isNaN(v)) return void (lifted = true);
-			path += `${lifted ? 'M' : 'L'}${i} ${(40 - 38 * v).toFixed(1)}`;
-			lifted = false;
-		});
-		return path;
-	};
+	/** The part of the box that is taken, over time. The slider can be ahead of the marbles in it. */
+	let curve = $state.raw<GasCurve | null>(null);
+	const at = $derived(curve?.at ?? 0);
 
 	const lab = new Stage<GasScene>({
 		start: () => later(),
@@ -52,16 +38,20 @@
 			createGasScene(canvas, params, {
 				onStatus: (s) => (status = s),
 				onStats: (f) => (lab.fps = f),
-				onTime: ({ at: now, shown, still }) => {
-					[time, at] = [params.time, now];
-					lines = { shown: line(shown), still: line(still) };
+				onTime: (now) => {
+					time = params.time;
+					curve = { ...now };
 				}
 			});
 		return [mountScene, create];
 	}, 'The marbles failed to load. Reload the page to try again.');
 
-	// Debounced: every new word is a new gas.
 	const later = (delay = 0) => lab.later(() => lab.scene?.make(), delay);
+
+	const turnTo = (to: number) => {
+		time = to;
+		lab.scene?.turn(to);
+	};
 
 	const phase = $derived(status?.phase);
 	const ready = $derived(phase === 'ready' && !lab.paused);
@@ -96,6 +86,8 @@
 		if (!fate) return `${moved}, and “${word}” still comes.`;
 		return `${moved}, and ${count(fate)} of ${count(marbles)} miss “${word}”.`;
 	});
+	/** Marbles that are not in the word when it is time: as it was seen, or as a nudge will have it. */
+	const missing = $derived(ready ? (status!.nudges ? status!.fate : status!.wrong) : null);
 	/** The chance that marbles thrown into the box all land in the letters: one in ten to this power. */
 	const luck = $derived(status?.ink ? Math.round(-status.marbles * Math.log10(status.ink)) : 0);
 	$effect(() => {
@@ -124,13 +116,8 @@
 	{#snippet stage()}
 		<canvas {@attach run} aria-hidden="true"></canvas>
 		<p class="sr-only" aria-live="polite">{spoken}</p>
-		{#if lines.still && !lab.unsupported}
-			<svg class="taken" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
-				<path class="axis" d="M100 0V40" />
-				<path class="still" d={lines.still} />
-				{#if status?.nudges}<path class="shown" d={lines.shown} />{/if}
-				<path class="now" d="M{100 + (100 * at) / REACH} 0V40" />
-			</svg>
+		{#if curve && status?.marbles && !lab.unsupported}
+			<Spread {curve} {signed} nudged={status.nudges > 0} onseek={(to) => ready && turnTo(to)} />
 		{/if}
 	{/snippet}
 
@@ -153,13 +140,7 @@
 			<Range
 				id="ma-time"
 				label="Step"
-				bind:value={
-					() => time,
-					(to) => {
-						time = params.time = to;
-						lab.scene?.wake();
-					}
-				}
+				bind:value={() => time, turnTo}
 				min={-REACH}
 				max={REACH}
 				step={20}
@@ -215,7 +196,7 @@
 		<dl>
 			<div><dt>Marbles</dt><dd>{status?.marbles ? status.marbles.toLocaleString('en') : '--'}</dd></div>
 			<div><dt>Spread over</dt><dd>{status?.spread ? `${share(status.spread)} of the box` : '--'}</dd></div>
-			<div><dt>Not in place</dt><dd>{ready && !status!.nudges ? `${count(status!.wrong)} of ${count(status!.marbles)}` : '--'}</dd></div>
+			<div><dt>{status?.nudges ? 'Will miss it' : 'Not in place'}</dt><dd>{missing === null ? '--' : `${count(missing)} of ${count(status!.marbles)}`}</dd></div>
 			<div><dt>Led astray</dt><dd>{ready ? status!.lost.toLocaleString('en') : '--'}</dd></div>
 			<div><dt>Energy off by</dt><dd>{ready ? `${(100 * status!.drift).toFixed(2)}%` : '--'}</dd></div>
 			<div><dt>Found in</dt><dd>{ready ? `${(status!.took / 1000).toFixed(1)} s` : '--'}</dd></div>
@@ -224,44 +205,9 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
 		cursor: pointer;
-	}
-
-	.taken {
-		position: absolute;
-		inset: auto var(--space-4) var(--space-4);
-		width: calc(100% - 2 * var(--space-4));
-		height: 9%;
-		overflow: visible;
-		pointer-events: none;
-	}
-
-	.taken path {
-		fill: none;
-		stroke: var(--fg-3);
-		stroke-width: 1px;
-		vector-effect: non-scaling-stroke;
-	}
-
-	.taken .axis {
-		stroke: var(--line);
-	}
-
-	.taken .still {
-		stroke: var(--fg-2);
-		stroke-width: 1.5px;
-	}
-
-	.taken .shown {
-		stroke: var(--accent);
-		stroke-width: 2px;
-	}
-
-	.taken .now {
-		stroke: var(--fg);
 	}
 
 	.actions {

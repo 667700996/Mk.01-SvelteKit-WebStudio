@@ -1,7 +1,4 @@
-<!--
-	The journal index: one hairline-separated row per entry, read left to right
-	like a ledger — date, category, title + summary, reading time.
--->
+<!-- The journal index: one row per entry, like a ledger. -->
 <script lang="ts">
 	import type { Post } from '$lib/server/content';
 	import { formatDate } from '$lib/utils/format';

@@ -1,8 +1,11 @@
 /**
  * How complete Nine Points is, with the code of the page on one thread: for the points that it begins
  * with and for points by lot, how many of the 1,442 families arrive, how many can exist, and how many
- * get as far as each stage. Then the plain way for the same points: Newton's method from so many
- * starts by lot, and how many of the machines that exist it comes upon.
+ * get as far as each stage. Then the plain way for the same points: Newton's method with a brake, from
+ * so many starts by lot, and how many of the machines that exist it comes upon: with as many starts as
+ * in the page, in the time that the search itself took, and with ten times as many. At last, machines
+ * are made up by lot, and nine places of each pen are given to the search: does it come upon the
+ * machine again?
  *
  *   node docs/tools/points-proof.mjs [sets by lot, 40] [starts of the plain way, 20000]
  */
@@ -10,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { load } from "./bundle.mjs";
 
 const [LOTS, STARTS] = [Number(process.argv[2] ?? 40), Number(process.argv[3] ?? 20_000)];
-const parts = ["count", "find", "points", "cognates", "judge", "giveway", "numbers"];
+const parts = ["count", "find", "points", "cognates", "judge", "giveway", "plain", "machine"];
 const E = await load([
   ...parts.map((part) => `linkage/${part}`),
   "random",
@@ -58,34 +61,30 @@ for (const [name, points] of Object.entries(E.sets)) {
 
   // The plain way.
   const began = performance.now();
-  const random = E.mulberry32(5);
   const met = new E.Answers();
   for (const z of answers) met.put(z);
   const own = new Set();
-  let after = 0;
-  for (let n = 0; n < STARTS; n++) {
-    const z = new Float64Array(E.WIDE);
-    for (let i = 0; i < 4; i++) {
-      const [x, y] = [0, 1].map(() => 4 * random() - 2);
-      z.set([x, y, x, -y], 4 * i);
+  const said = [];
+  let [last, inTime] = [0, null];
+  for (const { tries, machines } of E.plainWay(given, 10 * STARTS, E.mulberry32(5))) {
+    for (const z of machines) {
+      const at = met.find(E.markOf(z));
+      if (at < 0 || own.has(at)) continue;
+      own.add(at);
+      last = tries;
     }
-    let step = 1;
-    for (let round = 0; round < 25 && step > 1e-10 && step < 1e6; round++)
-      step = E.tracker.polish(z, given);
-    if (!(step <= 1e-10) || E.astray(z)) continue;
-    const machine = E.machineIn(z);
-    const at = machine ? met.find(E.markOf(machine)) : -1;
-    if (at < 0 || own.has(at)) continue;
-    own.add(at);
-    after = n + 1;
+    const spent = (performance.now() - began) / 1000;
+    if (inTime === null && spent >= took) inTime = own.size;
+    if (tries === STARTS || tries === 10 * STARTS)
+      said.push(`${own.size} after ${tries.toLocaleString("en")} starts and ${spent.toFixed(1)} s`);
   }
   console.log(
-    `  the plain way: ${own.size} of ${answers.length} after ${STARTS} starts and ${((performance.now() - began) / 1000).toFixed(1)} s, the last one at start ${after}`,
+    `  the plain way, of ${answers.length}: ${said.join(", ")}, the last one by start ${last.toLocaleString("en")}; ${inTime ?? own.size} in the ${took.toFixed(1)} s that the search took`,
   );
 
   if (counts[E.BUILT]) continue;
   let best = null;
-  for (best of E.giveWay(points, size, 2000, E.mulberry32(9)));
+  for (const news of E.giveWay(points, size, 2000, E.mulberry32(9))) best = news.best;
   console.log(
     `  gives way by ${best ? `${best.moved.toFixed(2)} mm` : "nothing: no such machine is near"}`,
   );
@@ -118,3 +117,28 @@ for (const [stage, name] of [
     `  ${name}: ${Math.min(...counts)} to ${Math.max(...counts)}, ${middle(counts)} in the middle`,
   );
 }
+
+// Machines by lot, of which the search is told nine places of the pen and nothing else.
+const offs = [];
+const built = [];
+for (let seed = 1; seed <= LOTS; seed++) {
+  const { points, machine } = E.byLot(E.mulberry32(seed));
+  const { answers, counts, size } = find(points);
+  built.push(counts[E.BUILT]);
+  const off = (z) =>
+    Math.min(
+      ...E.threeOf(E.machineOf(z, points, size)).flatMap(({ machine: one }) =>
+        [one.pivots, one.pivots.toReversed()].map((pivots) =>
+          Math.max(...pivots.map((pivot, i) => E.far(pivot, machine.pivots[i]))),
+        ),
+      ),
+    );
+  offs.push(Math.min(...answers.map(off)));
+}
+const again = offs.filter((off) => off < 1e-6);
+console.log(
+  `\n${LOTS} machines by lot: ${again.length} are found again, to ${Math.max(...again).toExponential(1)} mm at the pivots`,
+);
+console.log(
+  `  can be built: ${Math.min(...built)} to ${Math.max(...built)}, ${middle(built)} in the middle`,
+);

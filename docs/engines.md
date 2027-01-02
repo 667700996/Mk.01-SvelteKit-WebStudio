@@ -1,9 +1,9 @@
 # Engines
 
 Every lab on the site runs on an engine written for it. There are no runtime
-dependencies: the WebGL2 toolkit, the GPU simulations, the synthesiser, the
-render thread, the CRDT and the formula language are all in `src/lib/engine`,
-each with unit tests beside it. The colophon counts their lines, shader stages
+dependencies: the WebGL2 toolkit, the GPU simulations, the searches, the
+synthesiser, the CRDT and the formula language are all in `src/lib/engine`,
+with their unit tests beside them. The colophon counts their lines, shader stages
 and specs from source at build time.
 
 ```
@@ -17,18 +17,24 @@ src/lib/engine
 ├── gl/             WebGL2: context probe, programs, targets, ping-pong, passes
 ├── optics/         a glass shaped for its light      → /labs/caustic-lens
 ├── shadow/         a solid with a word on every side → /labs/caustic-lens
+├── hologram/       a pane that writes nine words in laser light → /labs/caustic-lens
+├── soft/           gel that its weight pulls right   → /labs/hang-true
 ├── fold/           folds that one cut frees a word from → /labs/one-cut
+├── linkage/        all machines of four bars for nine points → /labs/nine-points
 ├── ground/         planes, outlines, envelopes and logic that several engines stand on
 ├── bone/           a plate grown for its weight      → /labs/bone-script
 ├── writer/         cams that write a word            → /labs/bone-script
 ├── fluid/          Stable Fluids and their adjoint   → /labs/holo-cascade
 ├── tissue/         cells that grow into a word       → /labs/flicker-field
 ├── life/           the past of a word in Conway's Life → /labs/flicker-field
-├── reaction/       Gray–Scott reaction–diffusion     → /labs/flicker-field
+├── reaction/       seeds that chemistry grows into a word → /labs/flicker-field
 ├── audio/          found sounds, synthesiser, orbits → /labs/sonic-orbit
-├── glyph/          letters as drums, particle type   → /labs/glyph-suite
+├── swarm/          grains on the shortest way to a word → /labs/glyph-suite
+├── glyph/          letters as drums                  → /labs/glyph-suite
 ├── gas/            marbles that run back to a word   → /labs/glyph-suite
-├── relay/          one word through six engines   → /labs/relay
+├── relay/          one word through six engines      → /labs/relay
+├── works/          a coder, a digest and a place in a PNG → /labs/pieces
+├── commission/     causes as files, and their plays  → /labs/pieces
 ├── crdt/           HLC, LWW-Map, lossy network       → /labs/sense-grid
 └── calc/           Pratt parser, reactive sheet      → /labs/quantum-docs
 ```
@@ -64,6 +70,8 @@ enough to read in a sitting.
 - `createPass` draws one oversized triangle whose corners come from
   `gl_VertexID`. It needs no vertex buffer and leaves no diagonal seam. Target
   uniforms bind to texture units automatically.
+- `shade.ts` takes the picture that the sun has of a scene, for shadows, and `workshop.ts` draws
+  flat metal parts for the two machines.
 - `mountScene` runs a scene for as long as its canvas lives. When the browser
   takes the context away (`webglcontextlost`) it destroys the scene, and when the
   context comes back it creates a new one. Parameters survive; the simulation's
@@ -83,6 +91,10 @@ One question: which pane of clear glass throws this word?
   to heights. The check is written apart from it: rays refract, as vectors, at a
   surface known only by its heights. The same heights leave as an STL solid.
 
+- **Light** (`light.ts`, `view.ts`): the GPU lands a ray for every cell of the pane on the table, and
+  then asks for each pixel what the eye sees through both faces of the glass. `detail.ts` says how
+  finely, by what the GPU can keep up with.
+
 The tests hold the envelope to a search over all pairs, the map to the closed form in
 one dimension, and the solid to being closed.
 
@@ -90,26 +102,81 @@ one dimension, and the solid to being closed.
 
 One question: which solid has this word in its shadow, and that one from the side?
 
-- **Letters** (`letters.ts`, `arrange.ts`): each letter of a word by itself, so that it can
+- **Letters** (`letters.ts`, `arrange.ts`, `posts.ts`): each letter of a word by itself, so that it can
   be moved and stretched. Three words contradict each other here and there; simulated
   annealing (Kirkpatrick, Gelatt and Vecchi 1983) moves them until they agree: 240 moves from
   each of five starts, on a grid half as fine, and 100 more for the best on the real one. Each
   move is judged by the largest solid it allows. Scripts whose letters join move as a whole.
-- **Carving** (`carve.ts`): the largest solid is every cell that no word forbids, as far
+  Where a word has no ink at some height, two thin posts beside it hold the others up there.
+  `workshop.ts` gives the work out: one worker carves roughly at once, five move letters meanwhile.
+- **Carving** (`block.ts`, `flesh.ts`, `carve.ts`): the largest solid is every cell that no word forbids, as far
   as it hangs together with the plinth. What it leaves lit, no solid in one piece could
   darken. Then cells are peeled off while every ray through them still meets another, and
   while their neighbours hang together without them. Flesh goes back on inside the largest.
-- **Surface** (`skin.ts`): surface nets whose points stay within 0.3 cells of home (Gibson
+- **Surface** (`sheets.ts`, `skin.ts`, `cast.ts`): surface nets whose points stay within 0.3 cells of home (Gibson
   1998), smoothed in and out by turns so that thin posts keep their width (Taubin 1995).
   Where two sheets of surface pass one corner there are two points, so the net never meets
   itself. The check casts its triangles, and compares them with the words at four times
   their resolution.
-- **Scene** (`scene.ts`): the net as the lamp sees it, keeping how far each ray gets, and
-  then as the visitor does. Sixteen looks at the lamp's picture soften the edges.
+- **Scene** (`scene.ts`, `lamp.ts`, `look.ts`): the net as the lamp sees it, keeping how far each
+  ray gets, and then as the visitor does. Sixteen looks at the lamp's picture soften the edges.
 
 The idea of several pictures in one solid's shadows, and of bending them until they agree,
 is Mitra and Pauly's (Shadow Art, 2009). Moving letters, one connected solid and the
 statement of what cannot be are this project's.
+
+## Hologram — Caustic Lens
+
+One question: which relief of a clear pane writes these nine words, another one for each of
+three lamps and each of three distances?
+
+- **Light** (`light.ts`, `sum.ts`): a square that is etched deeper lets light through earlier,
+  by how slow light is in fused silica (Malitson 1965). `lightAt` adds up the waves of all
+  squares at one point, with their true distances. Nothing else is asked what is right.
+- **Transform** (`fourier.ts`): with the square of the distance in place of its root, the sum is
+  a Fourier transform. It runs on the GPU in passes of up to sixteen points, in the order of
+  Stockham (1966), with two fields in each texel.
+- **Wish** (`wish.ts`): where each word stands on the card. Each lamp keeps its row at all
+  three places, and its words are made about as wide as each other, or the light that one of them
+  has too much of would stain the card. `judge.ts` measures what came out: how bright the
+  letters are against the card between them, in the light of all lamps that are on.
+- **Search** (`search.ts`, `maker.ts`): a hundred attempts, each with every word. What is wrong on a card is
+  sent back through the same distance and tells each square what to do; its steps are Adam's
+  (Kingma and Ba 2015). In what phase the light arrives is left open.
+- **Room** (`room.ts`, `scene.ts`): the card shows the light as it is worked out, and the mist is
+  112 more such cards in one texture. What is missing of the glass is black, as in a mount.
+- **Pane** (`glass.ts`, `pane.ts`): what is left of the glass once it is broken or painted black, and
+  the depths as a grey PNG that knows how large it is.
+
+[`hologram-proof.mjs`](tools/hologram-proof.mjs) compares the quick sum with the long one, breaks
+the pane, etches it wrong, and measures the plain way (Gerchberg and Saxton 1972) beside it.
+
+## Soft — Hang True
+
+One question: as which shape must a soft letter be cast, so that its own weight pulls it into
+the letter?
+
+- **Gel** (`rubber.ts`, `body.ts`): a neo-Hookean solid (Rivlin 1948) in curved prisms of 18
+  corners. The pressure in each is a plane (after Nagtegaal, Parks and Rice 1974), so that the
+  gel keeps its volume and still bends. Only the front half of a letter is there. What is the
+  same behind as in front is one set of unknowns, and leaning out of the plane is another.
+- **Both ways** (`rest.ts`): Newton's method for where a body comes to rest, and for how it
+  must have been made to rest here. The weight is switched on by and by.
+- **Moulds** (`work.ts`): a mould counts if it is nowhere folded and does not go through itself or
+  into the clamp, if the letter would not rather lean over, and if what was cast hangs back into
+  the letter by a search that is not told of it. If not, the gel gets firmer by a quarter.
+- **Motion** (`swing.ts`, `touch.ts`, `bench.ts`): backward differences of the second order
+  (Curtiss and Hirschfelder 1952). A letter slides on itself and never goes through itself.
+  Each stays with the worker that cast it, and all of them keep one clock.
+- **Light** (`light.ts`, `picture.ts`): photoelasticity (Brewster 1816) for three narrow lines
+  of a lamp, between round or straight polarisers.
+- **Both halves of a mould** (`mould.ts`): two closed solids for a printer, each in the mirror of
+  the other, worked out once more with finer triangles and with every notch led round.
+
+The tests hold every derivative to differences, a hanging strip to the closed form, leaning to
+the same letter cut as a whole, and a mould to a body that is cut finer.
+It stands on two engines of the ground: `mesh.ts` cuts an outline into triangles (Delaunay
+1934), and `fronts.ts` solves for a front at a time (Duff and Reid 1983).
 
 ## Fold — One Cut
 
@@ -167,6 +234,58 @@ folded sheet and is played backwards. Nothing in it keeps paper from going throu
 paper, so `front.ts` looks at the picture twice: once for what is nearest, and once to
 choose, of all that is hardly further away, what will lie on top in the end.
 
+## Linkage — Nine Points
+
+A machine of four bars carries a pen on its middle bar. Which of them draw through nine
+given points? Alt asked it in 1923. Nine is the most that can be asked, and for almost
+every nine there are 1,442 families of three machines each (Wampler, Morgan and Sommese,
+1992), most of them only in complex numbers.
+
+- **Equations** (`points.ts`). For each of the eight ways from the first point to another,
+  both arms have to keep their length. That gives two sentences about the turn of the plate
+  and its conjugate. Without the turn, one equation is left for each way, in eight
+  unknowns, once every conjugate is a number of its own.
+- **Following** (`ground/homotopy.ts`). The points go straight from one set to another, and
+  every answer goes along: a step by the rule of Runge and Kutta, then Newton's. Steps get
+  shorter where it is hard, and an answer may change to another machine of its family if
+  that one has smaller numbers.
+- **Counting** (`count.ts`). One machine is made up together with nine points it goes
+  through. The points are led round in a circle, and an answer may come back as another
+  (Duff and others, 2018). When four rounds bring nothing new, the count is over. What one
+  such count found is kept in `known.answers`.
+- **Gathering** (`find.ts`). All 1,442 are led to the points of the visitor, on all cores.
+  If two arrive at one place, or the mirror of one is missing, it is done again more slowly.
+- **Three of a kind** (`cognates.ts`). Every path is drawn by three machines (Roberts, 1875).
+  `markOf` gives all three the same mark, so that a family is counted once.
+
+**What a machine is worth** (`machine.ts`, `verdict.ts`, `build.ts`). Each one is run, by
+nothing but the lengths of its bars, until it is back where it was. Does the pen meet all
+nine without the machine being taken apart? In their order? Does an arm go all the way
+round? Do the parts get past each other, on three floors in one of six ways?
+
+**The plain way** (`plain.ts`) begins anywhere and solves the same equations by Newton's
+method, over and over. `node docs/tools/points-proof.mjs` gives both the same points, on one
+thread of an Apple M4:
+
+| Points   | Can exist | In one go | In order | With a motor | Can be built | The plain way, after 20,000 starts |
+| -------- | --------: | --------: | -------: | -----------: | -----------: | ---------------------------------: |
+| A step   |        84 |        49 |       21 |            4 |            3 |                                 76 |
+| A bean   |        73 |        46 |        9 |            1 |            1 |                                 64 |
+| An eight |        58 |        28 |        3 |            1 |            1 |                                 57 |
+| A heart  |        42 |        24 |        2 |            1 |            1 |                                 40 |
+| A drop   |        67 |        33 |        4 |            0 |            0 |                                 58 |
+
+The search takes 7.5–8.5 s and the plain way 3.2–3.4 s. After ten times as many starts the
+plain way still misses some in four of the five sets, and it says nothing of what it has missed. For 40 sets of nine points by lot all 1,442 arrive,
+and for 40 machines by lot the search comes back to the very machine, to 6 × 10⁻¹⁰ mm.
+
+**Giving way** (`giveway.ts`). Where no machine can be built, 2,000 starts with a crank are
+each made better by Levenberg's method (1944), and the points are moved onto the best path.
+
+**The picture** (`picture.ts`, `gl/workshop.ts`). Brushed metal is a great many thin mirrors
+that lie side by side, and each throws light to all sides but along itself. The trace is the
+plate at 110 moments, in straight lines; the curves that they close in are drawn by nobody.
+
 ## Bone — Bone Script
 
 One question: how little material joins these letters and carries this weight?
@@ -198,19 +317,20 @@ against plates of random bone and plain columns.
 
 One question: which cams make a machine write this word in one turn of its crank?
 
-- **Strokes** (`strokes.ts`): the drawn word is thinned to its middle lines (Zhang and Suen
-  1984). Short spurs go, crossings that thinning tears apart are joined again, and
-  the lines are smoothed. A sign that is no stroke, such as a heart, gives its edge
-  instead. Each connected piece is gone along in one line with the least gone over twice:
-  the route inspection problem (Kwan 1960), by comparing all pairs of odd crossings.
-- **Backwards** (`machine.ts` `build`): a pen on two rods has one position of the arms for
+- **Strokes** (`web.ts`, `middle.ts`, `strokes.ts`): the drawn word is thinned to lines (Zhang and
+  Suen 1984). They lean and curl, so each point steps to the middle between the two edges
+  of its stroke. Short spurs go, and crossings that thinning tears apart are joined again. A sign that is no stroke, such as a heart, gives its edge
+  instead (`solids.ts`). Each connected piece is gone along in one line with the least gone over twice:
+  the route inspection problem (Kwan 1960). Which odd crossings are paired is a matching of the
+  least weight, found exactly (`route.ts`, `matching.ts`; Edmonds 1965).
+- **Backwards** (`machine.ts`, `pace.ts`): a pen on two rods has one position of the arms for
   each point, and so one place for each roller. How fast the crank may go there follows
   from two limits: a cam may lean by 32° from the way its roller goes, and its corners must
   be rounder than the roller. A pass forwards and one back keep changes of speed gentle, as in
   time-optimal paths for robots (Bobrow, Dubowsky and Gibson 1985). The smallest radius
   for which it all fits in one turn is found by halving. The edge of a cam is what is left
   after the roller, a circle, has been taken away all along its path.
-- **Forwards** (`run`): only the finished edges are known. For 7,200 angles each roller is
+- **Forwards** (`turn.ts`): only the finished edges are known. For 7,200 angles each roller is
   let down on its cam until it touches, the arms follow, and the rods say where the pen is.
   `misses` is the farthest any written point is from the word, or any of the word from
   what is written.
@@ -228,8 +348,8 @@ forces; **Stir** is given the forces by the pointer.
 ### Write: the inverse problem
 
 `inverse.ts` looks for the forces under which a bar of ink becomes a word: two
-coefficients for every mode of the flow at every step, 262,656 of them on 128 × 80
-cells and 36 steps. Projection keeps one combination of each two, so about half are
+coefficients for every mode of the flow at every step, 175,104 of them on 128 × 80
+cells and 24 steps. Projection keeps one combination of each two, so about half are
 independent. It follows the adjoint method of McNamara, Treuille, Popović and Stam
 ("Fluid Control Using the Adjoint Method", ACM TOG 23(3), 2004), derived again by hand
 for this solver.
@@ -247,10 +367,10 @@ for this solver.
   far-off ink which way to go.
 - **Optimiser**: momentum with one RMS scale per solver step, held for 40 attempts and
   then decayed. A word with little ink in it learns more slowly.
-- **Schedule** (`writing.ts`): one batch of solver steps is in flight at a time. It
+- **Schedule** (`planner.ts`, `budget.ts`): one batch of solver steps is in flight at a time. It
   grows until a frame is late, by the display's own rhythm, and then backs off. A GPU
   that takes too long over one attempt steps down through four grids.
-- **Picture**: ink at screen resolution is carried along the coarse flow. Only the first
+- **Picture** (`ink.ts`, `take.ts`): ink at screen resolution is carried along the coarse flow. Only the first
   frame is drawn; the word is never blended in.
 - **Proof**: `reference.ts` is the same solver and adjoint in float64. Its gradient is
   checked against central differences in `inverse.test.ts`, and the GPU's against it by
@@ -290,13 +410,13 @@ One question: what must every cell know for a word to grow, and to heal?
   same place in it, with genes that stand for the letter.
 - **Steps and their derivative** (`shaders.ts`): the step and its adjoint, by hand, in GLSL.
   Only cells whose turn it was are worked out on the way back, in passes half as wide.
-- **Lessons** (`cells.ts`): backpropagation through 48 steps, for eight dishes from a pool of 32. Every eighth state is kept, and the seven between are grown again. The slopes are
-  summed by blending and scaled to length one, sort by sort; Adam moves the rule, which
-  never leaves the GPU.
+- **Lessons** (`school.ts`, `pool.ts`, `teacher.ts`): backpropagation through 48 steps, for eight dishes from a pool of 32. Every eighth state is kept, and the seven between are grown again. The slopes are
+  summed by blending and scaled to length one, sort by sort; Adam moves the rule (`rulebook.ts`), which
+  never leaves the GPU while it is taught.
 - **Reference** (`reference.ts`): both once more in float64 on the CPU. The tests hold it to
   finite differences, and `cell-proof.mjs` holds the GPU to it.
 
-- **Scene** (`scene.ts`): a word grows for 96 steps, is measured and rests: the rule was taught
+- **Scene** (`scene.ts`, `dish.ts`, `judge.ts`): a word grows for 96 steps, is measured and rests: the rule was taught
   to build and to mend, not to stand for ever. A word that is far off, or has a sign from
   outside the alphabet, is taught at once.
 
@@ -313,7 +433,7 @@ past at all is a question of logic: each cell of it is a clause over nine cells 
 
 - **Clauses** (`rule.ts`): what a cell says of the nine that made it, as the prime clauses, worked out
   from the rule itself. The solver concludes as early as a neighbourhood allows.
-- **Solver** (`logic.ts`): conflict-driven clause learning (Marques-Silva and Sakallah 1996), with
+- **Solver** (`ground/logic.ts`): conflict-driven clause learning (Marques-Silva and Sakallah 1996), with
   two watched literals and activities (Moskewicz et al. 2001), restarts by the quality of what is
   learned (Audemard and Simon 2009), and learned clauses made as short as they go.
 - **Further back** (`past.ts`): the word falls into plots that no cell sees two of, so each is a
@@ -329,19 +449,32 @@ past at all is a question of logic: each cell of it is a clause over nine cells 
 
 ## Reaction — Flicker Field
 
-Gray–Scott on a torus, integrated with explicit Euler in RG32F ping-pong textures:
+One question: from which few seeds does this reaction grow into this word?
+
+Food is everywhere on the dish, and a catalyst turns it into more of itself. Food is fed in at a
+rate F, and the catalyst is taken out at the rate F + k (Gray and Scott 1984):
 
 ```
 ∂u/∂t = Dᵤ∇²u − uv² + F(1 − u)        Dᵤ = 1.0
-∂v/∂t = Dᵥ∇²v + uv² − (F + k)v        Dᵥ = 0.5,  Δt = 1
+∂v/∂t = Dᵥ∇²v + uv² − (F + k)v        Dᵥ = 0.5,  Δt = 2
 ```
 
-The Laplacian is the 9-point stencil (orthogonal 0.2, diagonal 0.05, centre −1),
-which is isotropic to second order, so patterns don't align to the grid. The field
-is seeded with beads along the outline of a word plus a sparse dusting of nuclei. The
-display pass treats v as a height field: central differences give a normal, which
-is lit and mapped through an OKLab ramp built from the live tokens. Under reduced
-motion the solver runs in bounded bursts of up to 2,400 steps, then holds still.
+- **Step** (`recipe.ts`, `grow.ts`): the food is taken implicitly, so there is never more eaten than
+  there was, whatever the step. The neighbours count 0.2 on the sides and 0.05 at the corners. At the
+  recipe Script (F 0.068, k 0.0626) a line keeps its thickness and grows at its ends alone.
+- **Seeds** (`letters.ts`, `seeds.ts`): the word is thinned to its middle lines and cut into pieces.
+  Each gets one soft-edged line of catalyst with four numbers: where its two ends are.
+- **Search** (`search.ts`, `hunt.ts`): a letter is sown, runs for 450 steps, and is compared with its
+  strokes as the reaction itself would keep them. What is wrong is carried back through all 450 steps
+  to the four numbers of every seed; every 22nd step is kept and the ones between are grown again. The
+  seeds move by Adam's steps (Kingma and Ba 2015). Three beginnings go on for ten rounds each, and the
+  best of them to round 48. Each letter has a worker of its own, up to four at a time.
+- **Dish** (`dish.ts`): the same step on the GPU for the whole word, from the seeds alone. It keeps a
+  look at itself every 300 steps, and goes back in time from there.
+- **Picture** (`picture.ts`): the catalyst stands up like a bead of glaze, and where it grows it is bright.
+
+[`reaction-proof.mjs`](tools/reaction-proof.mjs) grows the seeds found once more, with a reaction of
+its own in double precision, and compares them with seeds laid by rule.
 
 ## Audio — Sonic Orbit
 
@@ -398,8 +531,8 @@ first n instances are always a uniform subsample.
 
 ## Glyph — Glyph Suite
 
-The lab has three modes. **Swarm** draws a word with particles; **Marbles** lets a gas come
-together as one; **Drum** makes every letter of it a drum.
+The lab has three modes. **Swarm** sends grains the shortest way to a word; **Marbles** lets a gas
+come together as one; **Drum** makes every letter of it a drum.
 
 ### Drum: the pitches of a shape
 
@@ -422,7 +555,7 @@ pitches that go as √λ. The question is Mark Kac's, "Can One Hear the Shape of
 - **Sound** (`strike.ts`): a blow pushes each mode by its shape averaged under the mallet.
   A mode is heard as much as it is pushed and as much as it moves under the mallet, so its
   gain is that average squared, over its pitch. Each sine is a two-term recurrence.
-- **Picture** (`drum.ts`): a fragment shader adds the same modes, 60 times slower than the
+- **Picture** (`drum-look.ts`): a fragment shader adds the same modes, 60 times slower than the
   sound.
 - **Twins** (`twins.ts`): seven copies of one triangle, unfolded in two orders, make two
   shapes with one spectrum (Gordon, Webb and Wolpert, Bull. AMS 27(1), 1992; Buser, Conway,
@@ -435,7 +568,7 @@ pitches that go as √λ. The question is Mark Kac's, "Can One Hear the Shape of
   (Felzenszwalb and Huttenlocher, 2012) plus the pushes so far. When its own grid is
   satisfied, the letter is cut afresh, solved on a finer grid, and aimed off by the
   difference. A last grid, finer again, has the final word.
-- **Outline** (`outline.ts`): marching squares and Douglas–Peucker, saved as one SVG path.
+- **Outline** (`ground/outline.ts`): marching squares and Douglas–Peucker, saved as one SVG path.
 - **Proof**: `node docs/tools/drum-proof.mjs` compares the solver with shapes of known pitch,
   the twins with Driscoll's published values (SIAM Review 39(1), 1997), the sound with the
   wave equation stepped through time, and the speed with Lanczos on A itself.
@@ -459,22 +592,28 @@ One question: how must a thousand marbles move now to stand as a word later?
 - **Spread** (`spreadOf`): e to the entropy of the marbles over 160 squares, as a share of
   the box. Loschmidt's question to Boltzmann (1876) is whether it can shrink. It does here.
 
-### Swarm: particles off the main thread
+### Swarm: who goes where
 
-The page rasterises the word with the loaded web fonts and takes one jittered
-sample per grid cell inside the glyphs, with the pitch chosen so the sample count
-lands near the particle budget. It transfers the points to a worker that owns an
-`OffscreenCanvas`; simulation and drawing happen there. Browsers without
-`transferControlToOffscreen` run the same `GlyphField` on the main thread.
+One question: which grain goes to which place, so that all together have the least way to go?
 
-- **Assignment**: both point clouds are sorted along a Hilbert curve and paired
-  by rank. This is an O(n log n) matching that preserves locality, so one word
-  melts into the next without particles crossing the canvas.
-- **Dynamics**: a damped spring toward the target, a radial pointer repulsion,
-  and turbulence equal to the curl of an analytic stream function
-  ψ = sin(a + t)·cos(b − 0.7t) + ½·sin(c + 1.3t). The flow is divergence-free,
-  so it swirls without bunching. Integration is semi-implicit Euler.
-- **Proof**: the lab counts long tasks (> 50 ms) on the main thread while it runs.
+- **Places** (`swarm/grains.ts`): grains are spread over the ink of the word so that none has much less
+  room than another. They begin along a Hilbert curve, and then each goes to the middle of the
+  patch that is nearest to it, 24 times over (Lloyd 1982).
+- **Pairs** (`swarm/pairs.ts`): an auction (Bertsekas 1979). Every place has a price. A grain without a
+  place bids for the one where way and price together are least, and bids just so much more that its
+  second best would be as good. Bids are bold at first and smaller in each round. Places lie in blocks
+  of 16, and a block that cannot hold anything cheaper is not opened.
+- **Proof**: for any prices, no pairing is shorter than the sum of what each grain finds cheapest, less
+  the sum of the prices (Kuhn 1955). A separate function looks at every way from every grain
+  to every place, and accepts the pairing if it is within rounding of that bound. In the shortest
+  pairing no two ways cross, and `crossings.ts` counts them.
+- **Plain ways** (`swarm/rivals.ts`, `swarm/curve.ts`): everybody takes the nearest place that is left, or
+  both words are sorted along a Hilbert curve and paired in that order. The lab can show either.
+- **Crowd** (`swarm/crowd.ts`, `swarm/picture.ts`): all leave and arrive together on straight lines. A hand
+  takes the grains near it along, and then all are paired anew from where they lie.
+
+[`swarm-proof.mjs`](tools/swarm-proof.mjs) checks the bound and the crossings without the engine, and
+compares the length with a plain solver of another kind.
 
 ## CRDT — Sense Grid
 
@@ -492,7 +631,10 @@ lands near the particle budget. It transfers the points to a worker that owns an
   messages), loss, duplication and partitions. Time is passed in, so a test can
   drive it as easily as `requestAnimationFrame` does.
 
-- **Every order** (`check.ts`): an explicit-state search over a few writes to one
+- **One network** (`copies.ts`, `duet.ts`, `easel.ts`): two people draw until you do. They
+  paint one picture of 16 × 16 cells, the line is cut in the middle, and the later stroke wins
+  in every cell once it is back. What is in the air is drawn as what one side knows and the other does not.
+- **Every order** (`check.ts`, `world.ts`, `states.ts`): an explicit-state search over a few writes to one
   cell. A move is a write, a deletion or an arrival at one replica, whose clock
   says any of a few times. The search is breadth-first, so a failure that it finds
   is among the shortest. Each state is handed to the `Replica` class itself, which
@@ -505,7 +647,7 @@ lands near the particle budget. It transfers the points to a worker that owns an
 
 The tests are property-based without a library. 25 seeds each replay 60 conflicting
 deltas in 8 shuffled orders with random duplicates, and all of them must reach the
-same digest. Three replicas over a 35 %-loss network with a partition must
+same state. Three replicas over a 35 %-loss network with a partition must
 converge after anti-entropy.
 
 ## Calc — Quantum Docs
@@ -519,6 +661,30 @@ converge after anti-entropy.
   the affected subgraph). Cycles are found with Tarjan's SCC algorithm and
   reported with their path. Cells downstream of a cycle get an "upstream" error.
   Defining a missing name heals the cells that read it.
+- **Tape** (`unroll.ts`, `tape.ts`): everything behind one answer as straight-line code. Forwards it
+  gives the answer, and backwards the slope against every input in one sweep (Linnainmaa 1976).
+- **Asking backwards** (`question.ts`, `ask.ts`): say what an answer should be, and the inputs change as
+  little as possible to give it. The formulas are replaced by their tangents again and again, and each
+  time the nearest point inside the ranges is taken, from twelve starts.
+- **What cannot be** (`interval.ts`, `prove.worker.ts`): the tape read with ranges for numbers (Moore 1966)
+  bounds the answer for every choice of inputs at once. So a number past the proven ends is
+  impossible, and not just unfound.
+
+## Works and commission — Pieces
+
+One question: how little has to be written down so that the word comes back to the last bit?
+
+- **Coder** (`works/pieces/coder.ts`): an arithmetic coder (Rissanen and Langdon 1979) that learns what
+  it codes. Before every bit it is asked how likely a 1 is, by counts for each thing that the place
+  may remind one of, and a mixer learns which of them to believe (Mahoney 2005). Writing and
+  reading are one description that runs both ways (`fields.ts`).
+- **Cause** (`commission/kinds.ts`, `commission/piece.ts`): what is measured is rounded to what no workshop
+  could tell apart, and the piece is made from the rounded cause. So what was proven is in the file.
+- **Seal** (`digest.ts`, `png.ts`): the cause stands in a chunk of its own in the PNG, behind 16 bytes of a
+  SHA-256 over everything else. It finds damage, not a forger.
+- **Plays** (`commission/theatre`): each cause happens again from nothing but the file, forwards and
+  backwards from any moment, in one worker on canvases that are handed over to it.
+- **Damage** (`commission/harm.ts`): each kind is spoiled in its own way, in eight degrees.
 
 ## Relay
 
@@ -527,7 +693,7 @@ One question: what is left of a word when six engines pass it on, and none of th
 - **Picture** (`picture.ts`): what goes from hand to hand is 512 × 256 greys, and nothing else. `eye` is
   how every engine looks at it: slightly out of focus, then cut into ink and paper where both halves
   are as even as can be (Otsu 1979). `likeness` is the correlation of two such pictures.
-- **Hands** (`stations.ts`): each has three parts. `find` gets the picture and works out a cause;
+- **Hands** (`stations.ts`, `hands/`): each has three parts. `find` gets the picture and works out a cause;
   `happen` gets the cause and nothing else, and what it makes is passed on; `show` draws the cause.
   So no hand can hand on what it was given, and the tests spoil each cause to see that its picture
   is spoiled with it. The hands use the engines above as they are: `build` and `run` for the cams, the

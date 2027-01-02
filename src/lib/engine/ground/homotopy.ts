@@ -1,11 +1,9 @@
 /**
- * Follows the answers of a question while the question changes.
- *
- * Some equations have many answers, and no formula gives them. But if all answers to one question of
- * the kind are known, they lead to those of any other: the question is changed bit by bit, and every
- * answer moves along. Over the complex numbers, and for almost every way from one question to the
- * other, no two of them ever meet and none is born or dies on the way. So all arrive, and nothing
- * else could.
+ * Follows the answers of a question while the question changes. Some equations have many answers,
+ * and no formula gives them. But all answers to one question of the kind lead to those of any
+ * other: it is changed bit by bit, and every answer moves along. Over the complex numbers, and for
+ * almost every way from one to the other, no two of them ever meet and none is born or dies on the
+ * way.
  *
  * All vectors hold complex numbers as pairs, re and im by turns.
  */
@@ -14,8 +12,7 @@
 export interface Equations {
   unknowns: number;
   givens: number;
-  /**
-   * The values at z for what is given. With `slopes`, also the derivatives by every unknown, row by
+  /** The values at z for what is given. With `slopes`, also the derivatives by every unknown, row by
    * row. With `drift`, minus the rate at which the values change when what is given moves by `way`.
    */
   at(
@@ -26,20 +23,16 @@ export interface Equations {
     way?: Float64Array,
     drift?: Float64Array,
   ): void;
-  /**
-   * Another answer that stands for the same thing, and that is easier to follow because its numbers
-   * are smaller. The answer itself if there is none.
-   */
+  /** Another answer that stands for the same thing, with smaller numbers, so easier to follow. Else
+   * itself. */
   easier?(z: Float64Array): Float64Array;
 }
 
-export interface Care {
+interface Care {
   /** How near Newton's last step has to be to none, as a part of the answer. */
   near: number;
-  /**
-   * How far a guess may be off, as a part of the answer. A looser one is faster, and may slip from
-   * one path to its neighbour.
-   */
+  /** How far a guess may be off, as a part of the answer. A looser one is faster, and may slip from
+   * one path to its neighbour. */
   loose: number;
 }
 export const QUICK: Care = { near: 1e-8, loose: 1e-4 };
@@ -55,10 +48,8 @@ const MOST_STEPS = 20_000;
 /** An answer larger than this is on its way to infinity. */
 const FAR = 1e8;
 
-/**
- * Solves the linear equations in place: afterwards `right` holds the answer. Gaussian elimination,
- * with the rows scaled first and the largest entry as the pivot. False if there is no single answer.
- */
+/** Solves the linear equations in place: afterwards `right` holds the answer. Gaussian elimination,
+ * scaled, with the largest entry as the pivot. False if there is no single answer. */
 function solve(matrix: Float64Array, right: Float64Array, n: number): boolean {
   const wide = 2 * n;
   for (let i = 0; i < n; i++) {
@@ -129,7 +120,7 @@ const most = (values: Float64Array) => {
   return far;
 };
 
-export interface Tracker {
+interface Tracker {
   /** The answer that this one becomes while what is given goes straight from one place to another, or null. */
   follow(
     answer: Float64Array,
@@ -175,7 +166,6 @@ export function createTracker(equations: Equations): Tracker {
       const go = (share: number) => {
         for (let i = 0; i < 2 * givens; i++) given[i] = from[i] + share * way[i];
       };
-      /** How fast the answer moves there. */
       const rate = (at: Float64Array, into: Float64Array) => {
         equations.at(at, given, values, slopes, way, into);
         return solve(slopes, into, n);

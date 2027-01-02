@@ -1,9 +1,7 @@
 /**
- * The fast cosine transform, and the one equation this engine solves with it.
- *
- * On a rectangle whose edges nothing may cross, cosines are the natural waves:
- * each is flat at every edge. In that basis Poisson's equation is a division
- * per wave, so a grid of n points is solved exactly in n log n steps.
+ * The fast cosine transform, and the one equation this engine solves with it. Where nothing may
+ * cross the edges, cosines are the natural waves, and Poisson's equation is a division per wave: a
+ * grid of n points is solved exactly in n log n steps.
  */
 
 /** Tables for a complex transform of `n` points, a power of two. */
@@ -66,11 +64,9 @@ function fourier({ n, cos, sin, order }: Plan, re: Float64Array, im: Float64Arra
   }
 }
 
-/**
- * Transforms the lines of a grid along one axis, two at a time: one rides as
- * the real part and one as the imaginary part of the same Fourier transform
- * (Makhoul, 1980). DCT-II forwards; backwards its exact inverse.
- */
+/** Transforms the lines of a grid along one axis, two at a time: one rides as the real part and one
+ * as the imaginary part of the same Fourier transform (Makhoul, 1980). DCT-II, or its exact
+ * inverse. */
 function along(
   field: Float64Array,
   n: number,
@@ -131,10 +127,8 @@ export function inverseCosineTransform(field: Float64Array, width: number, heigh
   along(field, width, height, 1, width, true);
 }
 
-/**
- * Solves −∇²u = f in place, on cells `side` across, with no slope at the
- * edges. The mean of f has no answer and is dropped; the mean of u is zero.
- */
+/** Solves −∇²u = f in place, on cells `side` across, with no slope at the
+ * edges. The mean of f has no answer and is dropped; the mean of u is zero. */
 export function solvePoisson(field: Float64Array, width: number, height: number, side: number) {
   cosineTransform(field, width, height);
   const alongX = Float64Array.from(
@@ -149,4 +143,17 @@ export function solvePoisson(field: Float64Array, width: number, height: number,
     }
   }
   inverseCosineTransform(field, width, height);
+}
+
+/** Spreads a field as heat would spread, over so many cells, so that what is finer than that is gone. */
+export function soften(field: Float64Array, width: number, height: number, cells: number) {
+  const soft = field.slice();
+  cosineTransform(soft, width, height);
+  for (let l = 0; l < height; l++)
+    for (let k = 0; k < width; k++) {
+      const wave = Math.hypot((Math.PI * k) / width, (Math.PI * l) / height);
+      soft[l * width + k] *= Math.exp(-((cells * wave) ** 2) / 2);
+    }
+  inverseCosineTransform(soft, width, height);
+  return soft;
 }

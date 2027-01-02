@@ -1,10 +1,9 @@
 /**
  * Tuning a letter: "these should be its lowest pitches; what shape has them?"
  *
- * Push the outline out by h and the matrix changes only where a grid point looks
- * across it, at 1/θ. So the slope of every λ against every point of the outline
- * comes with its mode for nothing: −φ²/θ², which is what the matrix makes of
- * Hadamard's −(∂φ/∂n)² (1908).
+ * Push the outline out by h and the matrix changes only where a grid point looks across it, at 1/θ.
+ * So every λ has its slope against every point of the outline for nothing: −φ²/θ², which is what
+ * the matrix makes of Hadamard's −(∂φ/∂n)² (1908).
  *
  *   round    solve the letter; compare its lowest pitches with the wanted ratios
  *   slopes   one number per pitch and crossing, spread into smooth swells
@@ -12,9 +11,8 @@
  *   correct  solve the outline on a finer grid, and aim off by as much as that differs
  *   check    solve it once more, on a grid that none of this has seen
  *
- * The steps stay short because λ is not a straight line in h, and where two
- * pitches nearly meet it is hardly a smooth one. Only ratios are asked for: a
- * skin's tension moves all of its pitches together, and is free.
+ * The steps stay short: λ is not a straight line in h, and hardly a smooth one where two pitches
+ * nearly meet. Only ratios are asked for, as a skin's tension moves all of its pitches together.
  */
 import {
   crossing,
@@ -25,10 +23,10 @@ import {
   type Membrane,
   type Modes,
 } from "./membrane";
-import { between, distances } from "./distance";
+import { between } from "../between";
+import { distances } from "./distance";
 
 export interface Tuning {
-  /** Rounds so far. */
   round: number;
   /** The interval that is furthest off, in hundredths of a semitone, as far as is known by now. */
   cents: number;
@@ -42,11 +40,11 @@ export interface Tuning {
 }
 
 /** A letter cut out of its word, with room to swell. Lengths in cells. */
-export interface Cutting {
+interface Cutting {
   /** Distance to the letter's own outline, positive inside. */
   own: Level;
-  /** Distance to the nearest other letter, which it must not touch. */
-  others: Level;
+  /** How far it could still go before it came too near to another letter. */
+  room: Level;
   width: number;
   height: number;
   /** The letter pushed out, as opacities in the pixels it was cut from. */
@@ -64,9 +62,21 @@ const LOOKS = 4;
 const POINTS = 8000;
 /** The grid that the finished letter is checked on is finer than that by as much again. */
 const CHECK = 1.4;
-const finer = ({ size }: Membrane) => Math.min(3, Math.max(1.4, Math.sqrt(POINTS / size)));
+/** At least so much finer, or it would hardly tell more, and at most so much, or a small letter would take long. */
+const FINER = [1.4, 3];
+const finer = ({ size }: Membrane) =>
+  Math.min(FINER[1], Math.max(FINER[0], Math.sqrt(POINTS / size)));
 /** The most that an interval moves in one round: a quarter of a tone. */
 const PACE = 50 * CENT;
+/** After a round that went well the next may go so much farther, and after one that went wrong half as far. */
+const BOLDER = 1.3;
+/** A round may make the worst interval this much worse: on a grid a pitch is only known so well. */
+const WORSE = 1.02;
+/** Swells are about as wide as a stroke, which is this share of the side of a square as large as
+ * the letter. Narrower ones make a rough outline, and wider ones move letters whole. Thin, long
+ * strokes bend in wider swells, up to a limit. */
+const SWELL = 0.12;
+const LANKY = 1.4;
 /** The most that the outline moves in one round, in cells. */
 const STRIDE = 0.8;
 /** Left between two letters, in cells. */
@@ -96,7 +106,7 @@ export const check = ({ level, skin }: Tuning, cutting: Cutting, ratios: readonl
   mistuned(again(level, cutting, ratios.length, finer(skin) * CHECK), ratios);
 
 /** Where a row of the grid crosses the outline, seen from the point inside. */
-export interface Crossing {
+interface Crossing {
   /** Number of that point in the skin. */
   from: number;
   x: number;
@@ -154,7 +164,6 @@ function spread(field: Float64Array, width: number, height: number, sigma: numbe
   return pass(across, width, (i) => Math.floor(i / width), height);
 }
 
-/** Solves a small symmetric system, by elimination. */
 function eliminate(matrix: number[][], right: number[]) {
   const rows = matrix.map((row, i) => [...row, right[i]]);
   const n = rows.length;
@@ -172,10 +181,8 @@ function eliminate(matrix: number[][], right: number[]) {
   return x;
 }
 
-/**
- * Bends one letter until its lowest pitches stand in `ratios`, and says how far it
- * is after every round. The last word is the best one, whether it got there or not.
- */
+/** Bends one letter until its lowest pitches stand in `ratios`, and says how far it
+ * is after every round. The last word is the best one, whether it got there or not. */
 export function* tune(cutting: Cutting, ratios: readonly number[]): Generator<Tuning> {
   const { width, height } = cutting;
   const count = ratios.length;
@@ -186,9 +193,9 @@ export function* tune(cutting: Cutting, ratios: readonly number[]): Generator<Tu
   let past = new Float64Array(width * height);
   let h = new Float64Array(width * height);
   const look = (h: Float64Array, round: number): Tuning | null => {
-    const { own, others, draw } = shape;
+    const { own, room, draw } = shape;
     const push = between(h, width, height);
-    const level: Level = (x, y) => Math.min(own(x, y) + push(x, y), -others(x, y) - GAP);
+    const level: Level = (x, y) => Math.min(own(x, y) + push(x, y), room(x, y));
     const pieces = discover(level, width, height);
     // A letter that came apart is no longer that letter.
     if (pieces.length !== 1) return null;
@@ -215,11 +222,8 @@ export function* tune(cutting: Cutting, ratios: readonly number[]): Generator<Tu
   let now = first;
   let pace = PACE;
   yield now;
-  // Swells about as wide as a stroke. Narrower ones make a rough outline, wider ones move letters whole.
-  const sigma =
-    0.12 *
-    Math.sqrt(now.skin.size) *
-    Math.min(1.4, Math.sqrt((width * height) / now.skin.size) / 2);
+  const { size } = now.skin;
+  const sigma = SWELL * Math.sqrt(size) * Math.min(LANKY, Math.sqrt((width * height) / size) / 2);
 
   for (let [round, looks] = [1, 0]; round <= ROUNDS; round++) {
     if (now.cents <= DONE || pace <= PACE / 40) {
@@ -285,11 +289,11 @@ export function* tune(cutting: Cutting, ratios: readonly number[]): Generator<Tu
     );
     const then = look(next, round);
     // Too far for a straight line: from the same place, a shorter step.
-    if (!then || then.cents > now.cents * 1.02) {
+    if (!then || then.cents > now.cents * WORSE) {
       pace /= 2;
       continue;
     }
-    pace = Math.min(PACE, pace * 1.3);
+    pace = Math.min(PACE, pace * BOLDER);
     [h, now] = [next, then];
     yield now;
   }
@@ -298,39 +302,49 @@ export function* tune(cutting: Cutting, ratios: readonly number[]): Generator<Tu
 /** A notch narrower than this, in cells, is filled: a grid can't tell how deep it goes. */
 const NOTCH = 1.6;
 
-/** A letter and its neighbours as opacities, `finer` pixels to a cell. */
+/** A letter and its neighbours as opacities, `finer` pixels to a cell. It may swell as far as the
+ * middle of the gap between them, less half of what has to be left. */
 export function cut(
-  own: Uint8Array,
+  drawn: Uint8Array,
   others: Uint8Array,
   across: number,
   down: number,
   finer: number,
 ): Cutting {
   const reach = (NOTCH / 2) * finer;
-  /** Out by `reach`, and back in: what was narrower than twice that has closed. */
-  const grown = distances(own, across, down);
-  const swollen = Uint8Array.from(grown, (d) => 255 * Math.min(1, Math.max(0, d + reach + 0.5)));
-  const closed = distances(swollen, across, down).map((d) => d - reach);
+  const gap = GAP * finer;
   const level = (field: Float32Array): Level => {
     const read = between(field, across, down);
     return (x, y) => read((x + 0.5) * finer - 0.5, (y + 0.5) * finer - 0.5) / finer;
   };
-  const beyond = distances(others, across, down);
-  return {
-    own: level(closed),
-    others: level(beyond),
-    again: (alpha) => cut(alpha, others, across, down, finer),
-    draw(push) {
-      const out = new Uint8Array(across * down);
-      for (let y = 0, i = 0; y < down; y++)
-        for (let x = 0; x < across; x++, i++) {
-          const swell = push((x + 0.5) / finer - 0.5, (y + 0.5) / finer - 0.5) * finer;
-          const inside = Math.min(closed[i] + swell, -beyond[i] - GAP * finer) + 0.5;
-          out[i] = 255 * Math.min(1, Math.max(0, inside));
-        }
-      return out;
-    },
-    width: across / finer,
-    height: down / finer,
+  const home = distances(drawn, across, down);
+  /** How far it may go from every pixel: to the others, or to the middle, whichever comes first. */
+  const room = distances(others, across, down).map((beyond, i) =>
+    Math.min(-beyond - gap, (home[i] - beyond - gap) / 2),
+  );
+
+  const shaped = (own: Uint8Array): Cutting => {
+    /** Out by `reach`, and back in: what was narrower than twice that has closed. */
+    const grown = distances(own, across, down);
+    const swollen = Uint8Array.from(grown, (d) => 255 * Math.min(1, Math.max(0, d + reach + 0.5)));
+    const closed = distances(swollen, across, down).map((d) => d - reach);
+    return {
+      own: level(closed),
+      room: level(room),
+      again: shaped,
+      draw(push) {
+        const out = new Uint8Array(across * down);
+        for (let y = 0, i = 0; y < down; y++)
+          for (let x = 0; x < across; x++, i++) {
+            const swell = push((x + 0.5) / finer - 0.5, (y + 0.5) / finer - 0.5) * finer;
+            const inside = Math.min(closed[i] + swell, room[i]) + 0.5;
+            out[i] = 255 * Math.min(1, Math.max(0, inside));
+          }
+        return out;
+      },
+      width: across / finer,
+      height: down / finer,
+    };
   };
+  return shaped(drawn);
 }

@@ -1,4 +1,4 @@
-// Checks what the README claims about the drums in Glyph Suite (5 · Deep dives).
+// Checks what the README claims about the drums in Glyph Suite (docs/deep/glyph-suite.md).
 // Seven parts, run alone or all together:
 //
 //   node docs/tools/drum-proof.mjs shapes   # square, disc and L against their known pitches
@@ -10,13 +10,14 @@
 //   node docs/tools/drum-proof.mjs chords   # the same 22 words, bent into four chords
 //
 // `lab` and `chords` open the production build: run `npm run build` and `npm run preview`
-// first. Their browser is Playwright's Chromium on the machine's own GPU, never
-// SwiftShader. The rest is Node alone.
+// first, or name another address in LAB. Their browser is Playwright's Chromium on the machine's
+// own GPU, never SwiftShader. The rest is Node alone.
 import { load } from "./bundle.mjs";
 
-const LAB = "http://localhost:4173/labs/glyph-suite#drum";
-// The words that Holo Cascade's proof uses: none was chosen for this one.
+const LAB = `${process.env.LAB ?? "http://localhost:4173"}/labs/glyph-suite#drum`;
+// The words that Holo Cascade's proof uses: none was chosen for this one. Or those given in WORDS.
 const WORDS =
+  process.env.WORDS ??
   "MK.01 FLUID HELLO INK WATER SVELTE ADJOINT 2026 WebGL Hwan LIGHT OCEAN STONE MUSIC PAPER Seoul CODE WAVES 1999 quiet GRAVITY dream";
 
 const engine = await load([
@@ -30,7 +31,6 @@ const engine = await load([
 const {
   discover,
   modes,
-  apply,
   purge,
   tridiagonal,
   polygonLevel,
@@ -43,7 +43,6 @@ const {
   cut,
   tune,
   check,
-  mistuned,
   TUNINGS,
 } = engine;
 
@@ -128,10 +127,8 @@ const LETTERS = {
   ],
 };
 
-/**
- * Strikes a skin, steps u″ = ∇²u through time, and looks for peaks near the pitches it should
- * have. One point is the ear, or, in a letter that keeps its notes apart, one for each note.
- */
+/** Strikes a skin, steps u″ = ∇²u through time, and looks for peaks near the pitches it should
+ * have. One point is the ear, or, in a letter that keeps its notes apart, one for each note. */
 function listen(skin, width, values, phi, apart = false) {
   const n = skin.size;
   const omega = Array.from(values, sqrt);
@@ -210,10 +207,8 @@ function cutLetter(points, tall) {
   return cut(alpha, new Uint8Array(w * h), w, h, 4);
 }
 
-/**
- * How rough a sound is to the ear: the curve that Plomp and Levelt measured in 1965, as
- * Sethares wrote it in 1993, for every two partials. A sound twice as loud counts the same.
- */
+/** How rough a sound is to the ear: the curve that Plomp and Levelt measured in 1965, as
+ * Sethares wrote it in 1993, for every two partials. A sound twice as loud counts the same. */
 function roughness(pitches, loud) {
   const all = loud.reduce((sum, a) => sum + a, 0);
   let sum = 0;

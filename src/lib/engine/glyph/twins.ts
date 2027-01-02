@@ -1,8 +1,7 @@
 /**
- * "Can one hear the shape of a drum?" (Kac, 1966). No: Gordon, Webb and
- * Wolpert (1992) found two drums of different shapes with the same pitches,
- * every one of them. Both are seven copies of one triangle, each unfolded over
- * an edge of the last. The recipes below differ only in the order of the edges.
+ * "Can one hear the shape of a drum?" (Kac, 1966). No: these two have every pitch in common
+ * (Gordon, Webb and Wolpert, 1992). Both are seven copies of one triangle, each unfolded over an
+ * edge of the last; only the order of the edges differs.
  */
 export type Point = readonly [number, number];
 type Triangle = [Point, Point, Point];
@@ -14,13 +13,9 @@ const TILE: Triangle = [
   [0, 1],
 ];
 
-/**
- * How to unfold six more tiles from the first: [which one so far, over which of
- * its edges]. Both come from the symmetries of the Fano plane, one from how
- * they move its seven points, the other its seven lines (Buser, Conway, Doyle
- * and Semmler, 1994), and that is why a mode of either, cut up and added along
- * the lines, is a mode of the other.
- */
+/** How to unfold six more tiles from the first: [which one so far, over which of its edges]. Both
+ * come from the symmetries of the Fano plane, one from its points, the other from its lines (Buser,
+ * Conway, Doyle and Semmler, 1994): a mode of either, cut up and added, is one of the other. */
 const RECIPES = [
   [
     [0, 0],

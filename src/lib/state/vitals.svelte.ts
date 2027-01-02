@@ -1,8 +1,4 @@
-/**
- * Field measurements of the current visit, taken with the browser's own
- * Performance APIs. Shared by the performance HUD and the colophon page.
- * Nothing here is estimated or hard-coded: a value is null until measured.
- */
+/** Field measurements of this visit, by the browser's own Performance APIs: null until measured. */
 
 export type Rating = "good" | "needs-improvement" | "poor";
 

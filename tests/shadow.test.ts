@@ -1,16 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reading } from "./page";
 
-// Caustic Lens, around a solid: one thing on a turntable, and another word in its shadow at every stop.
+// Caustic Lens, a solid: one thing on a turntable, and another word in its shadow at every stop.
 test.describe.configure({ timeout: 120_000 });
 
 const FOUND = { timeout: 75_000 };
 const spoken = (page: Page) => page.locator(".stage [aria-live]");
 const turntable = (page: Page) => page.getByRole("slider", { name: "Turntable" });
 const stops = (page: Page) => page.getByRole("group", { name: "Turn it to" }).getByRole("button");
-const reading = async (page: Page, name: string) => {
-  const row = page.locator(".telemetry dl > div").filter({ hasText: name });
-  return Number.parseFloat((await row.locator("dd").innerText()).replace(/,/g, ""));
-};
 
 /** Keeps the file that the page hands over, so that a test can look inside. */
 const keepSolid = (page: Page) =>
@@ -106,9 +103,9 @@ test("two words, one, or none are fine as well, and the address keeps them", asy
   await page.reload();
   await expect(spoken(page)).toHaveText("The solid for “ALIVE”, “Hello” is ready.", FOUND);
   // They wait while the light goes through glass, whose address does not speak of them.
-  await page.getByRole("radio", { name: "Through glass" }).check();
+  await page.getByRole("radio", { name: "A lens" }).check();
   await expect(page).toHaveURL(/caustic-lens#word=ALIVE$/);
-  await page.getByRole("radio", { name: "Around a solid" }).check();
+  await page.getByRole("radio", { name: "A solid" }).check();
   await expect(page.getByLabel("Second word")).toHaveValue("Hello");
   await expect(page.getByLabel("Third word")).toHaveValue("");
 
@@ -120,6 +117,36 @@ test("two words, one, or none are fine as well, and the address keeps them", asy
     "aria-disabled",
     "true",
   );
+});
+
+test("words that destroy each other are helped, or the page says what is lost", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Above a dash nothing may stop the light, so nothing could stand there but for the posts.
+  await page.goto("/labs/caustic-lens#word=-&shadow&second=WORD&third");
+  await expect(spoken(page)).toHaveText("The solid for “-”, “WORD” is ready.", FOUND);
+  await expect(page.getByText(/Two posts stand beside “-”/)).toBeVisible();
+  const check = page.getByText(/^Its triangles were laid over the words/);
+  await expect(check).toContainText(/Dark: 9\d\.\d% of -, (9\d|100)\.\d% of WORD/, FOUND);
+  // What the plain way comes to follows when there is time for it.
+  await expect(check).toContainText(
+    /loose pieces in the air\. Once those have fallen,\s+0\.0%/,
+    FOUND,
+  );
+
+  // Three such words are beyond help. It is said aloud, below, and over the picture.
+  const lost = /\d+% of “=”.* stays lit: the words forbid each other that much\./;
+  await page.getByLabel("Word", { exact: true }).fill("~");
+  await page.getByLabel("Second word").fill("=");
+  await page.getByLabel("Third word").fill("+");
+  await expect(spoken(page)).toHaveText(
+    new RegExp(`^The solid for “~”, “=”, “\\+” is ready\\. .*${lost.source}`),
+    FOUND,
+  );
+  await expect(page.locator(".note").filter({ hasText: lost })).toBeVisible();
+  await stops(page).nth(1).click();
+  await expect(page.locator(".stage")).toContainText(/word 2 of 3 \/ = \/ \d+% lost/i);
 });
 
 test("the picture turns with the slider, and the solid can be saved", async ({ page }) => {

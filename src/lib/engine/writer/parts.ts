@@ -1,14 +1,6 @@
 /** The parts of the machine as flat shapes, for the picture and for the workshop. */
-import {
-  jointAt,
-  restOf,
-  rollerAt,
-  slideOf,
-  TEETH,
-  type Cam,
-  type Machine,
-  type Works,
-} from "./machine";
+import { jointAt, restOf, rollerAt, type Machine } from "./linkage";
+import { slideOf, TEETH, type Cam, type Works } from "./machine";
 import type { Point } from "../ground/planar";
 import { arc, bar, block, disc } from "../ground/shapes";
 import { type Part, sheetOf } from "../ground/sheet";
@@ -44,21 +36,21 @@ export function arm(a: Point, pivot: Point, b: Point): Point[] {
   ];
 }
 
-export const outline = (cam: Cam): Point[] =>
+const outline = (cam: Cam): Point[] =>
   Array.from(cam, (far, i) => {
     const angle = (2 * Math.PI * i) / TEETH;
     return [far * Math.cos(angle), far * Math.sin(angle)];
   });
 
 /** A part that is cut from a plate: its shape, its holes, and how high it lies in the machine. */
-export interface Plate {
+interface Plate {
   title: string;
   points: Point[];
   holes: [Point, number][];
   low: number;
   high: number;
 }
-export type PlateName =
+type PlateName =
   | "base"
   | "slide"
   | "bed"
@@ -77,7 +69,6 @@ export const PEN = 2.5;
 export const BRACKET = 24;
 /** Half the width and height of the paper on its bed. */
 export const PAGE = { width: SHEET.width / 2 + 9, height: SHEET.height / 2 + 9 };
-/** How long the crank is. */
 export const CRANK = 20;
 
 /** All flat parts, one table for the picture and for the workshop. Arms lie round their pivots. */

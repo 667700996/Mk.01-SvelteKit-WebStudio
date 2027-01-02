@@ -1,10 +1,9 @@
 /**
- * A picture of some letters, taken apart into skins, each with its modes: the
- * job the worker does, or the page where there is no worker. If a chord is
- * asked for, every skin is then bent until its shape has it (tune.ts).
+ * A picture of some letters, taken apart into skins, each with its modes. If a chord is asked for,
+ * every skin is then bent until its shape has it (tune.ts), each in a job of its own.
  */
+import { between } from "../between";
 import { discover, modes, type Membrane } from "./membrane";
-import { inlay } from "../ground/outline";
 import { mallets } from "./strike";
 import { check, cut, tune, type Tuning } from "./tune";
 
@@ -14,10 +13,11 @@ export interface SkinJob {
   width: number;
   height: number;
   finer: number;
-  /** Modes wanted of every skin. */
   wanted: number;
   /** The chord of every letter, as ratios of its lowest pitches, and the columns the letter spans. */
   chords?: { from: number; to: number; ratios: readonly number[] }[];
+  /** The number of the one skin to bend into its chord. Without it, all are solved as they are. */
+  bend?: number;
 }
 
 export interface Skin {
@@ -39,7 +39,7 @@ export interface Skin {
   tuned?: Tuned;
 }
 
-export interface Tuned {
+interface Tuned {
   /** How far off the worst interval was and is, in cents, the last on a grid of its own. */
   before: number;
   cents: number;
@@ -71,6 +71,7 @@ const POINTS_PER_MODE = 8;
 const MOST = 255;
 /** A smaller skin, such as the dot of an i, has too few points to bend. */
 const LEAST = 120;
+export const bends = ({ cells }: { cells: ArrayLike<number> }) => cells.length >= LEAST;
 /** Room for a letter to swell into, in cells. */
 const MARGIN = 14;
 /** The mallet that the spots are found with, in cells. */
@@ -116,7 +117,7 @@ function cutOut({ alpha, width, height, finer }: SkinJob, { cells }: Membrane) {
   };
 }
 
-/** `tall` is the height of the word, in cells. The picture in `job` is changed as the letter is. */
+/** `tall` is the height of the word, in cells. */
 function* bend(
   job: SkinJob,
   tall: number,
@@ -147,9 +148,6 @@ function* bend(
     } satisfies Bend;
   }
   if (!now || !first) return;
-  // The next letter must keep clear of this one as it is now.
-  const box = { left: left * finer, top: top * finer, width: across, height: down };
-  inlay(job.alpha, width * finer, box, own, now.draw());
   const skin = describe(now.skin, job, index, count, began);
   // The cells were counted in the box. Now they are counted in the word.
   const spots = mallets({ ...skin, width: cutting.width }, ratios.length, MALLET);
@@ -196,38 +194,43 @@ function describe(
   };
 }
 
-export function* solveSkins(job: SkinJob): Generator<Skin | Bend> {
-  const { alpha, width, height, finer, chords } = job;
-  const across = width * finer;
-  /** Opacity between the pixels, less a half: zero where the edge of the letter runs. */
-  const level = (x: number, y: number) => {
-    const px = Math.min(across - 2, Math.max(0, (x + 0.5) * finer - 0.5));
-    const py = Math.min(height * finer - 2, Math.max(0, (y + 0.5) * finer - 0.5));
-    const [i, j] = [Math.floor(px), Math.floor(py)];
-    const [a, b] = [px - i, py - j];
-    const at = j * across + i;
-    const top = alpha[at] * (1 - a) + alpha[at + 1] * a;
-    const bottom = alpha[at + across] * (1 - a) + alpha[at + across + 1] * a;
-    return top * (1 - b) + bottom * b - 127.5;
-  };
-  const pieces = discover(level, width, height).slice(0, MOST);
-  for (const [index, piece] of pieces.entries())
-    yield describe(piece, job, index, pieces.length, performance.now());
-  if (!chords) return;
+/** The height of the word, in rows of cells. */
+function tallness(pieces: Membrane[], width: number, height: number) {
   let [highest, lowest] = [height, 0];
   for (const { cells } of pieces)
     for (const cell of cells) {
       const y = Math.floor(cell / width);
       [highest, lowest] = [Math.min(highest, y), Math.max(lowest, y)];
     }
-  const tall = lowest - highest + 1;
-  const now = { ...job, alpha: alpha.slice() };
-  for (const [index, piece] of pieces.entries()) {
-    if (piece.size < LEAST) continue;
-    const middle = piece.cells.reduce((sum, cell) => sum + (cell % width), 0) / piece.size;
-    const away = ({ from, to }: { from: number; to: number }) =>
-      Math.max(from - middle, middle - to);
-    const { ratios } = chords.reduce((a, b) => (away(b) < away(a) ? b : a));
-    yield* bend(now, tall, piece, index, pieces.length, ratios);
+  return lowest - highest + 1;
+}
+
+/** The letter whose columns are nearest to the middle of a skin. */
+export function ownerOf<Place extends { from: number; to: number }>(
+  cells: Int32Array,
+  width: number,
+  places: Place[],
+): Place {
+  const middle = cells.reduce((sum, cell) => sum + (cell % width), 0) / cells.length + 0.5;
+  const away = ({ from, to }: Place) => Math.max(from - middle, middle - to);
+  return places.reduce((a, b) => (away(b) < away(a) ? b : a));
+}
+
+export function* solveSkins(job: SkinJob): Generator<Skin | Bend> {
+  const { alpha, width, height, finer } = job;
+  const across = width * finer;
+  /** Opacity between the pixels, less a half: zero where the edge of the letter runs. */
+  const opacity = between(alpha, across, height * finer);
+  const level = (x: number, y: number) =>
+    opacity((x + 0.5) * finer - 0.5, (y + 0.5) * finer - 0.5) - 127.5;
+  const pieces = discover(level, width, height).slice(0, MOST);
+  if (job.bend === undefined) {
+    for (const [index, piece] of pieces.entries())
+      yield describe(piece, job, index, pieces.length, performance.now());
+    return;
   }
+  const piece = pieces[job.bend];
+  const { ratios } = ownerOf(piece.cells, width, job.chords!);
+  const tall = tallness(pieces, width, height);
+  yield* bend(job, tall, piece, job.bend, pieces.length, ratios);
 }

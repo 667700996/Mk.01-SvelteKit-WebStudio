@@ -41,10 +41,8 @@ export function soften({ width, height, ink }: Picture, wide: number): Picture {
 
 /** Bytes for looking at levels of grey: enough to split a picture in two. */
 const LEVELS = 128;
-/**
- * How each hand looks at what it is given: a little out of focus, and then ink or no ink. Where to
- * cut is up to the picture itself: where the two halves are each as even as can be (Otsu, 1979).
- */
+/** How each hand looks at what it is given: a little out of focus, and then ink or no ink. Where to
+ * cut is up to the picture itself: where the two halves are each as even as can be (Otsu, 1979). */
 export function eye(picture: Picture, wide = 2): Uint8Array {
   const { ink } = soften(picture, wide);
   const counts = new Float64Array(LEVELS);

@@ -1,7 +1,4 @@
-<!--
-	The bench: one word, and what this visit has made of it so far. Every medium
-	is a lab, and the labs that check their work leave here what the check found.
--->
+<!-- The bench: one word, and what this visit has made of it, with what each check found. -->
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { fragment } from './address';
@@ -15,19 +12,20 @@
 	const makes: Record<(typeof media)[number]['name'], string> = {
 		Light: 'A pane of glass that throws the word on a table',
 		Shadow: 'A solid with the word for a shadow, and two more words from other sides',
+		Hologram: 'A pane that looks empty. In the light of a laser it writes the word, and eight more',
 		Ink: 'The pushes that make a fluid write it',
-		Particles: 'A swarm on springs. Nothing is worked out here, so nothing is checked',
+		Particles: 'Grains on the shortest way to the word, for all of them together',
 		Marbles: 'A gas that comes together as the word, by the laws of motion alone',
 		Drums: 'A drum skin on the outline of each letter',
 		Sound: 'A sound that looks like the word when it is drawn',
 		Bone: 'The least bone that holds a weight on the letters',
 		Machine: 'Three cams, two arms and a pen: turn the crank, and it writes',
 		Paper: 'A sheet folded so that one straight cut frees every letter',
+		Gel: 'Letters of jelly, cast wrong so that their weight pulls them right',
 		Cells: 'Letters that grow from one cell each, and heal',
 		Life: 'What it came from in the Game of Life, a few generations back',
-		Chemistry: 'A pattern that grows from the outline. It has no goal to be checked against'
+		Chemistry: 'A few seeds on a dish that grow together into the word'
 	};
-	const checked = media.filter(({ name }) => name !== 'Particles' && name !== 'Chemistry');
 
 	let word = $state(newestWord() || 'LIGHT');
 	// The links hold the word, and there is no word to hold before the page is live.
@@ -36,13 +34,13 @@
 	followWord((next) => (word = next));
 	onDestroy(leaveWord);
 
-	const done = $derived(checked.filter(({ name }) => madeOf(name, word)).length);
+	const done = $derived(media.filter(({ name }) => madeOf(name, word)).length);
 	const plain = (text: string) => text.normalize('NFC').replace(/\s/g, '');
 </script>
 
 <section class="wrap bench" aria-labelledby="bench-title">
 	<div class="ask">
-		<h2 id="bench-title" class="h3">One word, thirteen ways to make it</h2>
+		<h2 id="bench-title" class="h3">One word, fifteen ways to make it</h2>
 		<label class="sr-only" for="bench-word">Word</label>
 		<WordInput
 			id="bench-word"
@@ -53,10 +51,10 @@
 				giveWord(typed, 250);
 			}}
 		/>
-		<p class="label tabular" aria-live="polite">{done} of {checked.length} checked</p>
+		<p class="label tabular" aria-live="polite">{done} of {media.length} checked</p>
 		<p class="note">
-			Take it from lab to lab. Eleven of them check what they made, and leave here what the check
-			found, until the page is reloaded. Nine Points, Sense Grid and Quantum Docs take no word:
+			Take it from lab to lab. Each checks what it has made, and leaves here what the check found,
+			until the page is reloaded. Nine Points, Sense Grid and Quantum Docs take no word:
 			they work on points, on edits and on formulas.
 		</p>
 		<p class="note">
@@ -71,7 +69,6 @@
 				>
 			{/each}
 		</div>
-
 	</div>
 	<ul role="list">
 		{#each media as medium (medium.name)}

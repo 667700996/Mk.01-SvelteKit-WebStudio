@@ -1,8 +1,6 @@
 <!--
-	The frame every lab shares: a stage with a heads-up display, and a panel of
-	controls with optional telemetry. When the stage can't run (no WebGL2, no
-	float targets, no Web Audio) it says so plainly instead of rendering nothing,
-	and when the browser takes the GPU context away it says it is waiting.
+	The frame every lab shares: a stage with a heads-up display, and a panel of controls. When the
+	stage can't run, or has lost its GPU context, it says so.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -12,6 +10,7 @@
 		controls,
 		telemetry,
 		hudLeft,
+		hudWord,
 		hudRight,
 		unsupported = null,
 		paused = false,
@@ -26,6 +25,8 @@
 		controls: Snippet;
 		telemetry?: Snippet;
 		hudLeft?: string;
+		/** What somebody has typed, as they typed it: the rest of the readout is in capitals. */
+		hudWord?: string;
 		hudRight?: string;
 		unsupported?: string | null;
 		/** The GPU context was lost; the scene restarts when the browser restores it. */
@@ -55,7 +56,7 @@
 			</div>
 		{:else if hudLeft || hudRight}
 			<div class="hud label" aria-hidden="true">
-				<span>{hudLeft}</span>
+				<span>{hudLeft}{#if hudWord}&nbsp;/ <span class="word">{hudWord}</span>{/if}</span>
 				<span class="tabular">{hudRight}</span>
 			</div>
 		{/if}
@@ -145,13 +146,17 @@
 	}
 
 	/* A veil keeps the readout legible over any frame the scene draws. */
-	.hud span {
+	.hud > span {
 		padding: 2px var(--space-2);
 		border-radius: var(--radius-s);
 		background: var(--veil);
 		-webkit-backdrop-filter: blur(10px);
 		backdrop-filter: blur(10px);
 		color: var(--fg-2);
+	}
+
+	.word {
+		text-transform: none;
 	}
 
 	.unsupported {

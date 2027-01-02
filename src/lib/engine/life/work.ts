@@ -1,17 +1,21 @@
 /** What a worker does for the scene: looks for the past of one letter, or grows a garden. */
-import { eden, fieldOf, grow, verify } from "./eden";
-import { past, type Past } from "./past";
+import { countPasts } from "./columns";
+import { eden, fieldOf, grow, heightsOf, verify } from "./eden";
+import { FINE, HIGHEST } from "./history";
+import { past, roomFor, within, type Past, type Sofar } from "./past";
 import type { Field } from "./rule";
 
 export type LifeJob =
   | { type: "past"; goal: Field; far: number; effort: number; seed: number }
-  | { type: "eden" };
+  | { type: "eden"; seed: number };
 
 export type LifeNews =
-  | { type: "looking"; far: number; conflicts: number }
+  | ({ type: "looking" } & Sofar)
+  /** How many patterns become the letter, one generation before it. */
+  | { type: "ways"; ways: number }
   | { type: "past"; past: Past }
   /** A garden, so far, and how many pasts it could still have at its edge. */
-  | { type: "growing"; field: Field; left: number }
+  | { type: "growing"; field: Field; heights: Field; left: number }
   /** Clauses learned on the way to a proof, and those that were gone through again. */
   | { type: "proving"; learned: number }
   | { type: "checking"; checked: number; learned: number }
@@ -26,12 +30,19 @@ export function* live(job: LifeJob): Generator<LifeNews> {
     let step = work.next();
     for (; !step.done; step = work.next()) yield { type: "looking", ...step.value };
     yield { type: "past", past: step.value };
+    // For the curious, and last: nobody has to wait for it.
+    if (within(job.goal, 1)) yield { type: "ways", ways: countPasts(job.goal, roomFor(1)) };
     return;
   }
   let garden: Field | null = null;
-  for (const growth of grow()) {
+  for (const growth of grow(job.seed)) {
     garden = fieldOf(growth);
-    yield { type: "growing", field: garden, left: growth.left };
+    yield {
+      type: "growing",
+      field: garden,
+      heights: heightsOf(growth, FINE * HIGHEST),
+      left: growth.left,
+    };
   }
   const search = eden(garden!, EFFORT);
   let sought = search.next();

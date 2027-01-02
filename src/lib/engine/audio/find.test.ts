@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { patiently } from "../../../unit";
 import { mulberry32 } from "../random";
 import {
   analyse,
@@ -39,20 +40,13 @@ const block = new Float32Array(LETTERS.width * LETTERS.height);
 for (let y = 0; y < LETTERS.height; y++)
   for (let x = 90; x < 294; x++) if (x < 170 || x > 214 || y < 30) block[y * LETTERS.width + x] = 1;
 
-const last = <T>(all: Iterable<T>, rounds = Infinity) => {
-  let found: T | undefined;
-  let i = 0;
-  for (found of all) if (i++ >= rounds) break;
-  return found!;
-};
-
 describe("transform", () => {
-  it("is the sum it stands for", () => {
-    const size = 64;
+  // An odd and an even number of doublings: one begins with pairs, the other does not.
+  it.each([32, 64])("is the sum it stands for, for %i numbers, and comes back", (size) => {
     const [re, im] = [noise(size), noise(size)];
     const [a, b] = [re.slice(), im.slice()];
     createFFT(size)(a, b);
-    for (const k of [0, 1, 17, 63]) {
+    for (const k of [0, 1, 17, size - 1]) {
       let [x, y] = [0, 0];
       for (let n = 0; n < size; n++) {
         const [c, s] = [
@@ -65,6 +59,8 @@ describe("transform", () => {
       expect(a[k]).toBeCloseTo(x, 10);
       expect(b[k]).toBeCloseTo(y, 10);
     }
+    createFFT(size)(b, a);
+    for (const k of [0, 5, size - 1]) expect(a[k] / size).toBeCloseTo(re[k], 10);
   });
 
   it("has the transpose it says it has", () => {
@@ -160,16 +156,16 @@ describe("search", () => {
     }
   });
 
-  it("sings on one note with hardly a miss, and nowhere else", () => {
-    const news = last(findSound({ letters: block, voice: "note" }));
+  it("sings on one note with hardly a miss, and nowhere else", async () => {
+    const news = await patiently(findSound({ letters: block, voice: "note" }));
     if (news.type !== "done") throw new Error("not finished");
     const asked = ask(block, "note", FINE);
     expect(missOf(Float32Array.from(news.print, strength), asked)).toBeLessThan(0.045);
   });
 
-  it("fills an endless sheet to within a twentieth of the best lattice known, and no better", () => {
+  it("fills an endless sheet to within a twentieth of the best lattice known, and no better", async () => {
     const asked = new Float32Array(FRAMES * PITCHES).fill(1);
-    const { sound, seen } = last(search(asked), 120);
+    const { sound, seen } = await patiently(search(asked), 120);
     // Measured between the columns that the search could see, or it would seem to do better.
     const print = Float32Array.from(printOf(sound), strength);
     const miss = missOf(print, new Float32Array(print.length).fill(1));
@@ -181,8 +177,8 @@ describe("search", () => {
     expect(Math.abs(holes / cells - 1)).toBeLessThan(0.01);
   });
 
-  it("leaves one hole for each cell of a solid letter", () => {
-    const news = last(findSound({ letters: block, voice: "solid" }));
+  it("leaves one hole for each cell of a solid letter", async () => {
+    const news = await patiently(findSound({ letters: block, voice: "solid" }));
     if (news.type !== "done") throw new Error("not finished");
     expect(news.holes.cells).toBeGreaterThan(900);
     expect(Math.abs(news.holes.holes / news.holes.cells - 1)).toBeLessThan(0.05);

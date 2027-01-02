@@ -1,0 +1,10 @@
+{
+  "slug": "hang-true",
+  "title": "Hang True",
+  "summary": "Letters of soft gel sag under their own weight. So the page casts each of them as another shape, one that its weight pulls into the letter when it hangs there. Polarised light shows where the weight is.",
+  "tech": ["Inverse elasticity", "Finite elements", "Photoelasticity", "WebGL2"],
+  "status": "production",
+  "links": {
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/soft"
+  }
+}

@@ -154,6 +154,25 @@ void main() {
   ${each(G, (i) => `o${C + i} = alive * g${i};`)}
 }`;
 
+/**
+ * The plain way, for comparison: a cell is as solid as it was and as its neighbours are, up to what
+ * the drawing allows in its place. It needs no teaching, and the whole drawing in every dish.
+ */
+export const DIFFUSE = /* glsl */ `${HEAD}${EDGES}
+uniform sampler2DArray uState;
+uniform sampler2D uTarget;
+${outputs(L)}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float solid = texelFetch(uState, ivec3(p, 0), 0).x, most = solid;
+  ${AROUND.map(
+    ({ x, y }) =>
+      `if (inside(p, ivec2(${x}, ${y}))) { float n = texelFetch(uState, ivec3(p + ivec2(${x}, ${y}), 0), 0).x; most = max(most, n); solid += ${f((x && y ? 1 : 2) / 12)} * n; }`,
+  ).join("\n  ")}
+  ${each(L, (c) => `o${c} = vec4(0.0);`)}
+  if (most > ${f(ALIVE)}) o0.x = min(solid, texelFetch(uTarget, p, 0).x);
+}`;
+
 /** Moves a dish, or cuts a hole into it on the way. */
 export const COPY = /* glsl */ `${HEAD}
 uniform sampler2DArray uState;
@@ -197,7 +216,8 @@ void main() {
     (c) =>
       `{ vec4 x = texelFetch(uState, ivec3(p, ${c}), 0); o${c} = ${f(2 * EXCESS)} * (x - clamp(x, ${f(-REACH)}, ${f(REACH)})); }`,
   )}
-  o0.x += 2.0 * (texelFetch(uState, ivec3(p, 0), 0).x - texelFetch(uTarget, p, 0).x);
+  vec2 wanted = texelFetch(uTarget, p, 0).xy;   // how solid, and how much that matters
+  o0.x += 2.0 * wanted.y * (texelFetch(uState, ivec3(p, 0), 0).x - wanted.x);
 }`;
 
 /** One cell at one step, worked out again: what it saw, what that woke, what it is blamed for. */

@@ -101,8 +101,7 @@ export function* folder(drawn: Shape): Generator<FoldNews> {
       },
     },
   };
-  // Around disks many folds meet in one point, and have to agree.
-  const moves = motion(creased, flat, heights, how === "packed" ? 120 : undefined);
+  const moves = motion(creased, flat, heights);
   let move = moves.next();
   for (; !move.done; move = moves.next()) yield { type: "moving", share: move.value };
   yield { type: "moved", motion: move.value };

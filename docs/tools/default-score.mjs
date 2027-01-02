@@ -1,4 +1,4 @@
-// Prints Sonic Orbit's default score, the patterns the README's 8.5 table and
+// Prints Sonic Orbit's default score, the patterns docs/deep/sonic-orbit.md and
 // the hero banner show:
 //
 //   npx vite-node docs/tools/default-score.mjs

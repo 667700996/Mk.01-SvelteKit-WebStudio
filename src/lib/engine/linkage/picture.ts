@@ -1,125 +1,56 @@
 /**
- * What there is to see: a sheet of paper on a table, a machine of brushed metal over it, and ink.
- *
- * As the machine turns, it leaves a trace: where its plate was at each of a hundred moments, as one thin
- * line each, like a photograph that is exposed again and again. The lines are straight, and what they
- * close in is a curve that nobody drew.
+ * A sheet of paper on a table, a machine of brushed metal over it, and ink. The machine leaves a
+ * trace: where its plate was at each of a hundred moments, one thin line each. They are straight,
+ * and what they close in is a curve that nobody drew.
  */
-import { type RGB, rotateHue } from "../color";
+import { rotateHue } from "../color";
 import { createGL } from "../gl";
 import { turned as seenFrom } from "../gl/shade";
-import {
-  createWorkshop,
-  frame,
-  type Mist,
-  type Piece,
-  prism,
-  type Solid,
-  tintsOf,
-} from "../gl/workshop";
+import { createWorkshop, type Piece, prism, tintsOf } from "../gl/workshop";
 import type { Point } from "../ground/planar";
-import { bar, block as plank, disc, skin } from "../ground/shapes";
+import { block as plank, disc } from "../ground/shapes";
 import type { Palette } from "../stage";
 import { type Camera, cameraAt, project, spot } from "../view";
-import { HALF, PEN, PIN } from "./build";
+import { createAssembly } from "./assembly";
+import { createPlaces } from "./beside";
+import { createFollow } from "./follow";
 import { createInk } from "./ink";
-import type { Form } from "./judge";
-import { type Kind, lengthsOf, poseOf, type Run, type Three } from "./machine";
-import { armOf, cornersOf, floorAt, middleOf, THICK, windowOf } from "./parts";
-import { ALL } from "./points";
+import { PAPER } from "./judge";
+import { createLabels, PATCH } from "./labels";
+import { poseOf } from "./machine";
+import { coversOf, type Play, roomOf, stepAt, STOREY } from "./play";
+import { ALL, POINTS } from "./points";
 import { createStars } from "./stars";
 
-/** Half the width and height of the paper in millimetres, and of where points may be put. */
-const PAPER: Point = [120, 80];
-export const ROOM: Point = [108, 68];
-
-const YAW = -0.16;
-const PITCH = 1.02;
-/** A machine that cannot be built may reach this much farther than the paper, and is lost in the mist then. */
-const AROUND = 2.1;
+/** From where it is seen: a little from the left, and from well above. */
+const LOOK = seenFrom(-0.16, 1.02);
+/** How far over the paper something is seen from where it is, for each millimetre of its height. */
+const LEAN: Point = [LOOK[2][0] / LOOK[2][2], LOOK[2][1] / LOOK[2][2]];
+/** Where the sun stands. */
+const SUN = seenFrom(0.62, 0.9);
+/** Room over the table that has to be in the picture, in millimetres. */
+const HEADROOM = 20;
+/** And a little air around it all, as a part of the picture. */
+const MARGIN = 1.05;
+/** How much of the table the sun's picture takes in, against what is seen of it. */
+const SUNNY = 1.24;
 /** Moments of a run that leave a trace. */
 const MOMENTS = 110;
 /** Millimetres between the lines that are printed on the paper. */
 const PRINTED = 10;
-/** How high the next machine stands where all three are on show. */
-const STOREY = 15;
+/** Pixels of the page from a point to the middle of its number. */
+const AWAY = 18;
+/** How fast the camera and the numbers go to where they should be: so many times nearer in a second, as a power of e. */
+const PACE = 7;
+/** How much darker the dots get in a second, and how fast they go again. */
+const [COMING, GOING] = [4, 2.5];
+/** The dots and the others of a pair have a colour beside that of the page, so many degrees round. */
+const BESIDE = 48;
 
-/** What is on show, with all that is needed to draw it. */
-export interface Play {
-  turns: Run;
-  three: readonly [Three, Three, Three];
-  forms: readonly Form[];
-  /** How far along the run each step is, from 0 to 1. */
-  beat: Float64Array;
-  /** The one of the three that is on show, or the first of them if all are. */
-  main: number;
-  all: boolean;
-}
 type Path = { points: ArrayLike<number>; closed: boolean };
 const around = (points: ArrayLike<number>): Path => ({ points, closed: true });
 
-/** Even steps of the crank where there is one, and even steps of the run where not. */
-export function beatOf(turns: Run, { by }: Three, kind: Kind): Float64Array {
-  const steps = turns.pen.length / 2;
-  const angles = [turns[by[0]], turns[by[2]]] as Float64Array[];
-  const wound = (angle: Float64Array) => Math.abs(angle[steps - 1]);
-  const crank = angles[wound(angles[0]) > wound(angles[1]) ? 0 : 1];
-  const beat = new Float64Array(steps + 1);
-  for (let i = 1; i <= steps; i++)
-    beat[i] =
-      beat[i - 1] + (kind === "rockers" || i === steps ? 1 : Math.abs(crank[i] - crank[i - 1]));
-  if (kind !== "rockers") beat[steps] = beat[steps - 1] + (beat[steps - 1] - beat[steps - 2]);
-  return beat.map((v) => v / beat[steps]);
-}
-
-/** The step of the run at a share of it. */
-export function stepAt(beat: Float64Array, share: number) {
-  let [low, high] = [0, beat.length - 1];
-  while (high - low > 1) {
-    const middle = (low + high) >> 1;
-    if (beat[middle] <= share) low = middle;
-    else high = middle;
-  }
-  return low + Math.min(1, (share - beat[low]) / (beat[high] - beat[low] || 1));
-}
-
-/** Everywhere that these machines get to in a whole run: left, low, right, high. And is that all of it? */
-function roomOf({ three, turns, forms, main, all }: Play): { room: number[]; whole: boolean } {
-  const room = [-PAPER[0], -PAPER[1], ...PAPER];
-  const steps = turns.pen.length / 2;
-  three.forEach((one, k) => {
-    if (!all && k !== main) return;
-    for (let look = 0; look < 60; look++) {
-      const { joints, pen } = poseOf(one, turns, (look * (steps - 1)) / 60);
-      for (const at of [...joints, ...one.machine.pivots, pen])
-        at.forEach((v, i) => {
-          room[i] = Math.min(room[i], v - 1.5 * HALF);
-          room[i + 2] = Math.max(room[i + 2], v + 1.5 * HALF);
-        });
-    }
-  });
-  if (!all && forms[main].built) return { room, whole: true };
-  const held = room.map((v, i) => {
-    const most = AROUND * PAPER[i % 2];
-    return Math.min(most, Math.max(-most, v));
-  });
-  return { room: held, whole: held.every((v, i) => v === room[i]) };
-}
-
-/**
- * Where a family has its dot: at the end of the first arm of its simplest machine, as a number in the
- * plane. Most families have numbers that no machine on a table could have, and some very large ones.
- * So it is all drawn together towards the edge of the paper, and nothing gets past that.
- */
-export function dotOf(z: ArrayLike<number>, size: number, [x, y]: Point): Point {
-  const [u, v] = [(x + size * z[0]) / PAPER[0], (y + size * z[1]) / PAPER[1]];
-  const far = Math.hypot(u, v);
-  const near = far ? (0.94 * Math.tanh(0.9 * far)) / far : 0;
-  return [PAPER[0] * near * u, PAPER[1] * near * v];
-}
-
-/** What is different from one picture to the next. */
-export interface Moment {
+interface Moment {
   palette: Palette;
   points: readonly Point[];
   /** How far the machine has turned, from 0 to 1. */
@@ -133,28 +64,64 @@ export interface Moment {
   reduced: boolean;
 }
 
-export function createPicture(canvas: HTMLCanvasElement) {
+const grid = () =>
+  [0, 1].flatMap((k) => {
+    const half = Math.floor(PAPER[k] / PRINTED);
+    const far = PAPER[1 - k];
+    return Array.from({ length: 2 * half + 1 }, (_, i): Path => {
+      const at = (i - half) * PRINTED;
+      return { points: k ? [-far, at, far, at] : [at, -far, at, far], closed: false };
+    });
+  });
+
+const traceOf = ({ three, turns, beat, main }: Play) =>
+  Array.from({ length: MOMENTS }, (_, i) => {
+    const { joints, pen } = poseOf(three[main], turns, stepAt(beat, i / MOMENTS));
+    return around([...joints[0], ...joints[1], ...pen]);
+  });
+
+/** Stands where all of this room is in the picture, and what stands on it. */
+function cameraOn(
+  canvas: HTMLCanvasElement,
+  [left, low, right, high]: readonly number[],
+  up: number,
+) {
+  const corners = [left, right].flatMap((x) =>
+    [low, high].flatMap((y) => [0, up].map((z) => [x, y, z] as const)),
+  );
+  const camera = cameraAt(
+    canvas,
+    { look: LOOK, middle: [(left + right) / 2, (low + high) / 2, 0] },
+    corners,
+    { label: 40, most: 0.1, far: 5 },
+  );
+  camera.view[0] *= MARGIN;
+  return camera;
+}
+
+/** `fresh` is called when something has come that makes the picture look better. */
+export function createPicture(canvas: HTMLCanvasElement, fresh: () => void) {
   const ctx = createGL(canvas, { antialias: true, depth: true });
   const { gl } = ctx;
-  const workshop = createWorkshop(ctx, seenFrom(0.62, 0.9));
-  const [still, body] = [workshop.block(), workshop.block()];
+  const workshop = createWorkshop(ctx, SUN);
   const slab =
     ([wide, tall]: Point, low: number, high: number) =>
     (into: number[]) =>
       prism(into, [0, 0], plank(-wide, -tall, wide, tall), low, high);
-  const fixed = still.cut({
+  const fixed = workshop.block().cut({
     ground: slab([4000, 4000], -2, -1),
     paper: slab(PAPER, -1, 0),
     dot: (into) => prism(into, [0, 0], disc([0, 0], 1.7), 0, 0.15),
   });
+  const assembly = createAssembly(workshop.block());
   const ink = createInk(ctx, PAPER);
   const stars = createStars(ctx, ALL + 32);
+  const labels = createLabels(ctx, canvas, POINTS, fresh);
   const lines = {
     printed: ink.lines(),
     /** The paths of all families that can exist, and of those that are asked for. */
     others: ink.lines(),
     asked: ink.lines(),
-    /** Where the plate was. */
     trace: ink.lines(),
     /** Joins every dot to the one that it came from. */
     tree: ink.lines(),
@@ -164,136 +131,62 @@ export function createPicture(canvas: HTMLCanvasElement) {
     apart: ink.lines(),
     path: ink.lines(),
   };
-  const rule = (k: number) =>
-    Array.from({ length: 2 * Math.floor(PAPER[k] / PRINTED) + 1 }, (_, i) => {
-      const at = (i - Math.floor(PAPER[k] / PRINTED)) * PRINTED;
-      const far = PAPER[1 - k];
-      return { points: k ? [-far, at, far, at] : [at, -far, at, far], closed: false };
-    });
-  lines.printed.fill([...rule(0), ...rule(1)]);
+  lines.printed.fill(grid());
 
+  const SHEET = [-PAPER[0], -PAPER[1], ...PAPER];
   let play: Play | null = null;
-  let solids: Record<string, Solid> = {};
-  /** The machines that the parts were cut for. */
-  let cut: Play["three"] | null = null;
-
-  const cutParts = ({ three, forms }: Play) => {
-    const parts: Record<string, (into: number[]) => void> = {};
-    three.forEach(({ machine }, k) => {
-      const { left, right } = lengthsOf(machine);
-      const [first, plate, second] = forms[k].floors.map(floorAt);
-      const round = (radius: number, low: number, high: number) => (into: number[]) =>
-        prism(into, [0, 0], disc([0, 0], radius), low, high, Math.min(0.5, (high - low) / 3));
-      const arm = (long: number, low: number) => (into: number[]) =>
-        prism(into, [long / 2, 0], armOf(long), low, low + THICK, 0.6);
-      const pin = (a: number, b: number) =>
-        round(PIN, Math.min(a, b) - 0.8, Math.max(a, b) + THICK + 0.8);
-      const corners = cornersOf(machine);
-      const window = windowOf(corners);
-      Object.assign(parts, {
-        [`first${k}`]: arm(left, first),
-        [`second${k}`]: arm(right, second),
-        [`plate${k}`]: (into: number[]) => {
-          const from = [middleOf(corners), skin(corners, HALF)] as const;
-          if (window.length) frame(into, ...from, window, plate, plate + THICK, 0.6);
-          else prism(into, ...from, plate, plate + THICK, 0.6);
-        },
-        [`firstPost${k}`]: round(PIN, 0, first + THICK + 0.8),
-        [`secondPost${k}`]: round(PIN, 0, second + THICK + 0.8),
-        [`firstPin${k}`]: pin(first, plate),
-        [`secondPin${k}`]: pin(second, plate),
-        [`hub${k}`]: round(1.5 * HALF, 0, 1.6),
-        [`pen${k}`]: (into: number[]) => {
-          round(PEN, 2.2, plate + THICK + 0.8)(into);
-          round(0.7, 0.2, 2.2)(into);
-        },
-      });
-    });
-    solids = body.cut(parts);
-    cut = three;
-  };
-
-  const trace = ({ three, turns, beat, main }: Play) => {
-    lines.trace.fill(
-      Array.from({ length: MOMENTS }, (_, i) => {
-        const { joints, pen } = poseOf(three[main], turns, stepAt(beat, i / MOMENTS));
-        return { points: [...joints[0], ...joints[1], ...pen], closed: true };
-      }),
-    );
-  };
-
-  /** The parts of one machine where they are now, on top of how many others. */
-  const piecesOf = (palette: Palette, k: number, step: number, above: number) => {
-    const { three, turns, forms, main } = play!;
-    const tints = tintsOf(palette);
-    const { uAccent } = palette;
-    const pose = poseOf(three[k], turns, step);
-    const { machine } = three[k];
-    const [a, b] = machine.pivots;
-    const [c, d] = pose.joints;
-    const way = (from: Point, to: Point) => Math.atan2(to[1] - from[1], to[0] - from[0]);
-    const rest = way(...machine.joints);
-    const { left, right } = lengthsOf(machine);
-    const { kind } = forms[k];
-    const first = k === main;
-    const steel = first ? tints.steel : tints.bed;
-    const arm = (long: number, other: number) =>
-      first && kind !== "rockers" && (kind === "two cranks" || long < other) ? uAccent : steel;
-    const part = (
-      name: string,
-      tint: RGB,
-      [x, y]: Point,
-      turned: number | null = null,
-      height = above,
-    ): Piece => ({
-      solid: solids[`${name}${k}`],
-      tint,
-      x,
-      y,
-      turned: turned ?? 0,
-      height,
-      grain: turned === null ? "round" : "along",
-    });
-    return [
-      part("first", arm(left, right), a, way(a, c)),
-      part("second", arm(right, left), b, way(b, d)),
-      part("plate", steel, c, way(c, d) - rest),
-      part("firstPost", tints.metal, a, null, 0),
-      part("secondPost", tints.metal, b, null, 0),
-      part("hub", tints.metal, a, null, 0),
-      part("hub", tints.metal, b, null, 0),
-      part("firstPin", tints.metal, c),
-      part("secondPin", tints.metal, d),
-      part("pen", uAccent, pose.pen, null, 0),
-    ];
-  };
-
-  const sheet = { room: [-PAPER[0], -PAPER[1], ...PAPER], whole: true };
-  /** What has to be in the picture, and what is. It follows from one machine to the next. */
-  let space = sheet;
-  let { room } = sheet;
-  /** Where the mist begins, and how far it goes, as a part of the picture. */
-  let clear = 1;
-  const cameraOn = ([left, low, right, high]: number[]): Camera => {
-    const up = play?.all ? 2 * STOREY + 20 : 20;
-    const corners = [left, right].flatMap((x) =>
-      [low, high].flatMap((y) => [0, up].map((z) => [x, y, z] as const)),
-    );
-    const camera = cameraAt(
-      canvas,
-      { look: seenFrom(YAW, PITCH), middle: [(left + right) / 2, (low + high) / 2, 0] },
-      corners,
-      { label: 40, most: 0.1, far: 5 },
-    );
-    // A little air around it.
-    camera.view[0] *= 1.05;
-    return camera;
-  };
-
+  const follow = createFollow(SHEET);
+  const camera = (of = follow.room) =>
+    cameraOn(canvas, of, HEADROOM + (play?.all ? 2 * STOREY : 0));
+  /** How large a pixel of the page is in the middle of the picture. */
+  const millimetres = ({ view }: Camera) => (2 * view[0]) / canvas.clientHeight;
   /** Seconds that were drawn so far: the sparks go by them. */
   let now = 0;
   /** How much of the dots is to be seen. */
   let there = 0;
+
+  const places = createPlaces();
+  /** Where the numbers of the points are now, and whether they are still on their way. */
+  const arrange = (points: readonly Point[], near: Camera, part: number) =>
+    places.at(
+      points,
+      AWAY * millimetres(near),
+      part,
+      [play, points, follow.wanted, canvas.clientHeight],
+      () => {
+        // As large as it will be once the camera has arrived.
+        const millimetre = millimetres(camera(follow.wanted));
+        return {
+          away: AWAY * millimetre,
+          size: PATCH * millimetre,
+          lean: LEAN,
+          covers: play ? coversOf(play) : [],
+          path: play?.turns.pen ?? [],
+        };
+      },
+    );
+
+  /** Every kind of line with how it looks now, those on top last. */
+  const inked = ({ palette: { uInk, uAccent, uDark }, turned, asked }: Moment, drawn: number) => {
+    const other = rotateHue(uAccent, BESIDE);
+    // The more there are, the fainter each of them.
+    const quiet = Math.min(0.5, Math.max(0.12, 6 / Math.max(1, asked)));
+    const trail = 3 * Math.ceil(MOMENTS * turned);
+    return [
+      [lines.printed, { tint: uAccent, width: 1, dark: uDark ? 0.07 : 0.1 }],
+      [lines.tree, { tint: uAccent, to: other, width: 1, dark: 0.4 * there }],
+      [lines.others, { tint: uInk, width: 1, dark: play ? 0.1 : 0.5 }],
+      [lines.asked, { tint: uInk, width: 1, dark: play ? 0.55 * quiet : 0 }],
+      [
+        lines.trace,
+        { tint: uAccent, to: other, free: true, width: 1, dark: uDark ? 0.42 : 0.3, count: trail },
+      ],
+      [lines.met, { tint: other, width: 1.3, dark: 0.6 }],
+      [lines.apart, { tint: uAccent, width: 1.6, dark: 0.9, dash: 6 }],
+      [lines.path, { tint: uAccent, width: 1.3, dark: 0.7 }],
+      [lines.path, { tint: uAccent, width: 3.2, dark: 1, count: drawn }],
+    ] as const;
+  };
 
   return {
     lines: {
@@ -303,26 +196,22 @@ export function createPicture(canvas: HTMLCanvasElement) {
       tree: (ways: readonly (readonly [Point, Point])[]) =>
         lines.tree.fill(ways.map(([from, to]) => ({ points: [...from, ...to], closed: false }))),
     },
-    /** Puts a machine over the paper, or takes it away. */
     show(next: Play | null, apart: Path | null) {
       play = next;
-      space = next ? roomOf(next) : sheet;
+      follow.aim(next ? roomOf(next) : SHEET);
       lines.apart.fill(apart ? [apart] : []);
-      if (!next) {
-        lines.path.fill([]);
-        return lines.trace.fill([]);
-      }
-      if (next.three !== cut) cutParts(next);
-      lines.path.fill([{ points: next.turns.pen, closed: next.turns.closed }]);
-      trace(next);
+      lines.path.fill(next ? [{ points: next.turns.pen, closed: next.turns.closed }] : []);
+      lines.trace.fill(next ? traceOf(next) : []);
+      if (next) assembly.cut(next);
     },
+    hold: follow.hold,
     /** Lets dots leap from where they come from to where they belong, one shortly after the other. */
-    leap(ways: readonly (readonly [from: Point | null, to: Point])[], warm: number, at = now) {
+    leap(ways: readonly (readonly [from: Point | null, to: Point])[], warm: number) {
       stars.add(
         ways.map(([from, to], i) => ({
           from: from ?? to,
           to,
-          at: at + 0.03 * i,
+          at: now + 0.03 * i,
           warm,
           size: 1,
         })),
@@ -331,86 +220,49 @@ export function createPicture(canvas: HTMLCanvasElement) {
     clear: () => stars.clear(),
 
     /** Draws it all. Returns whether the camera has moved, and whether there is more to come. */
-    draw({ palette, points, turned, asked, searching, dt, reduced }: Moment) {
-      const { uPaper, uInk, uAccent, uDark } = palette;
+    draw(moment: Moment) {
+      const { palette, points, turned, searching, dt, reduced } = moment;
       // Without motion, every spark has arrived before it is seen.
       now += reduced ? 10 : dt;
-      const { room: wanted, whole } = space;
-      const part = reduced ? 1 : 1 - Math.exp(-7 * dt);
-      const before = room;
-      room = room.map((v, i) =>
-        Math.abs(wanted[i] - v) < 0.1 ? wanted[i] : v + part * (wanted[i] - v),
-      );
+      const part = reduced ? 1 : 1 - Math.exp(-PACE * dt);
+      const moved = follow.step(part);
       there = reduced
         ? Number(searching)
-        : Math.min(1, Math.max(0, there + (searching ? 4 : -2.5) * dt));
-      const moved = room.some((v, i) => v !== before[i]);
-      const sight = whole ? 1 : 0.55;
-      clear = reduced || Math.abs(sight - clear) < 0.01 ? sight : clear + part * (sight - clear);
+        : Math.min(1, Math.max(0, there + (searching ? COMING : -GOING) * dt));
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(...uPaper, 1);
+      gl.clearColor(...palette.uPaper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const camera = cameraOn(room);
+      const near = camera();
+      const step = play ? stepAt(play.beat, turned) : 0;
+      const { page } = tintsOf(palette);
       const pieces: Piece[] = [
-        { solid: fixed.paper, tint: tintsOf(palette).page },
-        ...points.map(([x, y]): Piece => ({ solid: fixed.dot, tint: uAccent, x, y, flat: true })),
+        { solid: fixed.paper, tint: page },
+        ...points.map(([x, y]): Piece => {
+          return { solid: fixed.dot, tint: palette.uAccent, x, y, flat: true };
+        }),
+        ...(play ? assembly.pieces(play, palette, step) : []),
       ];
-      let drawn = 0;
-      if (play) {
-        const step = stepAt(play.beat, turned);
-        drawn = Math.round(step);
-        const all = play.all ? [0, 1, 2] : [play.main];
-        all.forEach((k, i) => pieces.push(...piecesOf(palette, k, step, STOREY * i)));
-      }
-      const [left, low, right, high] = room;
-      const reach = Math.hypot(right - left, high - low) / 2;
-      const mist: Mist = [(left + right) / 2, (low + high) / 2, clear * reach, 1.9 * clear * reach];
-      workshop.render(
-        canvas,
-        camera,
-        palette,
-        { ground: fixed.ground, reach: 1.24 * reach, mist },
-        pieces,
-      );
-      const other = rotateHue(uAccent, 48);
-      const dim = play ? 0.55 : 1;
-      const quiet = Math.min(0.5, Math.max(0.12, 6 / Math.max(1, asked)));
-      ink.draw(canvas, camera, mist, [
-        [lines.printed, { tint: uAccent, width: 1, dark: uDark ? 0.07 : 0.1 }],
-        [lines.tree, { tint: uAccent, to: other, width: 1, dark: 0.4 * there }],
-        [lines.others, { tint: uInk, width: 1, dark: play ? 0.1 : 0.5 }],
-        [lines.asked, { tint: uInk, width: 1, dark: play ? dim * quiet : 0 }],
-        [
-          lines.trace,
-          {
-            tint: uAccent,
-            to: other,
-            free: true,
-            width: 1,
-            dark: uDark ? 0.42 : 0.3,
-            count: 3 * Math.ceil(MOMENTS * turned),
-          },
-        ],
-        [lines.met, { tint: other, width: 1.3, dark: 0.6 }],
-        [lines.apart, { tint: uAccent, width: 1.6, dark: 0.9, dash: 6 }],
-        [lines.path, { tint: uAccent, width: 1.3, dark: 0.7 }],
-        [lines.path, { tint: uAccent, width: 3.2, dark: 1, count: drawn }],
-      ]);
-      stars.draw(canvas, camera, {
+      const [left, low, right, high] = follow.room;
+      const reach = (SUNNY * Math.hypot(right - left, high - low)) / 2;
+      workshop.render(canvas, near, palette, { ground: fixed.ground, reach }, pieces);
+      ink.draw(canvas, near, inked(moment, Math.round(step)));
+      const { spots, going: settling } = arrange(points, near, part);
+      labels.draw(near, palette, page, spots);
+      stars.draw(canvas, near, {
         now,
         size: Math.max(0.9, 0.00145 * canvas.clientWidth),
         there,
-        ink: other,
-        accent: uAccent,
-        dark: uDark,
+        ink: rotateHue(palette.uAccent, BESIDE),
+        accent: palette.uAccent,
+        dark: palette.uDark,
       });
       const going = (searching && stars.going(now)) || there !== Number(searching);
-      return { moved, going: moved || going };
+      return { moved, going: moved || settling || going };
     },
-    project: ([x, y]: Point) => project(cameraOn(room), canvas, [x, y, 0]),
-    spot: (at: Point) => spot(cameraOn(room), canvas, at),
+    project: ([x, y]: Point) => project(camera(), canvas, [x, y, 0]),
+    spot: (at: Point) => spot(camera(), canvas, at),
     dispose: () => ctx.dispose(),
   };
 }

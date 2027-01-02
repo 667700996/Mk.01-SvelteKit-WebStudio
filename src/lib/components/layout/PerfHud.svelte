@@ -1,7 +1,4 @@
-<!--
-	A live readout of this visit's performance, measured in the visitor's own
-	browser. Toggle with P or from the command palette.
--->
+<!-- A live readout of this visit's performance, measured in the visitor's own browser. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ui } from '$lib/state/ui.svelte';

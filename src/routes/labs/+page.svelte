@@ -2,9 +2,9 @@
 	import { statusLabel } from '$modules/labs';
 	import { pad } from '$lib/utils/format';
 	import Bench from '$lib/components/labs/Bench.svelte';
-	import LabGlyph from '$lib/components/labs/LabGlyph.svelte';
 	import { media } from '$lib/components/labs/word';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Still from '$lib/components/ui/Still.svelte';
 
 	let { data } = $props();
 
@@ -21,7 +21,7 @@
 <PageHeader
 	label="Mk.01 Labs — {pad(data.experiments.length)} experiments"
 	title="Living web experiments."
-	lead="Say what you want, and the page works out how: a glass that throws your word, the bone that holds it up, the numbers that give your answer. Then it runs the result forwards, to check. Nine experiments, each on an engine written for it."
+	lead="Say what you want, and the page works out how: a glass that throws your word, the bone that holds it up, the numbers that give your answer. Then it runs the result forwards, to check. Every experiment runs on an engine written for it."
 />
 
 <Bench labs={Object.fromEntries(data.experiments.map(({ slug, title }) => [slug, title]))} />
@@ -44,7 +44,7 @@
 		{#each data.experiments as experiment, index (experiment.slug)}
 			<li data-reveal>
 				<a class="card plate-host" href="/labs/{experiment.slug}">
-					<LabGlyph slug={experiment.slug} />
+					<Still name={experiment.slug} />
 					<div class="meta label">
 						<span class="tabular">{pad(index + 1)}</span>
 						<span class="status">
@@ -104,11 +104,11 @@
 		height: 100%;
 	}
 
-	.card :global(.glyph) {
+	.card :global(.still) {
 		transition: transform var(--duration-4) var(--ease-out);
 	}
 
-	.card:hover :global(.glyph) {
+	.card:hover :global(.still) {
 		transform: scale(0.99);
 	}
 

@@ -1,12 +1,12 @@
 /**
- * From the flat sheet to the folded one. Stiff panels with hinges cannot get there: a sheet like this
- * locks at once. Paper can, because it bends and gives a little. So every panel wants to stay as it is,
- * every hinge wants its share of the half turn, and between them they settle: first each panel turns to
- * where it fits best, then all corners move to where the panels want them, over and over (as rigid as
- * possible: Sorkine and Alexa, 2007).
+ * From the flat sheet to the folded one. Stiff panels with hinges lock at once, but paper bends and
+ * gives a little. So every panel wants to stay as it is, every hinge wants its share of the half
+ * turn, and between them they settle, over and over (as rigid as possible: Sorkine and Alexa,
+ * 2007).
  *
- * The end is known, so it begins there, and unfolds. How far the paper gave is measured, not hidden. What
- * is not looked at is paper that goes through paper on the way.
+ * The end is known, so it begins there, and unfolds. A fold that clasps most of the stack opens
+ * first, as with a parcel, so paper gets less into the way of paper. That it never does is not
+ * looked at. How far the paper gave is measured.
  */
 import {
   type Envelope,
@@ -51,6 +51,8 @@ const SETTLING = 40;
 const LAST = 14;
 /** How much a hinge weighs against the paper. */
 const HINGE = 0.04;
+/** How far the folds are spread out in time: at 0 all open at once, at 1 the last begins when the first is half done. */
+const SPREAD = 1;
 
 /** One panel: its corners, and what a corner's place says about how the panel has turned. */
 interface Panel {
@@ -59,10 +61,8 @@ interface Panel {
   pulls: Float64Array;
 }
 
-/**
- * The stiffness of the faces, by the cotangents of their angles (Pinkall and Polthier, 1993). Each face
- * is a fan around its middle, and the middle goes where the corners go.
- */
+/** The stiffness of the faces, by the cotangents of their angles (Pinkall and Polthier, 1993). Each face
+ * is a fan around its middle, and the middle goes where the corners go. */
 function stiffness({ points, faces }: Creased, { facets }: Flat) {
   const entries: [number, number, number][] = [];
   const panels = facets.map(({ faces: own }): Panel => {
@@ -163,7 +163,6 @@ function davenport(s: ArrayLike<number>, m: Float64Array) {
   m[15] = zz - xx - yy;
 }
 
-/** A point, turned. */
 function rotated(q: ArrayLike<number>, at: number, x: number, y: number, z: number) {
   const [w, a, b, c] = [q[at], q[at + 1], q[at + 2], q[at + 3]];
   const [s, t, u] = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
@@ -174,7 +173,7 @@ export function* motion(
   sheet: Creased,
   lying: Flat,
   heights: ArrayLike<number>,
-  settling = SETTLING,
+  spread = SPREAD,
 ): Generator<number, Motion> {
   const { points, edges } = sheet;
   const { facets, facetOf } = lying;
@@ -203,6 +202,8 @@ export function* motion(
     x: number;
     y: number;
     weight: number;
+    /** How much of the stack it clasps, up to 1. */
+    clasps: number;
   }
   const hinges: Hinge[][] = panels.map(() => []);
   edges.forEach(({ from, to, left, right }, edge) => {
@@ -211,8 +212,10 @@ export function* motion(
     const weight = 4 * HINGE * Math.hypot(dx, dy);
     const turn = ways[edge] / Math.hypot(dx, dy);
     const [f, g] = [facetOf[left], facetOf[right]];
-    hinges[f].push({ other: g, x: dx * turn, y: dy * turn, weight });
-    hinges[g].push({ other: f, x: -dx * turn, y: -dy * turn, weight });
+    const [low, high] = [heights[f], heights[g]].sort((a, b) => a - b);
+    const clasps = Math.min(high, facets.length - low) / facets.length;
+    hinges[f].push({ other: g, x: dx * turn, y: dy * turn, weight, clasps });
+    hinges[g].push({ other: f, x: -dx * turn, y: -dy * turn, weight, clasps });
   });
 
   // Folded: everything lies flat already, some of it turned over.
@@ -250,7 +253,6 @@ export function* motion(
   const m = new Float64Array(16);
   const sums = new Float64Array(9);
   const settlePanels = (share: number) => {
-    const [cos, sin] = [Math.cos((share * Math.PI) / 2), Math.sin((share * Math.PI) / 2)];
     for (let f = 0; f < panels.length; f++) {
       const { corners, pulls } = panels[f];
       sums.fill(0);
@@ -266,7 +268,9 @@ export function* motion(
         sums[5] += v * az[from];
       }
       davenport(sums, m);
-      for (const { other, x, y, weight } of hinges[f]) {
+      for (const { other, x, y, weight, clasps } of hinges[f]) {
+        const closed = Math.min(1, Math.max(0, share * (1 + spread) - clasps * spread));
+        const [cos, sin] = [Math.cos((closed * Math.PI) / 2), Math.sin((closed * Math.PI) / 2)];
         // The neighbour's turn, and then back over the hinge.
         const w = turns[4 * other];
         const a = turns[4 * other + 1];
@@ -296,7 +300,7 @@ export function* motion(
   const frames = new Float32Array(FRAMES * n * 3);
   settleCorners();
   for (let k = FRAMES - 1; k >= 0; k--) {
-    for (let i = 0; i < settling; i++) {
+    for (let i = 0; i < SETTLING; i++) {
       settlePanels(k / (FRAMES - 1));
       settleCorners();
     }
@@ -331,11 +335,9 @@ function stretchOf(frames: Float32Array, { points, edges }: Creased): Stretch {
   return stretch;
 }
 
-/**
- * Nothing said where the sheet floats, or how it is turned. Each moment is laid onto the next, and what
- * turn is left at the beginning is shared out. So the flat sheet lies with its letters upright, and the
- * folded one with its cutting line from left to right, both on the table.
- */
+/** Nothing said where the sheet floats, or how it is turned. Each moment is laid onto the next, and
+ * what turn is left is shared out: the flat sheet lies with its letters upright, the folded one
+ * with its cutting line from left to right. */
 function steady(frames: Float32Array, { points, faces, shape }: Creased, lying: Flat) {
   const n = points.length;
   const middleOf = (from: ArrayLike<number>, start: number) => {

@@ -2,7 +2,7 @@
 import { findSound, printOf, SOLD } from "../../audio/find";
 import { FINE, HIGHEST, LETTERS, LOWEST, NOTE, RATE, strength } from "../../audio/picture";
 import { at, blank, HIGH, pictureOf, WIDE } from "../picture";
-import type { Hand } from "./hand";
+import { Nothing, type Hand } from "./hand";
 
 /** A sound that looks like the picture: its samples, `RATE` a second. */
 export const sound: Hand<Float32Array> = {
@@ -23,7 +23,7 @@ export const sound: Hand<Float32Array> = {
       if (news.type === "done") return news.samples.filter((_, i) => i % (SOLD / RATE) === 0);
       yield;
     }
-    throw new Error("no sound");
+    throw new Nothing("no sound");
   },
   /** How it looks: when, and at which pitch, there is how much of it. */
   happen(samples) {
@@ -59,5 +59,14 @@ export const sound: Hand<Float32Array> = {
         picture.ink[y * WIDE + x] = 1;
     }
     return { picture, said: `${(samples.length / RATE).toFixed(1)} seconds of sound` };
+  },
+  /** The picture read out column by column, as loud as it is dark: a groove that is the picture. */
+  take(seen, { length }) {
+    const tall = HIGH / 2;
+    return Float32Array.from({ length }, (_, i) => {
+      const place = Math.floor((i / length) * WIDE * tall);
+      const [x, y] = [Math.floor(place / tall), HIGH / 4 + (place % tall)];
+      return seen[y * WIDE + x] - 0.5;
+    });
   },
 };

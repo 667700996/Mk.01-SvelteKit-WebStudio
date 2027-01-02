@@ -1,19 +1,17 @@
 /**
- * Whether paper goes through paper, asked in another way than the search asks it. All that is taken from
- * the search is where the facets lie on the folded sheet, at what height, and what joins them. The sheet
- * is cut into strips, from each of its corners to the next. Within a strip no facet begins and no fold
- * ends: a facet is a band between two straight edges, at its height, and a fold is a line that joins two
- * of them. So two numbers at each side of the strip say all about it.
+ * Whether paper goes through paper, asked in another way than the search asks it. All that is taken
+ * from the search is where the facets lie, at what height, and what joins them. The sheet is cut
+ * into strips, from each corner to the next. Within one a facet is a band between two straight
+ * edges, and a fold a line that joins two: two numbers at each side of the strip say all about it.
  */
 import type { Point } from "../ground/planar";
 import type { Flat } from "./flat";
 
 /** The strips run in these directions. None is one that letters have. */
 const TILTS = [0.37, 1.93];
-/** Nearer than this is touching. */
 const TOUCH = 1e-6;
 
-export interface Strips {
+interface Strips {
   /** How many were looked at, and in how many of them paper goes through paper. */
   looked: number;
   torn: number;
@@ -106,10 +104,8 @@ function walking(runs: readonly Run[]) {
   };
 }
 
-/**
- * Whether a line lies between two others anywhere in the strip. How far it is inside each of them changes
- * evenly on the way, so the best place is at a side, or where it is as far inside the one as the other.
- */
+/** Whether a line lies between two others anywhere in the strip. How far it is inside each changes
+ * evenly, so the best place is at a side, or where it is as far inside the one as the other. */
 function enters(line: Pass, [one, other]: readonly Pass[]) {
   const [near, far] = one[0] + one[1] < other[0] + other[1] ? [one, other] : [other, one];
   const [a, b] = [line[0] - near[0], line[1] - near[1]];

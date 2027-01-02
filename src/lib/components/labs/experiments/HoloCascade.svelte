@@ -1,10 +1,6 @@
 <!--
-	Holo Cascade — an incompressible fluid solved on the GPU every frame, both ways.
-
-	Write asks it for a word: it runs the fluid, traces the error back through the
-	flow, and so finds the forces that make a bar of ink flow into that word. Drag
-	through the ink and it plans again from the mess. Stir hands the forces to the
-	pointer: move to stir, press to inject ink.
+	Holo Cascade — an incompressible fluid solved on the GPU every frame, both ways: Write finds the
+	forces that make a bar of ink flow into a word, Stir hands the forces to the pointer.
 -->
 <script lang="ts">
 	import type { GradientCheck } from '$lib/engine/fluid/inverse';
@@ -39,7 +35,7 @@
 		radius: 0.22,
 		showVelocity: false
 	};
-	const writingDefaults: WritingParams = { word: 'FLUID', pace: 9, showForces: false };
+	const writingDefaults: WritingParams = { word: 'FLUID', pace: 7, showForces: false };
 
 	let mode = $state<Mode>('write');
 	let fluid = $state<FluidParams>({ ...fluidDefaults });
@@ -128,12 +124,16 @@
 			return `Planning / attempt ${status.attempt} of ${goal}`;
 		}
 		const step = Math.floor(status.step);
-		if (step === status.steps) return 'Flow / the word';
+		if (step === status.steps) return status.written === false ? 'Flow / as near as it gets' : 'Flow / the word';
 		return step < status.steps ? `Flow / step ${step} of ${status.steps}` : 'Flow / drifting';
 	});
 	$effect(() => {
-		if (ready && status?.correlation)
-			putDown('Ink', status.word, `The ink correlates ${status.correlation.toFixed(2)} with the drawing`);
+		if (ready && status?.correlation && status.written !== null)
+			putDown(
+				'Ink',
+				status.word,
+				`The ink correlates ${status.correlation.toFixed(2)} with the drawing${status.written ? '' : ', too little to be read well'}`
+			);
 	});
 	/** What the scene is writing, which a word half typed is not yet. */
 	const announcement = $derived.by(() => {
@@ -141,7 +141,7 @@
 		if (!status || status.phase === 'blank') return 'Type a word for the ink to write.';
 		if (status.phase !== 'playing')
 			return `Finding the forces that make the ink write “${status.word}”.`;
-		return status.correlation === null || status.correlation > 0.85
+		return status.written !== false
 			? `The ink flows into the word “${status.word}”.`
 			: `The ink gets no closer than this to “${status.word}”.`;
 	});
@@ -227,6 +227,12 @@
 			<WordField id="fl-word" medium="Ink" value={writing.word} {words} onword={write}>
 				Up to eight letters. Or drag across the ink: it finds its way back.
 			</WordField>
+			{#if status?.written === false}
+				<p class="note">
+					The ink comes no nearer to this word. Its strokes are finer than the currents that this
+					grid can hold: fewer letters come out clearer.
+				</p>
+			{/if}
 			<Range
 				id="fl-pace"
 				label="Steps per second"
@@ -332,7 +338,6 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas.write {
 		touch-action: pan-y;
 	}

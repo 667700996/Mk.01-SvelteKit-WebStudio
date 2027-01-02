@@ -1,14 +1,13 @@
 /**
  * An arithmetic coder that learns what it codes, and works the same in both directions.
  *
- * Before every bit it is asked how likely a 1 is, by counts kept for each thing the place may remind
- * one of. A mixer weighs their opinions, and learns whom to believe (Mahoney's logistic mixing). The
- * bit then costs as much as it was surprising: −log₂ p.
+ * Before every bit it is asked how likely a 1 is, by counts kept for each thing the place may
+ * remind one of. A mixer learns which to believe (Mahoney's logistic mixing). The bit then costs as
+ * much as it was surprising: −log₂ p.
  *
- * What is to be coded is described once. `bit(value, …)` writes the value or, when the coder reads,
- * ignores it and returns the one that was written: no description can be right for writing and wrong
- * for reading. All of it is whole-number arithmetic, for a file made in one browser has to open in
- * every other, and their fractions may differ.
+ * `bit(value, …)` writes the value or, when the coder reads, ignores it and returns the one that
+ * was written: one description serves both. All of it is whole-number arithmetic, for a file made
+ * in one browser has to open in every other, and their fractions may differ.
  */
 
 /** Probabilities are out of 65,536, and their logits come in steps of 1/256. */
@@ -16,10 +15,8 @@ const WHOLE = 65536;
 const FAR = 2815;
 export const chanceOf = (logit: number) => WHOLE / (1 + Math.exp(-logit / 256));
 export const logitOf = (chance: number) => 256 * Math.log((chance + 0.5) / (4095.5 - chance));
-/**
- * These two tables are the only fractions. Every browser rounds them alike as long as none lies close
- * to a half, and a test sees to that.
- */
+/** These two tables are the only fractions. Every browser rounds them alike as long as none lies close
+ * to a half, and a test sees to that. */
 const CHANCE = Int32Array.from({ length: 2 * FAR + 1 }, (_, i) => Math.round(chanceOf(i - FAR)));
 const LOGIT = Int32Array.from({ length: 4096 }, (_, i) => Math.round(logitOf(i)));
 
@@ -41,7 +38,7 @@ export interface Coder {
   /** So many bits with nothing to go by. */
   plain(value: number, bits: number): number;
 }
-export interface Writer extends Coder {
+interface Writer extends Coder {
   /** Everything written so far. The writer is done then. */
   end(): Uint8Array;
 }

@@ -1,17 +1,17 @@
 /**
- * The other way to fold an outline onto one line, which never fails: with disks instead of a skeleton
- * (Bern, Demaine, Eppstein and Hayes, 1998). It takes more folds, so it comes second.
+ * The other way to fold an outline onto one line, which never fails: with disks instead of a
+ * skeleton (Bern, Demaine, Eppstein and Hayes, 1998). It takes more folds, so it comes second.
  *
- * Disks are set on the whole outline, each touching the next, and the paper on both sides is filled with
- * more of them until every gap is a triangle or has four sides. Folds run from the middle of one disk to
- * the middle of the next, and in each of these triangles along its bisectors and from its middle to where
- * its disks touch. Then all places where two disks touch come to lie on each other, and all of these
- * folds on one line. The outline has to be alone on its line. So a strip along it keeps both sides apart.
+ * Disks are set on the whole outline, and the paper on both sides is filled with more until every
+ * gap has three or four sides. Folds run from middle to middle, and in each triangle along its
+ * bisectors and from its middle to where its disks touch. Then all places where two disks touch lie
+ * on each other, and all of these folds on one line. The outline has to be alone on its line, so a
+ * strip along it keeps both sides apart.
  *
- * The order of the layers needs no search either. Folded, the paper is a book: every triangle has two
- * pages for each of its disks, and all pages hang on one spine. Take a tree of disks that touch, growing
- * from the outline into the paper. Whoever walks along the outline, and at every disk around whatever
- * grows there, on the inside first and then on the outside, passes the pages in their order.
+ * The order of the layers needs no search. Folded, the paper is a book: every triangle has two
+ * pages for each of its disks, and all hang on one spine. Take a tree of disks that touch, growing
+ * from the outline into the paper. Whoever walks along the outline, and at every disk around
+ * whatever grows there, inside first, passes the pages in their order.
  */
 import type { Line, Point } from "../ground/planar";
 import { type Creased, drawnOn, type Kind } from "./creases";
@@ -57,10 +57,8 @@ interface Spot {
   r: number;
 }
 
-/**
- * Disks along each side, from the one on its first corner on. Between corners there are as many as there
- * is room for and no more, each as wide as the paper beside it lets it be.
- */
+/** Disks along each side, from the one on its first corner on. Between corners there are as many as there
+ * is room for and no more, each as wide as the paper beside it lets it be. */
 function spotsOf(sides: readonly Side[]): Spot[][] {
   const count = sides.length;
   const room = (side: number, u: number, own: readonly number[]) => {

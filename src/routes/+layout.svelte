@@ -20,8 +20,7 @@
 
 	let { children } = $props();
 
-	// An error page has no content of its own: keep it out of the index, and
-	// don't claim a canonical address or structured data for it.
+	// An error page stays out of the index, and claims no canonical address or structured data.
 	const seo = $derived(
 		page.error
 			? buildSeo({ title: String(page.status), path: page.url.pathname, noindex: true })

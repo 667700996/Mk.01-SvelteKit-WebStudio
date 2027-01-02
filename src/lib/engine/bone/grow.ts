@@ -1,15 +1,14 @@
 /**
- * Bone between letters: the lightest plate that holds a word, and a weight, in place.
- *
- * Every cell is given some bone, then the plate is loaded and solved. Cells that work hard for what
- * they weigh gain, idle ones lose, and all of them are pushed towards all or nothing. The amount of
- * bone follows the question: more while the weight sags too far, less while it need not.
+ * Bone between letters: the lightest plate that holds a word, and a weight, in place. Cells that
+ * work hard for what they weigh gain, idle ones lose, and all are pushed towards all or nothing.
+ * There is more bone while the weight sags too far, and less while it need not.
  *
  * M. P. Bendsøe, "Optimal shape design as a material distribution problem," 1989. The sharpening is
  * from F. Wang, B. S. Lazarov and O. Sigmund, "On projection methods, convergence and robust
  * formulations in topology optimization," 2011.
  */
-import { createPlate, type Spring } from "./plate";
+import type { Spring } from "./coarser";
+import { createPlate } from "./plate";
 import { clamp, HIGH, peek, WIDE, type Site, type Spot } from "./sheet";
 
 /** The pads that the weight and the feet rest on, in millimetres. */
@@ -92,10 +91,8 @@ function shareOut(from: number, to: number, cells: number) {
   return { ends, cover };
 }
 
-/**
- * What stands still on a grid: letters, pads, held corners and loads. All of it is laid out in
- * millimetres and then shared out over the cells, so that every grid is asked the same question.
- */
+/** What stands still on a grid: letters, pads, held corners and loads. All of it is laid out in
+ * millimetres and then shared out over the cells, so that every grid is asked the same question. */
 export function createBench(site: Site, nx: number, plate = createPlate(nx, (nx * HIGH) / WIDE)) {
   const ny = (nx * HIGH) / WIDE;
   const mm = nx / WIDE;
@@ -148,7 +145,7 @@ export const work = (load: Float64Array, u: Float64Array) => {
   return sum;
 };
 
-export interface Growth {
+interface Growth {
   nx: number;
   /** Bone and letters, 0…1 per cell. */
   shape: Float64Array;
@@ -165,7 +162,7 @@ export interface Growth {
   bend: Float64Array;
 }
 
-export interface Pace {
+interface Pace {
   rounds: number;
   /** How sharply cells are told to choose between all and nothing, from first to last. */
   from: number;

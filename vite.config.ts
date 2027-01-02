@@ -6,8 +6,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // What a page and its solver both need gets a chunk of its own. Left inside the page's, the
-        // solver would import the page, and SvelteKit would no longer know which CSS the page needs.
+        // What a page and its solver both need gets a chunk of its own. Else the solver would
+        // import the page, and SvelteKit would no longer know which CSS the page needs.
         manualChunks: (id) => (id.endsWith("/engine/bone/sheet.ts") ? "sheet" : undefined),
       },
     },

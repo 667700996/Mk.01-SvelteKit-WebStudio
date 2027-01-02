@@ -1,10 +1,12 @@
-// Checks what the README claims about the inverse solver behind Holo Cascade's
-// Write mode (5 · Deep dives). Four parts, run alone or all together:
+// Checks what the README claims about the two inverse solvers: the one behind Holo
+// Cascade's Write mode (docs/deep/holo-cascade.md), and the one behind Quantum Docs, which has a
+// file of its own. Five parts, run alone or all together:
 //
 //   node docs/tools/inverse-proof.mjs gradient  # GPU against float64, cost, divergence
 //   node docs/tools/inverse-proof.mjs search    # against SPSA and random search (minutes)
 //   node docs/tools/inverse-proof.mjs words     # 22 words in the lab, read back by OCR
 //   node docs/tools/inverse-proof.mjs time      # time to a word, and frame intervals
+//   node docs/tools/inverse-proof.mjs document  # Quantum Docs: document-proof.mjs
 //
 // `words` and `time` open the production build: run `npm run build` and
 // `npm run preview` first. The OCR is macOS Vision, through swift; elsewhere
@@ -12,13 +14,13 @@
 // Chromium on the machine's own GPU (ANGLE on Metal here), never SwiftShader:
 // each part prints the renderer it ran on.
 import { chromium } from "@playwright/test";
-import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { bundle, load } from "./bundle.mjs";
+import { alike, vision } from "./vision.mjs";
 
 const LAB = "http://localhost:4173/labs/holo-cascade";
 // The parameters were chosen while looking at the first ten words, so a second
@@ -221,11 +223,20 @@ async function gradient() {
     }
     const checks = [];
     for (let seed = 1; seed <= 10; seed++) checks.push(await solver.check(seed));
-    return { attempts, runs, fit, spill, checks, unknowns: solver.unknowns, error: gl.getError() };
+    return {
+      attempts,
+      runs,
+      fit,
+      spill,
+      checks,
+      unknowns: solver.unknowns,
+      steps: engine.inverseDefaults.steps,
+      error: gl.getError(),
+    };
   }, GRID);
   const ratio = full.attempts.map((a, i) => a / full.runs[i]);
   console.log(
-    `${GRID.join(" × ")}, 36 steps, ${full.unknowns.toLocaleString("en")} forces, GL error ${full.error}`,
+    `${GRID.join(" × ")}, ${full.steps} steps, ${full.unknowns.toLocaleString("en")} forces, GL error ${full.error}`,
   );
   console.log(
     `  attempt ${at(full.attempts, 0.5).toFixed(1)} ms, forward run ${at(full.runs, 0.5).toFixed(1)} ms, ratio ${at(ratio, 0.5).toFixed(2)} (median of 8 × 5)`,
@@ -444,19 +455,15 @@ async function words() {
   }
   await browser.close();
 
-  let read = null;
-  if (process.platform === "darwin") {
-    const script = fileURLToPath(new URL("ocr.swift", import.meta.url));
-    const files = rows.flatMap(({ first, last }) => [first, last]);
-    read = execFileSync("swift", [script, ...files], { encoding: "utf8" }).split("\n");
-  }
+  const read = vision(rows.flatMap(({ first, last }) => [first, last]));
+  const seen = read[0] !== null;
   rows.forEach((row, i) => {
-    const [first, last] = read ? [read[2 * i], read[2 * i + 1]] : ["", ""];
-    row.right = last.replace(/\s/g, "").toLowerCase() === row.word.toLowerCase();
+    const [first, last] = [read[2 * i] ?? "", read[2 * i + 1] ?? ""];
+    row.right = alike(last, row.word);
     row.blank = first.trim() === "";
     console.log(
       `  ${row.word.padEnd(8)} correlation ${row.correlation.toFixed(2)}, ink ${row.ink}%, ${row.grid}, attempt ${row.attempts}` +
-        (read ? `  first frame reads "${first}", last reads "${last}"` : ""),
+        (seen ? `  first frame reads "${first}", last reads "${last}"` : ""),
     );
   });
   for (const [name, part] of [
@@ -466,7 +473,7 @@ async function words() {
     const count = (key) => part.filter((r) => r[key]).length;
     console.log(
       `${name}: mean correlation ${mean(part.map((r) => r.correlation)).toFixed(3)}` +
-        (read
+        (seen
           ? `, last frame read ${count("right")} of ${part.length}, first frame ${part.length - count("blank")}`
           : ""),
     );
@@ -533,7 +540,13 @@ if (!isMainThread) {
   const run = workerData.setting.method === "adjoint" ? descend : search;
   parentPort.postMessage(run(engine, workerData));
 } else {
-  const parts = { gradient, search: compare, words, time };
+  const parts = {
+    gradient,
+    search: compare,
+    words,
+    time,
+    document: () => import("./document-proof.mjs"),
+  };
   const asked = process.argv.slice(2);
   for (const name of asked.length ? asked : Object.keys(parts)) {
     console.log("— " + name);

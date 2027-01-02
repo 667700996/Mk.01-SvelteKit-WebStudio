@@ -1,11 +1,8 @@
 /**
- * Counts the machines from nothing.
- *
- * It is easy to make up one question together with one answer: take any machine, and say where its pen
- * is at nine moments. Then the question is led round in a circle, back to where it was. Every answer
- * comes back to an answer, but not always to the one it was. So one answer gives a second, two give
- * four, and they go on doubling until there are no new ones to be had. How many there are is not known
- * beforehand, and nobody tells this file.
+ * Counts the machines from nothing. One question is easy to make up together with one answer: take
+ * any machine, and say where its pen is at nine moments. Then the question is led round in a
+ * circle. Every answer comes back to an answer, but not always to the one it was. So one gives a
+ * second, two give four, and they go on doubling until there are no new ones.
  */
 import { add, type Complex, div, mul, root, scale, sub, turn } from "../ground/complex";
 import { QUICK } from "../ground/homotopy";
@@ -14,20 +11,17 @@ import { astray, markOf } from "./cognates";
 import { WIDE } from "./numbers";
 import { GIVENS, POINTS, tracker } from "./points";
 
-export interface Known {
+interface Known {
   given: Float64Array;
-  /** One answer after the other. */
   answers: Float64Array;
 }
 
 /** Numbers around one, in any direction. */
 const anywhere = (random: Random): Complex => scale(turn(2 * Math.PI * random()), 0.4 + random());
 
-/**
- * A machine made up of any numbers, and eight places of its pen. For a turn t of the plate, both arms
+/** A machine made up of any numbers, and eight places of its pen. For a turn t of the plate, both arms
  * ask something of d and D: u d + v D + d D + w = 0. The difference of the two is a straight line,
- * and it meets either of them twice.
- */
+ * and it meets either of them twice. */
 export function madeUp(random: Random): Known {
   const [x, X, a, A, y, Y, b, B] = Array.from({ length: 8 }, () => anywhere(random));
   const given = new Float64Array(2 * GIVENS);
@@ -61,10 +55,8 @@ export const atRandom = (random: Random): Float64Array => {
   return given;
 };
 
-/**
- * Two answers are one if their marks are nearer than this, as a part of their size. A large mark has
- * fewer true digits. In small ones, though, two machines can be as like as 1e-5, and still be two.
- */
+/** Two answers are one if their marks are nearer than this, as a part of their size. A large mark
+ * has fewer true digits; with small ones, two machines can be as like as 1e-5, and still be two. */
 const sameAt = (size: number) => Math.min(1e-5, 1e-7 * size);
 
 /** Answers in no order, each path once, whichever of its three machines has been found. */
@@ -132,7 +124,6 @@ export function* round(answers: Float64Array, way: readonly Float64Array[]): Gen
 /** So many rounds without anything new, and the count is over. */
 const QUIET = 4;
 
-/** A count from nothing, one round after the other. */
 export class Counting {
   readonly given: Float64Array;
   readonly answers = new Answers();

@@ -1,7 +1,6 @@
 /**
- * The sheet that a word is cut from: its size, its stuff, and how to read a picture of it.
- *
- * It stands apart from the solver so that the page need not fetch a solver that runs in a worker.
+ * The sheet that a word is cut from, and how to read a picture of it. It stands apart so that the
+ * page need not fetch a solver that runs in a worker.
  */
 /** The plate is this large, in millimetres. A grid may be any fraction or multiple of it. */
 export const WIDE = 256;
@@ -21,7 +20,7 @@ export interface Site {
 }
 
 /** A sheet of cast acrylic. Its stiffness is a typical figure, in N/mm². */
-export const SHEET = { thick: 5, stiffness: 3200, density: 0.00118 };
+const SHEET = { thick: 5, stiffness: 3200, density: 0.00118 };
 const GRAVITY = 9.81;
 /** Millimetres of sag for each unit that the sums speak of. */
 export const unit = (kilos: number) => (kilos * GRAVITY) / (SHEET.stiffness * SHEET.thick);
@@ -44,4 +43,12 @@ export function peek(from: ArrayLike<number>, nx: number, ny: number, x: number,
     (from[k] * (1 - a) + from[k + 1] * a) * (1 - b) +
     (from[k + nx] * (1 - a) + from[k + nx + 1] * a) * b
   );
+}
+
+/** Spreads a picture `nx` cells wide over one of another size. */
+export function spread(from: Uint8Array | Float32Array, nx: number, to: Float32Array, wide = WIDE) {
+  const step = nx / wide;
+  const ny = (nx * HIGH) / WIDE;
+  for (let i = 0; i < to.length; i++)
+    to[i] = peek(from, nx, ny, ((i % wide) + 0.5) * step, (Math.floor(i / wide) + 0.5) * step);
 }

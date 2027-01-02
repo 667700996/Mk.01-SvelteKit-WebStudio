@@ -1,12 +1,11 @@
 /**
- * Where to fold a sheet so that one straight cut frees a shape, whatever the shape is: the fold and
- * cut theorem, by the straight skeleton (Demaine, Demaine and Lubiw, 1998).
+ * Where to fold a sheet so that one straight cut frees a shape: the fold and cut theorem, by the
+ * straight skeleton (Demaine, Demaine and Lubiw, 1998).
  *
- * Fold along the skeleton, and every edge of the outline comes to lie on one line, with the inside
- * on one side of it. But paper that has only those folds does not lie flat. So from every corner of
- * the skeleton a plumb line is dropped to the edges that meet there. Wherever it meets a line of the
- * skeleton it goes on in the next field, at right angles to that field's own edge, until it leaves
- * the paper or comes to another corner.
+ * Fold along the skeleton, and every edge of the outline lies on one line, the inside on one side
+ * of it. For the paper to lie flat, a plumb line is dropped from every corner of the skeleton to
+ * the edges that meet there. Wherever it meets a line of the skeleton it goes on in the next field,
+ * at right angles to that field's edge, until it leaves the paper or comes to another corner.
  */
 import { type Line, plan, type Plan, type Point } from "../ground/planar";
 import { parted } from "./pen";
@@ -35,7 +34,7 @@ const MOST_LINES = 5000;
 const SAME = 1e-7;
 
 /** The same sides, with the paper that stays on their left. */
-export const outsides = (sides: readonly Side[]): Side[] =>
+const outsides = (sides: readonly Side[]): Side[] =>
   sides.map(({ from, to, along, across, off, length }, i) => ({
     from: to,
     to: from,
@@ -47,7 +46,7 @@ export const outsides = (sides: readonly Side[]): Side[] =>
   }));
 
 /** A plumb line from corner to corner, or off the sheet. */
-export interface Drop {
+interface Drop {
   way: Point[];
   length: number;
 }
@@ -248,10 +247,8 @@ export function drawnOn(
   return { ...sheet, shape, sides, dropOf: sheet.edges.map(({ line }) => kept[line].drop ?? -1) };
 }
 
-/**
- * The sheet before anything is known of its folds, in upright strips with a seam at every corner. Edges
- * that are too tight are marked, and may even cross.
- */
+/** The sheet before anything is known of its folds, in upright strips with a seam at every corner. Edges
+ * that are too tight are marked, and may even cross. */
 export function printed(shape: Shape, tight: readonly Side[] = []): Creased {
   const sides = sidesOf(shape.loops);
   const places = [...new Set(sides.map(({ from: [x] }) => x))];

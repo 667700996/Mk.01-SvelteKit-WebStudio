@@ -12,11 +12,11 @@ pages are best proven the way a visitor meets them.
 
 - **Vitest** (`*.test.ts` beside the source) for pure modules. Properties are
   checked over seeded random inputs instead of single examples: convergence
-  under any delivery order, Hilbert adjacency on every cell, Euclidean evenness
+  under any delivery order, no shorter pairing of grains and places, Euclidean evenness
   for every k ≤ n ≤ 32.
 - **Playwright** (`tests/`) runs against the production build, on desktop and
   mobile, with axe for accessibility. Lab tests drive the instruments: they
-  stir the fluid and compare frames, partition and heal the network, and edit a
+  reach for the picture and compare frames, partition and heal the network, and edit a
   formula into a cycle and back.
 
 ## Consequences

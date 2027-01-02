@@ -1,6 +1,5 @@
-import { BOX, RADIUS } from "./gas";
-
-const [WIDE, HIGH] = [BOX.width / RADIUS, BOX.height / RADIUS];
+import { RADIUS } from "./gas";
+import { HIGH, WIDE } from "./layout";
 
 /** Marbles side by side wherever there is ink, as in a box of oranges. */
 export function placesIn(ink: (x: number, y: number) => boolean): Int32Array {
@@ -29,4 +28,16 @@ export function placesIn(ink: (x: number, y: number) => boolean): Int32Array {
       if (places.length > best.length) best = places;
     }
   return Int32Array.from(best);
+}
+
+/** A click finds the nearest marble, no more than so many radii away. */
+const REACHED = 5;
+/** Which marble somebody means who points there, or −1. All in radii. */
+export function marbleAt(places: ArrayLike<number>, x: number, y: number) {
+  let [best, off] = [-1, REACHED];
+  for (let i = 0; i < places.length / 2; i++) {
+    const far = Math.hypot(places[2 * i] - x, places[2 * i + 1] - y);
+    if (far < off) [best, off] = [i, far];
+  }
+  return best;
 }

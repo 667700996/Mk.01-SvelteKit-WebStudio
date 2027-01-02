@@ -4,8 +4,7 @@
  *   delta  sent on every local write — fast, but may be lost
  *   state  sent periodically (anti-entropy) — slow, but repairs any loss
  *
- * Because merge is a semilattice join, the protocol needs no acknowledgements,
- * no ordering, and no exactly-once delivery: eventually-delivered is enough.
+ * Merge is a semilattice join, so it needs no acknowledgements, order, or exactly-once delivery.
  */
 import { Clock, RULES, type Stamp } from "./hlc";
 import { LWWMap, type Delta } from "./lww";
@@ -15,8 +14,6 @@ export type SyncMessage<V> = { kind: "delta" | "state"; from: string; delta: Del
 export class Replica<V> {
   readonly clock: Clock;
   readonly map: LWWMap<V>;
-  /** Called with the keys whose visible value changed, local or remote. */
-  onChange: (keys: string[], origin: "local" | "remote") => void = () => {};
 
   constructor(
     readonly id: string,
@@ -32,19 +29,16 @@ export class Replica<V> {
 
   write(key: string, value: V | null): SyncMessage<V> | null {
     if (this.map.get(key) === value) return null;
-    const delta = this.map.set(key, value, this.clock.tick());
-    this.onChange([key], "local");
-    return { kind: "delta", from: this.id, delta };
+    return { kind: "delta", from: this.id, delta: this.map.set(key, value, this.clock.tick()) };
   }
 
   snapshot(): SyncMessage<V> {
     return { kind: "state", from: this.id, delta: this.map.state() };
   }
 
+  /** Returns the keys that show something new. */
   receive(message: SyncMessage<V>) {
     for (const key in message.delta) this.clock.receive(message.delta[key].stamp);
-    const changed = this.map.merge(message.delta);
-    if (changed.length) this.onChange(changed, "remote");
-    return changed;
+    return this.map.merge(message.delta);
   }
 }

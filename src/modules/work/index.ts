@@ -3,7 +3,7 @@ import mk02 from "$content/projects/mk-02.json";
 import mk03 from "$content/projects/mk-03.json";
 
 /** One project of the Mk series. Every fact in it comes from the project's public README. */
-export interface WorkProject {
+interface WorkProject {
   slug: string;
   title: string;
   name: string;

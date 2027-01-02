@@ -1,7 +1,4 @@
-/**
- * Runs one play on one canvas: forwards, backwards, at once, and with another cause in the middle of
- * it. It does not mind whether it lives in a worker or in the page.
- */
+/** Runs one play on one canvas, in a worker or in the page: forwards, backwards, or at once. */
 import type { Causes, Kind } from "../kinds";
 import { harmed } from "../harm";
 import type { Piece } from "../piece";

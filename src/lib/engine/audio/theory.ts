@@ -1,16 +1,9 @@
-/**
- * The music theory the generative engine composes with. Pure functions only:
- * everything here is unit-tested without an AudioContext.
- */
+/** The music theory that the engine composes with. Pure functions only. */
 import { weighted, type Random } from "../random";
 
-/**
- * Euclidean rhythm (Toussaint, 2005): spread `pulses` onsets as evenly as
- * possible over `steps`. E(3, 8) is the tresillo, E(5, 8) the cinquillo,
- * E(7, 16) a samba. Step i is an onset when (i·k mod n) < k — a closed form
- * that yields the same necklaces as Bjorklund's algorithm, always beginning
- * on the downbeat, with every gap within one step of every other.
- */
+/** Euclidean rhythm (Toussaint, 2005): `pulses` onsets as evenly as possible over `steps`. E(3, 8)
+ * is the tresillo, E(5, 8) the cinquillo, E(7, 16) a samba. Step i is an onset when (i·k mod n) <
+ * k: the same necklaces as Bjorklund's algorithm, always beginning on the downbeat. */
 export function euclid(pulses: number, steps: number, rotation = 0): boolean[] {
   if (steps <= 0) return [];
   const k = Math.max(0, Math.min(steps, Math.round(pulses)));
@@ -21,12 +14,9 @@ export function euclid(pulses: number, steps: number, rotation = 0): boolean[] {
 /** Semitone offsets from the root. */
 export const scales = {
   lydian: [0, 2, 4, 6, 7, 9, 11],
-  ionian: [0, 2, 4, 5, 7, 9, 11],
   dorian: [0, 2, 3, 5, 7, 9, 10],
   aeolian: [0, 2, 3, 5, 7, 8, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
   pentatonic: [0, 2, 4, 7, 9],
-  hirajoshi: [0, 2, 3, 7, 8],
 } as const;
 
 export type ScaleName = keyof typeof scales;
@@ -45,11 +35,8 @@ export function degreeToMidi(degree: number, scale: readonly number[], root: num
 /** The triad built on a degree: root, third and fifth of the scale itself. */
 export const triad = (degree: number) => [degree, degree + 2, degree + 4];
 
-/**
- * A melodic random walk that sounds composed: steps are likelier than leaps,
- * leaps are followed by a step back (gap fill), and the line is pulled
- * gently towards home so it never drifts out of register.
- */
+/** A melodic random walk: steps are likelier than leaps, leaps are followed by a step back (gap
+ * fill), and the line is pulled gently towards home so it stays in register. */
 export function nextDegree(random: Random, current: number, previous: number, home = 0) {
   const moves = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
   const lastMove = current - previous;

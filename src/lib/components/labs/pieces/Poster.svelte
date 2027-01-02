@@ -1,7 +1,4 @@
-<!--
-	One piece on the wall: a poster of a cause. Press it, and the cause happens. Damage it by degrees,
-	and see how long what comes of it can still be made out.
--->
+<!-- A poster of a cause. Press it, and it happens; damage it, and see what can still be read. -->
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { createDesk, type Desk } from '$lib/engine/desk';

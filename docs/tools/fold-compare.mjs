@@ -1,7 +1,9 @@
 /**
- * What the two ideas behind One Cut are worth, each against doing without it, with the page's own code:
+ * What the three ideas behind One Cut are worth, each against doing without it, with the page's own code:
  *
  *   · the layers of a folded word, read off the sheet, against a solver that knows nothing of sheets;
+ *   · the way to the fold, with the folds that clasp most of the stack opened first, against all at once:
+ *     how much paper goes through paper, and how much it gives;
  *   · the folds of an outline that is drawn freely: by the skeleton alone, against disks as a second way.
  *
  *   node docs/tools/fold-compare.mjs
@@ -9,6 +11,7 @@
  * Every time is the median of three runs. No browser is needed.
  */
 import { load } from "./bundle.mjs";
+import { inItself } from "./crossings.mjs";
 
 const WORDS = [
   "CUT",
@@ -28,7 +31,7 @@ const OUTLINES = 200;
 
 const engine = await load([
   ...["fold/letters", "fold/corridors", "fold/creases", "fold/flat", "fold/layers"],
-  ...["fold/stack", "fold/work", "fold/shape", "fold/search", "random"],
+  ...["fold/stack", "fold/work", "fold/shape", "fold/search", "fold/motion", "random"],
 ]);
 
 const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1];
@@ -62,6 +65,27 @@ for (const word of WORDS) {
     `${word}: ${lying.facets.length} facets, read ${right ? `in ${read.ms} ms` : "not at all"}, ` +
       `solver ${solved.result} in ${solved.ms} ms`,
   );
+}
+
+/** Paper in paper, as the mean length over all moments, in widths of the sheet. */
+for (const word of WORDS) {
+  let found = null;
+  for (const sheet of engine.sheetsFor(word, "")) {
+    const search = engine.fold(engine.survey(engine.linesOf(sheet)));
+    let step = search.next();
+    while (!step.done) step = search.next();
+    if ((found = step.value)) break;
+  }
+  const { creased, flat, heights } = found;
+  const [apart, together] = [undefined, 0].map((spread) => {
+    const way = engine.motion(creased, flat, heights, spread);
+    let step = way.next();
+    while (!step.done) step = way.next();
+    const lengths = inItself(creased, flat.facetOf, step.value);
+    const mean = lengths.reduce((sum, v) => sum + v, 0) / lengths.length / creased.shape.width;
+    return `${mean.toFixed(1)} widths in itself, gives ${(100 * step.value.stretch.whole).toFixed(1)} %`;
+  });
+  console.log(`${word}: opened from the outside ${apart}; all at once ${together}`);
 }
 
 /** Outlines with 5 to 12 corners, drawn by lot around the middle of the sheet. */

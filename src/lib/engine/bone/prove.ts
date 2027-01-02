@@ -1,8 +1,5 @@
-/**
- * What the finished plate is worth: solved again with clean edges, then held against a floor that
- * no shape at all can go under.
- */
-import { energyAt } from "./plate";
+/** What the finished plate is worth: solved again, then held against a floor for any shape. */
+import { energyAt } from "./cell";
 import { type Bench, work } from "./grow";
 import { clamp, HIGH, peek, WIDE } from "./sheet";
 
@@ -41,18 +38,14 @@ export function sagOf(bench: Bench, shape: Float64Array, u = bench.plate.field()
 
 const FORMS = [0, 0.5, 1].flatMap((y) => [0, 0.5, 1].map((x) => energyAt(x, y)));
 
-/**
- * The least bone that could do, whatever its shape.
+/** The least bone that could do, whatever its shape (A. G. M. Michell, "The limits of economy of
+ * material in frame-structures," 1904).
  *
- * For any way `u` the sheet might move at all, a plate that lets the weight sag no more than `may`
+ * For any way `u` the sheet might move, a plate that lets the weight sag no more than `may`
  * satisfies (push · u)² ≤ may × (the energy that u costs in that plate). The energy is a sum over
- * the bone, so the most that a given amount can cost is what the hardest strained places cost.
- * Turned round: with less bone than this, no choice of places is enough. It holds for every `u`;
- * a good one, the sag of the best sheet of varying thickness, makes it tight.
- *
- * The idea of a frame that no other can beat is A. G. M. Michell's, "The limits of economy of
- * material in frame-structures," 1904.
- */
+ * the bone, so a given amount can cost at most what the hardest strained places cost: with less
+ * bone than this, no choice of places is enough. It holds for every `u`; the sag of the best sheet
+ * of varying thickness makes it tight. */
 export function leastBone(bench: Bench, u: Float64Array, may: number) {
   const { nx, ny, plate, given, springs } = bench;
   const push = work(bench.weight, u);
@@ -61,7 +54,8 @@ export function leastBone(bench: Bench, u: Float64Array, may: number) {
     need -= hold * (u[plate.at(x, y)] ** 2 + u[plate.at(x, y) + 1] ** 2);
   const hard = new Float64Array(nx * ny);
   const m = new Float64Array(8);
-  // Four quarters to a cell, each as hard as its hardest corner: energy bulges upwards in between.
+  // Four quarters to a cell, each as hard as its hardest corner. Within a cell every strain runs along
+  // straight lines, so the energy is a square of them, and between two places it is never above both.
   const quarters = new Float64Array(4 * nx * ny);
   const at = new Float64Array(9);
   for (let y = 0; y < ny; y++)

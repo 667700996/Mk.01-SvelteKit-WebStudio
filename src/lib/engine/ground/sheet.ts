@@ -8,7 +8,6 @@ export interface Part {
   holes: readonly (readonly [middle: Point, radius: number])[];
   /** What else is cut out of it. */
   window?: readonly Point[];
-  /** What else the workshop has to know about it. */
   note: string;
 }
 

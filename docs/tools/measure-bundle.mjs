@@ -1,5 +1,5 @@
 // Measures the client JavaScript each page loads, from the production build.
-// The README's byte figures (11 · Performance) come from this script.
+// The README's byte figures (Performance) come from this script.
 //
 //   npm run build
 //   npm run preview                     # serves the build on :4173; leave it running
@@ -19,6 +19,7 @@ const gz = (s) => gzipSync(readFileSync(client + s), { level: 9 }).length;
 const sum = (fs, f = gz) => fs.reduce((a, x) => a + f(x), 0);
 const LABS = [
   "caustic-lens",
+  "hang-true",
   "one-cut",
   "nine-points",
   "bone-script",

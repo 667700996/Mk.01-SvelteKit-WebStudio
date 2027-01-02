@@ -1,27 +1,12 @@
 /**
  * The distance from every pixel to the edge of a drawn shape, positive inside.
  *
- * Two passes of lower envelopes of parabolas, one along the rows and one along
- * the columns, give the distance to the middle of the nearest pixel that is out (or in):
- * P. Felzenszwalb and D. Huttenlocher, "Distance Transforms of Sampled
- * Functions," Theory of Computing 8, 2012. A pixel that the edge runs through is
- * not wholly either, and its opacity says how far in it lies. The edge itself is
- * then in the right place, and a point far from it is off by half a pixel at most.
+ * Lower envelopes of parabolas, along the rows and then the columns, give the distance to the
+ * middle of the nearest pixel that is out (or in): P. Felzenszwalb and D. Huttenlocher, "Distance
+ * Transforms of Sampled Functions," 2012. The opacity of a pixel that the edge runs through says
+ * how far in it lies, so the edge is in the right place, and a point far from it is off by half a
+ * pixel.
  */
-
-/** A field read between its points, and held at its rim. */
-export function between(field: ArrayLike<number>, width: number, height: number) {
-  return (x: number, y: number) => {
-    const u = Math.min(width - 1.001, Math.max(0, x));
-    const v = Math.min(height - 1.001, Math.max(0, y));
-    const [i, j] = [Math.floor(u), Math.floor(v)];
-    const [a, b] = [u - i, v - j];
-    const at = j * width + i;
-    const top = field[at] * (1 - a) + field[at + 1] * a;
-    const bottom = field[at + width] * (1 - a) + field[at + width + 1] * a;
-    return top * (1 - b) + bottom * b;
-  };
-}
 
 /** Replaces f by min over q of f(q) + (p − q)², along every line of a grid. */
 function envelopes(grid: Float64Array, width: number, height: number) {

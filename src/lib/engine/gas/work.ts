@@ -1,15 +1,19 @@
 /**
- * Keeps the marbles. It has them stand in the word, lets time run backwards until they are all over
- * the box, and forwards again to see that every one comes back to its place. From then on it moves
- * them to any time that it is asked for, by the law alone: nothing of the way is written down.
+ * Keeps the marbles. Time runs backwards from the word until they are all over the box, and
+ * forwards again to see that each comes back to its place. From then on it moves them to any time
+ * by the law alone: nothing of the way is written down.
  */
 import { mulberry32 } from "../random";
 import { BOX, copyOf, createMover, energyOf, RADIUS, spreadOf, turnRound, type Gas } from "./gas";
+import { REACH } from "./layout";
 
-/** Steps from the gas to the word, and from the word to the end. */
-export const REACH = 4000;
-/** Steps between two looks at them, where it has to be quick. */
+export { REACH };
+
+/** Steps between two looks at them: where it has to be quick, and near the word, where all can see. */
 const STRIDE = 40;
+const CLOSE = { stride: 6, within: 1200 };
+/** Steps at a time where nobody looks. */
+const LEAP = 200;
 /** How fast a marble goes, sideways and up: the usual difference from standing still, per step. */
 const SPEED = 0.03 * RADIUS;
 
@@ -32,9 +36,7 @@ export interface Frame {
   spread: number;
   /** The same without the nudge. */
   still: number;
-  /** Marbles more than a radius from where they would be. */
   lost: number;
-  /** How many have been nudged since the gas was found. */
   nudges: number;
   /** Steps in which the largest difference doubles, once it has done so often enough to tell. */
   doubling: number | null;
@@ -45,10 +47,10 @@ export type GasNews =
   /** How many marbles are not in their place, to the last bit, and how much energy was made on the
    * way to it. */
   | { type: "checked"; wrong: number; drift: number }
+  /** How far they are spread at a time that is not on show: as it will be, or with the nudge. */
+  | { type: "course"; time: number; spread: number; nudged: boolean }
   /** How many marbles will be more than a radius from their place in the word, after a nudge. */
   | { type: "fate"; lost: number }
-  /** Still at it. */
-  | { type: "busy" }
   | Frame;
 
 /** A gas that knows what time it is. */
@@ -119,12 +121,10 @@ const NEAR = 300;
 
 const small = (now: Int32Array) => Float32Array.from(now, (v) => v / RADIUS);
 
-/** The keeper and all that it remembers. */
 export function keeper() {
   let still: Clocked | null = null;
   let nudged: Clocked | null = null;
   let nudges = 0;
-  /** Where the marbles stand in the word. */
   let home: Int32Array = new Int32Array(0);
   /** The largest difference when it could first be told from rounding: when, and its doublings. */
   let mark: { time: number; doublings: number } | null = null;
@@ -161,27 +161,37 @@ export function keeper() {
     [nudged, nudges, home] = [null, 0, places];
     const word = warmed(places, seed);
     const mine = clocked(copyOf(word), 0);
-    while (!mine.go(-REACH, STRIDE))
-      yield {
-        type: "back",
-        time: mine.time,
-        spread: spreadOf(mine.gas.now),
-        places: small(mine.gas.now),
-      };
-    const [wide, before] = [spreadOf(mine.gas.now), energyOf(mine.gas)];
-    yield { type: "back", time: -REACH, spread: wide, places: small(mine.gas.now) };
+    const seen = (): GasNews => {
+      const { now } = mine.gas;
+      return { type: "back", time: mine.time, spread: spreadOf(now), places: small(now) };
+    };
+    yield seen();
+    for (let there = false; !there; ) {
+      there = mine.go(-REACH, mine.time > -CLOSE.within ? CLOSE.stride : STRIDE);
+      yield seen();
+    }
+    const before = energyOf(mine.gas);
     // And forwards again, with nothing to go by but where they are and how they move.
     const again = mine.twin(() => {});
-    while (!again.go(-NEAR, 200)) yield { type: "checking", time: again.time };
+    while (!again.go(-NEAR, LEAP)) yield { type: "checking", time: again.time };
     const drift = places.length ? Math.abs(energyOf(again.gas) / before - 1) : 0;
-    while (!again.go(0, 200)) yield { type: "checking", time: again.time };
+    while (!again.go(0, LEAP)) yield { type: "checking", time: again.time };
     const wrong = misplaced(again.gas, word);
     still = mine;
     yield { type: "checked", wrong, drift };
+    yield* course(again, REACH, false);
     yield frame();
   }
 
-  /** Moves a marble by one unit, and looks ahead: does the word still come? */
+  /** Lets a gas run on, only to see how far it spreads. */
+  function* course(gas: Clocked, to: number, nudged: boolean): Generator<GasNews> {
+    for (let there = false; !there; ) {
+      there = gas.go(to, STRIDE);
+      yield { type: "course", time: gas.time, spread: spreadOf(gas.gas.now), nudged };
+    }
+  }
+
+  /** Moves a marble by one unit, and looks ahead: does the word still come? And what comes of all? */
   function* nudge(marble: number): Generator<GasNews> {
     const from: Clocked = nudged ?? still!;
     nudged = from.twin(({ now, before }) => {
@@ -192,11 +202,19 @@ export function keeper() {
     [mark, doubling] = [null, null];
     still!.go(nudged.time, REACH);
     yield frame();
-    // The word has been, and nothing can change it.
-    if (nudged.time >= 0) return;
     const ahead = nudged.twin(() => {});
-    while (!ahead.go(0, 200)) yield { type: "busy" };
-    yield { type: "fate", lost: lostOf(apart(ahead.gas.now, home)) };
+    // Once the word has been, nothing can change it.
+    if (nudged.time < 0) {
+      yield* course(ahead, 0, true);
+      yield { type: "fate", lost: lostOf(apart(ahead.gas.now, home)) };
+    }
+    yield* course(ahead, REACH, true);
+    // The laws run both ways: another marble here had another past.
+    yield* course(
+      nudged.twin(() => {}),
+      -REACH,
+      true,
+    );
   }
   const middle = () => {
     const { now } = still!.gas;

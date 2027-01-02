@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../random";
-import { degreeToMidi, euclid, mtof, nextDegree, scales } from "./theory";
+import { degreeToMidi, euclid, mtof, nextDegree } from "./theory";
 
 const show = (pattern: boolean[]) => pattern.map((on) => (on ? "x" : ".")).join("");
 
@@ -53,7 +53,7 @@ describe("pitch", () => {
   });
 
   it("maps scale degrees across octaves, including negative ones", () => {
-    const major = scales.ionian;
+    const major = [0, 2, 4, 5, 7, 9, 11];
     expect(degreeToMidi(0, major, 60)).toBe(60);
     expect(degreeToMidi(7, major, 60)).toBe(72);
     expect(degreeToMidi(-1, major, 60)).toBe(59);

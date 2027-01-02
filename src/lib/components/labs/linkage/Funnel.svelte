@@ -1,7 +1,4 @@
-<!--
-	How many machines are left when more is asked of them, as steps to choose from: the
-	number of each is as long as its bar.
--->
+<!-- How many machines are left when more is asked of them, as steps to choose from. -->
 <script lang="ts">
 	let {
 		legend,

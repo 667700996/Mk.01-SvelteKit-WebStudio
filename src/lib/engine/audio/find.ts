@@ -1,13 +1,10 @@
 /**
- * Finds a sound whose picture is a word.
+ * Finds a sound whose picture is a word. A picture keeps how strong the sound is at each place, not
+ * its phase, so there is nothing to turn round. The sound is searched for: the sum of (strength −
+ * asked)² over the picture is made as small as it gets, by L-BFGS on all 24,576 samples.
  *
- * A picture keeps only how strong the sound is at each place, not its phase, so there is nothing
- * to turn round. The sound is searched for instead: the sum of (strength − asked)² over the whole
- * picture is made as small as it gets, by L-BFGS on all 24,576 samples.
- *
- * Seen along a straight line that sum is a polynomial of the fourth degree in the step. One
- * transform of the direction gives its coefficients, and no step has to be tried: each is exactly
- * as long as it should be.
+ * Along a straight line that sum is a polynomial of the fourth degree in the step. One transform of
+ * the direction gives its coefficients, so each step is exactly as long as it should be.
  */
 import { mulberry32 } from "../random";
 import { createFFT } from "./fourier";
@@ -25,10 +22,13 @@ import {
   NOTE,
   PITCHES,
   RATE,
+  SOLD,
   SPAN,
   toByte,
   type Voice,
 } from "./picture";
+
+export { SOLD };
 
 export interface FindJob {
   /** Ink per cell, as in `LETTERS`. */
@@ -37,7 +37,7 @@ export interface FindJob {
 }
 
 /** Strengths on the fine raster, as bytes: `strength(byte)` is the way back. */
-export type Print = Uint8Array<ArrayBuffer>;
+type Print = Uint8Array<ArrayBuffer>;
 
 export type FindNews =
   | { type: "live"; round: number; miss: number; print: Print }
@@ -57,8 +57,6 @@ export interface Holes {
   cells: number;
 }
 
-/** Samples a second of the finished sound. */
-export const SOLD = 48000;
 const ROUNDS = { note: 160, solid: 240 };
 /** Rounds between two pictures for the page. */
 const EVERY = 6;
@@ -66,7 +64,7 @@ const EVERY = 6;
 const MEMORY = 8;
 
 /** One complex number for each place of the coarse picture. */
-export interface Waves {
+interface Waves {
   re: Float64Array;
   im: Float64Array;
 }
@@ -88,10 +86,11 @@ const centreOf = (column: number) => (column + 0.5) * HOP;
 /** Sound to picture, phases included. Two columns go through one transform. */
 export function analyse(sound: Float64Array, to: Waves) {
   for (let j = 0; j < FRAMES; j += 2) {
+    const start = centreOf(j) - SPAN / 2;
     for (let i = 0; i < SPAN; i++) {
       // Turned by half, so that phases are counted from the middle of the bell.
-      const into = (i + SPAN / 2) % SPAN;
-      const at = centreOf(j) + i - SPAN / 2;
+      const into = i ^ (SPAN / 2);
+      const at = start + i;
       re[into] = window[i] * sound[around(at)];
       im[into] = window[i] * sound[around(at + HOP)];
     }
@@ -128,9 +127,10 @@ export function transpose(from: Waves, sound: Float64Array) {
       im[m] += br - ai;
     }
     fft(im, re);
+    const start = centreOf(j) - SPAN / 2;
     for (let i = 0; i < SPAN; i++) {
-      const out = (i + SPAN / 2) % SPAN;
-      const at = centreOf(j) + i - SPAN / 2;
+      const out = i ^ (SPAN / 2);
+      const at = start + i;
       sound[around(at)] += window[i] * re[out];
       sound[around(at + HOP)] += window[i] * im[out];
     }
@@ -195,7 +195,7 @@ function lowest([, c1, c2, c3, c4]: number[]) {
   return (low + high) / 2;
 }
 
-export interface Search {
+interface Search {
   sound: Float64Array;
   /** Its picture, with phases. */
   seen: Waves;
@@ -299,10 +299,8 @@ export function* search(asked: Float32Array, sound = anyhow(asked)): Generator<S
   }
 }
 
-/**
- * Counts the holes where the ink is full: places that the phase runs around once. Seen through a
- * bell, a sound has no other places without strength (Flandrin, 2015).
- */
+/** Counts the holes where the ink is full: places that the phase runs around once. Seen through a
+ * bell, a sound has no other places without strength (Flandrin, 2015). */
 export function holesIn(seen: Waves, asked: Float32Array): Holes {
   let holes = 0;
   let places = 0;
@@ -372,7 +370,6 @@ export function quicken(sound: ArrayLike<number>, rate = SOLD) {
   return samples;
 }
 
-/** The whole way from a word to a sound. */
 export function* findSound({ letters, voice }: FindJob): Generator<FindNews> {
   const asked = ask(letters, voice, COARSE);
   if (!asked.some((a) => a > 0.5)) return;

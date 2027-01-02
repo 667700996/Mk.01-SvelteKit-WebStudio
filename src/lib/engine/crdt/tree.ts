@@ -1,17 +1,15 @@
 /**
- * Every schedule, drawn: one dot for each state that the check has met.
- *
- * The start is in the middle, and each ring is one move further out. Dots stand
- * in the order in which they were found, so what grew from one move stays
- * together. A dot is one byte: the vertex shader works
- * out its place from its number, and place() does the same for the pointer.
+ * Every schedule, drawn: one dot for each state that the check has met. Each ring is one move
+ * further out, its dots in the order in which they were found, so what grew from one move stays
+ * together. Across it they lie in layers, one for each thing that the replicas can show. The vertex
+ * shader works out the place of a dot, and place() does the same for the pointer.
  */
 import { rotateHue, readTokens, type RGB } from "../color";
 import { createGL, createProgram } from "../gl";
 import { createSurface } from "../surface";
 import { DIFFER, WRONG, type Ring } from "./check";
 
-export interface TreeEvents {
+interface TreeEvents {
   /** The colours in use, as CSS: of an empty state, of each write, and of a wrong one. */
   onInks(inks: { empty: string; writes: string[]; differ: string; wrong: string }): void;
   onPick(depth: number, place: number): void;
@@ -26,11 +24,14 @@ export interface TreeScene {
 }
 
 /** Half of the shorter side, less a margin. */
-const REACH = 0.46;
+const REACH = 0.47;
 /** The rings with fewer states than this also get their branches drawn. */
 const BRANCHES = 700;
 /** Up to here all dots of a ring stand in a line; further on they fill its width. */
 const LINED = 80;
+/** How much of its room a dot takes up. */
+const CLOSE = 0.72;
+/** ms that a new ring takes to appear. */
 const FRESH_MS = 420;
 
 /** Mixes the bits of a number, so that a ring shows no pattern of its own. The shader has the same. */
@@ -41,10 +42,32 @@ const scatter = (index: number) => {
 };
 const spread = (count: number) => Math.min(1, Math.max(0, (count - LINED) / (4 * LINED)));
 
+/** From the inside of a ring outwards: where they differ, then nothing, then each write. */
+const ORDER = [DIFFER, 0, 1, 2, 3, 4];
+
+/** Where the layer of each show begins within its ring, and how wide it is, as shares of the whole. */
+export function layers(shows: Uint8Array): number[] {
+  const counts = ORDER.map(() => 0);
+  for (const show of shows) counts[show & ~WRONG] += 1;
+  const out = ORDER.map(() => 0).flatMap(() => [0, 0]);
+  let at = 0;
+  for (const show of ORDER) {
+    out[2 * show] = at;
+    at += out[2 * show + 1] = counts[show] / shows.length;
+  }
+  return out;
+}
+
 /** Where a dot is: an angle, and a distance between the edges of its ring. */
-export function place(index: number, count: number, inner: number, outer: number) {
+export function place(
+  index: number,
+  count: number,
+  inner: number,
+  outer: number,
+  layer: readonly [from: number, width: number] = [0, 1],
+) {
   const angle = ((index + 0.5) / count) * 2 * Math.PI - Math.PI / 2;
-  const across = 0.5 + (scatter(index) - 0.5) * spread(count);
+  const across = 0.5 + (layer[0] + layer[1] * scatter(index) - 0.5) * spread(count);
   const radius = Math.sqrt(inner * inner + (outer * outer - inner * inner) * across);
   return [Math.cos(angle) * radius, Math.sin(angle) * radius] as const;
 }
@@ -62,6 +85,7 @@ layout(location = 0) in uint aShows;
 uniform uint uCount;
 uniform vec2 uBand;   // inner and outer edge, device px
 uniform float uSpread;
+uniform vec2 uLayers[6]; // of each show: where it begins across the ring, and its width
 uniform vec2 uHalf;   // half the canvas, device px
 uniform float uSize;
 uniform float uAlpha;
@@ -78,10 +102,11 @@ void main() {
   // In whole numbers, so that the pointer finds the same place.
   uint h = (i ^ (i >> 15)) * 2654435769u;
   h = (h ^ (h >> 13)) * 3266489917u;
-  float across = 0.5 + (float(h ^ (h >> 16)) / 4294967296.0 - 0.5) * uSpread;
+  uint shows = aShows & 7u;
+  vec2 layer = uLayers[shows];
+  float across = 0.5 + (layer.x + layer.y * float(h ^ (h >> 16)) / 4294967296.0 - 0.5) * uSpread;
   float radius = sqrt(mix(uBand.x * uBand.x, uBand.y * uBand.y, across));
   gl_Position = vec4(vec2(cos(angle), -sin(angle)) * radius / uHalf, 0.0, 1.0);
-  uint shows = aShows & 7u;
   bool wrong = (aShows & ${WRONG}u) != 0u;
   vInk = wrong ? vec4(uWrong, 1.0)
     : vec4(uInks[shows], uAlpha * (shows == ${DIFFER}u ? 0.55 : 1.0));
@@ -134,6 +159,7 @@ void main() {
 
 interface Band {
   ring: Ring;
+  layers: number[];
   count: number;
   inner: number;
   outer: number;
@@ -176,9 +202,10 @@ export function createTree(canvas: HTMLCanvasElement, on: TreeEvents): TreeScene
   };
 
   const spotOf = (depth: number, index: number) => {
-    const { count, inner, outer } = bands[depth];
+    const { ring, count, inner, outer, layers } = bands[depth];
     const r = reach();
-    return place(index, count, inner * r, outer * r);
+    const show = ring.shows[index] & ~WRONG;
+    return place(index, count, inner * r, outer * r, [layers[2 * show], layers[2 * show + 1]]);
   };
 
   const drawLines = (ends: number[], width: number, ink: RGB, alpha: number) => {
@@ -255,15 +282,16 @@ export function createTree(canvas: HTMLCanvasElement, on: TreeEvents): TreeScene
       gl.uniform3f(dots.uniforms.uWrong, ...red);
       gl.uniform1f(dots.uniforms.uLeast, 5 * dpr);
       let first = 0;
-      for (const { count, inner, outer, born } of bands) {
+      for (const { count, inner, outer, born, layers } of bands) {
         const [a, b] = [inner * reach(), outer * reach()];
         const apart = Math.sqrt((Math.PI * (b * b - a * a)) / count);
-        const size = Math.min(9 * dpr, 0.62 * apart);
+        const size = Math.min(9 * dpr, CLOSE * apart);
         const age = reduced ? 1 : Math.min(1, (now - born) / FRESH_MS);
         gl.vertexAttribIPointer(0, 1, gl.UNSIGNED_BYTE, 0, first);
         gl.uniform1ui(dots.uniforms.uCount, count);
         gl.uniform2f(dots.uniforms.uBand, a, b);
         gl.uniform1f(dots.uniforms.uSpread, spread(count));
+        gl.uniform2fv(dots.uniforms.uLayers, layers);
         gl.uniform1f(dots.uniforms.uSize, size);
         // Dots smaller than a pixel take less of its colour instead.
         gl.uniform1f(
@@ -311,7 +339,7 @@ export function createTree(canvas: HTMLCanvasElement, on: TreeEvents): TreeScene
       const window = Math.ceil((count * best.away) / (2 * Math.PI * Math.max(a, 1))) + 1;
       for (let i = -Math.min(window, count / 2); i <= Math.min(window, count / 2); i++) {
         const index = (Math.floor(middle + i) + 2 * count) % count;
-        const at = place(index, count, a, b);
+        const at = spotOf(depth, index);
         const away = Math.hypot(at[0] - x, at[1] - y);
         if (away < best.away) best = { away, depth, index };
       }
@@ -328,6 +356,7 @@ export function createTree(canvas: HTMLCanvasElement, on: TreeEvents): TreeScene
       for (const ring of rings.slice(bands.length))
         bands.push({
           ring,
+          layers: layers(ring.shows),
           count: ring.shows.length,
           inner: 1,
           outer: 1,

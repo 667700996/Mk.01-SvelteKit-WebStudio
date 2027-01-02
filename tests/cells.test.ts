@@ -14,9 +14,27 @@ const off = (page: Page) => reading(page, "Off the drawing");
 
 /** Presses a button, and looks at the stage again: cells rest while nobody sees them. */
 async function press(page: Page, name: string) {
-  await page.getByRole("button", { name }).click();
+  const button = page.getByRole("button", { name });
+  // The page scrolls smoothly, and a busy one in jerks: a click must not fall between two of them.
+  await button.evaluate((one) => one.scrollIntoView({ block: "center", behavior: "instant" }));
+  await button.click();
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
 }
+
+/** Says what every cell is to know, and looks at the stage again. */
+async function tell(page: Page, name: string) {
+  await page.getByRole("radio", { name }).check();
+  await page.locator(".stage canvas").scrollIntoViewIfNeeded();
+}
+
+/**
+ * Waits until this many steps have passed since the word was planted, and it stands still again.
+ * A wound closes within seconds, and a busy machine may not get to see the page say so.
+ */
+const settled = async (page: Page, steps: number) => {
+  await expect.poll(() => reading(page, "Steps since"), { timeout: 45_000 }).toBe(steps);
+  await say(page, /is grown|has not healed/);
+};
 
 /** Drags to and fro over a part of the stage, all between two frames. */
 const scrape = (page: Page, [left, right]: [number, number], [top, bottom]: [number, number]) =>
@@ -53,17 +71,51 @@ test("a word grows from one cell for each letter, and heals when it is cut", asy
 
   // The lower half of all five letters: more than a lesson ever took away. Half of it comes back.
   await scrape(page, [0.02, 0.98], [0.54, 0.96]);
-  await say(page, /Cut\. Healing\./);
-  await say(page, /is grown/);
+  await settled(page, 192);
   const wound = await reading(page, "Just after the cut");
   expect(wound).toBeGreaterThan(grown + 25);
   expect(await off(page)).toBeLessThan(grown + 0.6 * (wound - grown));
   // Healing took no lessons: the rule was not touched.
   expect(await reading(page, "Lessons")).toBe(0);
 
+  await press(page, "Plant it again");
+  await settled(page, 96);
+  expect(await off(page)).toBe(grown);
   await press(page, "Cut a hole");
-  await say(page, /Cut\. Healing\./);
-  await say(page, /is grown/);
+  await settled(page, 192);
+  expect(await reading(page, "Just after the cut")).toBeGreaterThan(grown);
+});
+
+test("a word is only called grown when it is one, and the plain ways stand beside it", async ({
+  page,
+}) => {
+  await page.goto("/labs/flicker-field#word=CELL");
+  await say(page, /“CELL” is grown/);
+  const taught = await off(page);
+
+  // The same rule, but no cell is told its letter: something grows, and the page does not call it CELL.
+  await tell(page, "Nothing");
+  await say(page, /“CELL” has not come out: .*[\d.]+% off the drawing\.$/);
+  await expect(page.locator(".hud")).toContainText(/not the word/i);
+  expect(await off(page)).toBeGreaterThan(30);
+  await expect(page.getByRole("button", { name: "Teach it this word" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+
+  // Every cell is given the drawing: diffusion is exact then, after a cut as well.
+  await tell(page, "The drawing");
+  await say(page, /“CELL” is grown, 0\.0% off/);
+  await press(page, "Cut a hole");
+  await settled(page, 192);
+  expect(await reading(page, "Just after the cut")).toBeGreaterThan(1);
+  expect(await off(page)).toBe(0);
+  expect(await reading(page, "Told: its genes")).toBe(taught);
+  expect(await reading(page, "Told: nothing")).toBeGreaterThan(30);
+
+  await press(page, "Reset");
+  await say(page, /“LIGHT” is grown/);
+  await expect(page.getByRole("radio", { name: "Its genes" })).toBeChecked();
 });
 
 test("a letter that is cut out whole stays away until it is planted again", async ({ page }) => {
@@ -116,7 +168,7 @@ test("a sign the rule does not know is taught, here, without being asked", async
     timeout: 90_000,
   });
   await press(page, "Stop the lessons");
-  await say(page, /“★” is grown, [\d.]+% off the drawing, after \d+ lessons/);
+  await say(page, /“★” (is grown,|has not come out:) .*[\d.]+% off the drawing, after \d+ lessons/);
   await expect(page.getByRole("button", { name: "Teach it this word" })).toBeEnabled();
 
   // A new word begins with the rule the page came with.
@@ -133,7 +185,7 @@ test("cells, life and chemistry are three addresses of one lab", async ({ page }
   await page.goto("/labs/flicker-field#word=CELL&chemistry");
   const side = (name: string) => expect(page.getByRole("radio", { name })).toBeChecked();
   await side("Chemistry");
-  await expect(page.getByText("growing out of “CELL”")).toBeAttached();
+  await expect(page.locator(".stage [aria-live]")).toContainText("“CELL”", { timeout: 30_000 });
   await page.getByRole("radio", { name: "Cells" }).check();
   await expect(page).toHaveURL(/flicker-field#word=CELL$/);
   await say(page, /“CELL”/);

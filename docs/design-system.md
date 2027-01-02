@@ -74,10 +74,9 @@ choice is applied before first paint by an inline script in `app.html`.
 | ------------------------------ | ---------------------------------------------------------------- |
 | `PageHeader`                   | Label, title, lead and actions for every secondary page          |
 | `SectionHead`                  | Indexed section label + title + intro on the 12-col grid         |
-| `Plate`                        | Resolution-independent drawing for each project                  |
+| `Still`                        | A picture of what a lab made, for a lab or a project, in both themes |
 | `LivePlate`                    | The project hero as a working system (steer, tune, tap tempo)    |
 | `PerfHud`                      | Live Web Vitals of the current visit (P, or ⌘K)                  |
-| `LabGlyph`                     | Deterministic per-experiment drawing                             |
 | `Instrument`                   | Lab frame: stage + HUD, parameters, telemetry, unsupported state |
 | `Range`, `Toggle`, `Segmented` | Native inputs styled as instrument controls                      |
 | `CommandPalette`               | Native `<dialog>` combobox, fuzzy search over a static index     |

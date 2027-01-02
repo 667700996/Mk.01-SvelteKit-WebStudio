@@ -1,262 +1,273 @@
 <!--
-	Chemistry: Gray–Scott reaction–diffusion, sown along the outline of the word.
-	Its (F, k) map is Pearson's, where each preset is a region with a different
-	kind of pattern.
+	Chemistry: a few seeds of catalyst grow together into the word, and then on into a maze. The reaction
+	cannot be run backwards, so the seeds are found by sowing, waiting, and carrying the blame for what came
+	out wrong back through every step, again and again.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
+	import { SCRIPT, TERM } from '$lib/engine/reaction/recipe';
 	import {
 		createReactionScene,
-		FEED_RANGE,
-		KILL_RANGE,
-		presets,
+		END,
 		type ReactionParams,
-		type ReactionScene
+		type ReactionScene,
+		type ReactionStatus
 	} from '$lib/engine/reaction/scene';
-	import Chip from '../controls/Chip.svelte';
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
+	import Segmented from '../controls/Segmented.svelte';
+	import Toggle from '../controls/Toggle.svelte';
 	import WordField from '../controls/WordField.svelte';
+	import { putDown } from '../made.svelte';
 	import { Stage } from '../stage.svelte';
 	import { forgetWord } from '../word';
+	import Recipe from './Recipe.svelte';
 
 	let { picker }: { picker: Snippet } = $props();
 
-	const words = ['MK.01', 'CELL', 'Hello', 'ALIVE', '산호'];
-	const defaults: ReactionParams = { word: 'MK.01', feed: 0.0367, kill: 0.0649, steps: 14, brush: 9 };
+	const words = ['Mk.01', 'Seeds', 'CELL', 'Alive', '산호'];
+	const defaults: ReactionParams = {
+		word: 'Mk.01',
+		...SCRIPT,
+		pace: 110,
+		brush: 3,
+		marks: true,
+		from: 'search'
+	};
+	const sources = [
+		{ value: 'search', label: 'Found' },
+		{ value: 'rule', label: 'By a rule' }
+	] as const;
 	let params = $state<ReactionParams>({ ...defaults });
-	let rate = $state(0);
-	let precision = $state('--');
+	let status = $state<ReactionStatus | null>(null);
+	let time = $state({ step: 0, going: false });
 
-	const nearest = $derived(
-		presets.reduce((best, preset) =>
-			Math.hypot((preset.feed - params.feed) * 4, preset.kill - params.kill) <
-			Math.hypot((best.feed - params.feed) * 4, best.kill - params.kill)
-				? preset
-				: best
-		)
-	);
-
-	const lab = new Stage<ReactionScene>({ start: () => (precision = lab.scene!.precision) });
+	const lab = new Stage<ReactionScene>({
+		start: () => lab.later(() => lab.scene?.seek()),
+		lost: () => (status = null)
+	});
 	const run = lab.mount(mountScene, (canvas) =>
 		createReactionScene(canvas, params, {
-			onStats: (f, s) => ([lab.fps, rate] = [f, s])
+			onStatus: (s) => (status = s),
+			onTime: (step, going) => {
+				if (step !== time.step || going !== time.going) time = { step, going };
+			},
+			onStats: (f) => (lab.fps = f)
 		})
 	);
+	const sowSoon = () => lab.later(() => lab.scene?.sow(), 120);
 
-	// The scene reads `params` by reference; changes only need to wake it.
-	$effect(() => {
-		void [params.feed, params.kill, params.steps, params.brush];
-		lab.scene?.wake();
+	const growing = $derived(status?.phase === 'growing');
+	const script = $derived(params.feed === SCRIPT.feed && params.kill === SCRIPT.kill);
+	const share = (v: number | null | undefined) =>
+		v === null || v === undefined ? '--' : `${(100 * v).toFixed(0)}%`;
+	const number = (v: number) => v.toLocaleString('en');
+	const readout = $derived.by(() => {
+		if (!status) return 'Chemistry';
+		if (status.phase === 'blank') return 'Chemistry / no word';
+		if (status.phase === 'failed') return 'Chemistry / failed';
+		if (status.phase === 'searching')
+			return `Searching / ${status.found === null ? `${status.letters} of ${status.of}` : share(status.found)}`;
+		return time.step === TERM && status.here !== null
+			? `Step ${TERM} / ${share(status.here)} alike`
+			: `Step ${number(time.step)}`;
 	});
-
-	// Debounced: a new word starts again from its seeds.
-	function sow(word: string, delay = 0) {
-		params.word = word;
-		lab.later(() => lab.scene?.reseed(), delay);
-	}
-
-	// Parameter map -----------------------------------------------------------
-	const W = 280;
-	const H = 180;
-	const toX = (feed: number) => ((feed - FEED_RANGE[0]) / (FEED_RANGE[1] - FEED_RANGE[0])) * W;
-	const toY = (kill: number) => H - ((kill - KILL_RANGE[0]) / (KILL_RANGE[1] - KILL_RANGE[0])) * H;
-	let dragging = false;
-
-	function pick(event: PointerEvent & { currentTarget: SVGSVGElement }) {
-		const rect = event.currentTarget.getBoundingClientRect();
-		const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-		const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
-		params.feed = +(FEED_RANGE[0] + x * (FEED_RANGE[1] - FEED_RANGE[0])).toFixed(4);
-		params.kill = +(KILL_RANGE[0] + (1 - y) * (KILL_RANGE[1] - KILL_RANGE[0])).toFixed(4);
-	}
+	const spoken = $derived.by(() => {
+		if (lab.unsupported || !status) return '';
+		if (status.phase === 'blank') return 'Type a word to grow.';
+		if (status.phase === 'failed') return 'The seeds could not be looked for.';
+		if (status.phase === 'searching') return `Looking for the seeds of “${status.word}”.`;
+		if (status.touched || !script || params.from === 'rule') return '';
+		return `${status.seeds} seeds were found that grow into “${status.word}”.`;
+	});
+	$effect(() => {
+		if (!growing || status!.touched || !script || params.from === 'rule') return;
+		if (status!.here !== null && status!.here > 0.7)
+			putDown(
+				'Chemistry',
+				status!.word,
+				`${status!.seeds} seeds that grow into it, ${share(status!.here)} alike`
+			);
+	});
+	const isDefault = $derived(
+		(Object.keys(defaults) as (keyof ReactionParams)[]).every((k) => params[k] === defaults[k])
+	);
 </script>
 
 <Instrument
-	label="Reaction–diffusion viewport"
-	hudLeft={`Gray–Scott / ${nearest.name}`}
-	hudRight={lab.fps ? `${lab.fps} fps · ${(rate / 1000).toFixed(1)}k steps/s` : '-- fps'}
+	label="A dish on which a few seeds grow into the word"
+	hudLeft={readout}
+	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
 	unsupported={lab.unsupported}
 	paused={lab.paused}
 	onreset={() => {
+		const same = params.word === defaults.word;
 		forgetWord();
 		Object.assign(params, defaults);
-		lab.scene?.reseed();
+		lab.later(() => (same ? lab.scene?.sow() : lab.scene?.seek()));
 	}}
-	resetDisabled={(Object.keys(defaults) as (keyof ReactionParams)[]).every(
-		(k) => params[k] === defaults[k]
-	)}
+	resetDisabled={isDefault}
 >
 	{#snippet stage()}
-		<canvas {@attach run} aria-hidden="true"></canvas>
-		<p class="sr-only">
-			A reaction–diffusion pattern growing out of “{params.word}”. Draw on it to seed new growth.
-		</p>
+		<canvas {@attach run} class:taking={growing} aria-hidden="true"></canvas>
+		<p class="sr-only" aria-live="polite">{spoken}</p>
 	{/snippet}
 
 	{#snippet controls()}
 		{@render picker()}
-		<WordField id="rd-word" medium="Chemistry" value={params.word} {words} onword={sow}>
-			The word is the seed, sown along its outline. Two rates decide what grows from it.
+		<WordField
+			id="rd-word"
+			medium="Chemistry"
+			value={params.word}
+			{words}
+			onword={(word, delay) => {
+				params.word = word;
+				lab.later(() => lab.scene?.seek(), delay);
+			}}
+		>
+			A few seeds that grow into the word, and then into a maze. Drag one of them, and see what
+			becomes of it. Anywhere else, a hand draws.
 		</WordField>
-		<div class="map-control">
-			<p class="map-label">
-				<span>Pearson map</span>
-				<span class="label tabular">F {params.feed.toFixed(4)} · k {params.kill.toFixed(4)}</span>
-			</p>
-			<svg
-				viewBox="0 0 {W} {H}"
-				class="map"
-				aria-hidden="true"
-				onpointerdown={(event) => {
-					dragging = true;
-					event.currentTarget.setPointerCapture(event.pointerId);
-					pick(event);
-				}}
-				onpointermove={(event) => dragging && pick(event)}
-				onpointerup={() => (dragging = false)}
-			>
-				{#each { length: 5 }, i}
-					<line x1={(W / 4) * i} x2={(W / 4) * i} y1="0" y2={H} class="grid-line" />
-					<line y1={(H / 4) * i} y2={(H / 4) * i} x1="0" x2={W} class="grid-line" />
-				{/each}
-				{#each presets as preset (preset.name)}
-					<g class="preset" class:near={preset === nearest}>
-						<circle cx={toX(preset.feed)} cy={toY(preset.kill)} r="3" />
-						<text x={toX(preset.feed) + 6} y={toY(preset.kill) + 3}>{preset.name}</text>
-					</g>
-				{/each}
-				<g class="cursor" transform="translate({toX(params.feed)} {toY(params.kill)})">
-					<line x1="-9" x2="9" />
-					<line y1="-9" y2="9" />
-					<circle r="5" />
-				</g>
-			</svg>
-			<div class="presets" role="group" aria-label="Presets">
-				{#each presets as preset (preset.name)}
-					<Chip
-						pressed={preset.feed === params.feed && preset.kill === params.kill}
-						onclick={() => {
-							params.feed = preset.feed;
-							params.kill = preset.kill;
-						}}>{preset.name}</Chip
-					>
-				{/each}
+		<div>
+			<Range
+				id="rd-time"
+				label="Time"
+				bind:value={() => time.step, (step) => lab.scene?.goTo(step)}
+				min={0}
+				max={END}
+				step={1}
+				format={(v) => (v === TERM ? 'the word' : `step ${number(v)}`)}
+				disabled={!growing}
+			/>
+			<div class="row">
+				<button
+					type="button"
+					class="button button--quiet"
+					aria-disabled={!growing}
+					onclick={() => lab.scene?.play(!time.going)}>{time.going ? 'Pause' : 'Play'}</button
+				>
+				<button
+					type="button"
+					class="button button--quiet"
+					aria-disabled={!growing}
+					onclick={() => lab.scene?.goTo(TERM)}>The word</button
+				>
+				<button
+					type="button"
+					class="button button--quiet"
+					aria-disabled={!growing}
+					onclick={() => lab.scene?.sow()}>Sow again</button
+				>
+				<button
+					type="button"
+					class="button button--quiet"
+					aria-disabled={!growing}
+					onclick={() => lab.scene?.nudge()}>Nudge a seed</button
+				>
 			</div>
 		</div>
-		<Range
-			id="rd-feed"
-			label="Feed rate F"
-			bind:value={params.feed}
-			min={FEED_RANGE[0]}
-			max={FEED_RANGE[1]}
-			step={0.0001}
-			format={(v) => v.toFixed(4)}
+		<div>
+			<Segmented
+				name="rd-from"
+				legend="Seeds"
+				options={sources}
+				bind:value={
+					() => params.from,
+					(from) => {
+						params.from = from;
+						lab.scene?.sow();
+					}
+				}
+			/>
+			<dl class="both">
+				<div><dt>Found</dt><dd>{share(status?.found)} alike</dd></div>
+				<div><dt>By a rule</dt><dd>{share(status?.rule)} alike</dd></div>
+			</dl>
+			<p class="note">
+				The rule lays a seed in the middle of every stroke, as much too short as its ends will grow.
+				Yet ends that meet may push each other away.
+			</p>
+		</div>
+		<Toggle
+			id="rd-marks"
+			label="Mark the seeds"
+			bind:checked={
+				() => params.marks,
+				(marks) => {
+					params.marks = marks;
+					lab.scene?.wake();
+				}
+			}
+		/>
+		<Recipe
+			value={params}
+			onpick={(recipe) => {
+				Object.assign(params, recipe);
+				sowSoon();
+			}}
 		/>
 		<Range
-			id="rd-kill"
-			label="Kill rate k"
-			bind:value={params.kill}
-			min={KILL_RANGE[0]}
-			max={KILL_RANGE[1]}
-			step={0.0001}
-			format={(v) => v.toFixed(4)}
-		/>
-		<Range
-			id="rd-steps"
-			label="Solver steps / frame"
-			bind:value={params.steps}
-			min={1}
-			max={32}
-			step={1}
-			format={(v) => String(v)}
+			id="rd-pace"
+			label="Steps in a second, until the word"
+			bind:value={params.pace}
+			min={20}
+			max={600}
+			step={10}
+			format={number}
 		/>
 		<Range
 			id="rd-brush"
-			label="Brush radius"
+			label="Brush"
 			bind:value={params.brush}
-			min={3}
-			max={24}
-			step={1}
-			format={(v) => `${v} tx`}
+			min={2}
+			max={12}
+			step={0.5}
+			format={(v) => `${v} cells`}
 		/>
-		<div>
-			<button type="button" class="button button--quiet wide" onclick={() => lab.scene?.reseed()}>
-				Grow it again
-			</button>
-		</div>
 	{/snippet}
 
 	{#snippet telemetry()}
 		<dl>
-			<div><dt>Frame rate</dt><dd>{lab.fps || '--'} fps</dd></div>
-			<div><dt>Solver</dt><dd>{rate ? `${(rate / 1000).toFixed(1)}k/s` : '--'}</dd></div>
-			<div><dt>Stencil</dt><dd>9-point</dd></div>
-			<div><dt>Precision</dt><dd>{precision}</dd></div>
+			<div><dt>Seeds</dt><dd>{status?.seeds || '--'}</dd></div>
+			<div><dt>The word</dt><dd>step {TERM}</dd></div>
+			<div><dt>Alike</dt><dd>{share(status?.here)}</dd></div>
+			<div><dt>Found in</dt><dd>{status?.took ? `${(status.took / 1000).toFixed(1)} s` : '--'}</dd></div>
 		</dl>
 	{/snippet}
 </Instrument>
 
 <style>
-	.map-label {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-3);
-		margin-bottom: var(--space-3);
-		font-size: var(--text-small);
-		font-weight: 520;
-	}
-
-	.map {
-		display: block;
-		width: 100%;
-		height: auto;
-		border: var(--hairline) solid var(--line);
-		border-radius: var(--radius-m);
-		background: var(--bg-raised);
-		cursor: crosshair;
+	/* A hand draws here, in every direction. */
+	canvas {
 		touch-action: none;
 	}
 
-	.grid-line {
-		stroke: var(--line);
-		stroke-width: 1;
+	.taking {
+		cursor: crosshair;
 	}
 
-	.preset circle {
-		fill: var(--fg-3);
-	}
-
-	.preset text {
-		fill: var(--fg-3);
-		font-family: var(--font-mono);
-		font-size: 9px;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
-
-	.preset.near circle,
-	.preset.near text {
-		fill: var(--fg);
-	}
-
-	.cursor line,
-	.cursor circle {
-		stroke: var(--accent);
-		stroke-width: 1.25;
-		fill: none;
-	}
-
-	.presets {
+	.row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-1);
+		gap: var(--space-2);
 		margin-top: var(--space-3);
 	}
 
-	.wide {
-		width: 100%;
+	.button[aria-disabled='true'] {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.both {
+		margin-top: var(--space-3);
+		font-size: var(--text-small);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.both div {
+		display: flex;
+		justify-content: space-between;
+		padding-block: var(--space-1);
 	}
 </style>

@@ -1,16 +1,13 @@
 /**
  * Optimal transport: the cheapest way to move one pile of light into another.
  *
- * Even light falls on a pane; a word should appear on the table. Many maps
- * would carry the first to the second. The one that moves the light least, as
- * the square of the distance, is the gradient of a convex function (Brenier,
- * 1991): it never folds or crosses itself, so a single smooth piece of glass
- * can do it.
+ * Of all maps from even light to a word, the one that moves the light least, as the square of the
+ * distance, is the gradient of a convex function (Brenier, 1991): it never folds or crosses itself,
+ * so a single smooth piece of glass can do it.
  *
- * Found here by the back-and-forth method (Jacobs & Léger, 2020). Both piles
- * have a potential; each is improved in turn by one step along the slope of
- * the dual problem, and handed to the other side through the c-transform,
- * which costs one pass along the rows and one along the columns.
+ * Found by the back-and-forth method (Jacobs & Léger, 2020). Both piles have a potential; each is
+ * improved in turn by one step along the slope of the dual problem, and handed to the other side
+ * through the c-transform, one pass along the rows and one along the columns.
  */
 import { solvePoisson } from "./cosine";
 
@@ -22,10 +19,8 @@ export interface Grid {
 /** Cells are 1 / height across: the domain is width / height long and 1 high. */
 const sideOf = ({ height }: Grid) => 1 / height;
 
-/**
- * min over j of ½(x − xⱼ)² − f(xⱼ), at every x of the same line: the lower
- * envelope of as many parabolas (Felzenszwalb & Huttenlocher, 2012).
- */
+/** min over j of ½(x − xⱼ)² − f(xⱼ), at every x of the same line: the lower
+ * envelope of as many parabolas (Felzenszwalb & Huttenlocher, 2012). */
 function envelope(
   from: Float64Array,
   to: Float64Array,
@@ -97,10 +92,8 @@ export function displacement(psi: Float64Array, { width, height }: Grid) {
   return { dx, dy };
 }
 
-/**
- * Carries `mass` along x ↦ x − ∇ψ(x). Each cell travels as a patch, stretched
- * between its moved corners, and is sampled at least once per cell it covers.
- */
+/** Carries `mass` along x ↦ x − ∇ψ(x). Each cell travels as a patch, stretched
+ * between its moved corners, and is sampled at least once per cell it covers. */
 export function pushForward(
   mass: Float64Array,
   psi: Float64Array,
@@ -184,7 +177,7 @@ function double(field: Float64Array, { width, height }: Grid) {
   return out;
 }
 
-export interface TransportStep extends Grid {
+interface TransportStep extends Grid {
   /** Rounds so far, over all grids, and how many are planned. */
   round: number;
   rounds: number;
@@ -197,11 +190,8 @@ export interface TransportStep extends Grid {
 /** The part of a gain that a step of this length should bring, and what to do otherwise. */
 const [LEAST, MOST, SCALE] = [0.25, 0.75, 0.8];
 
-/**
- * Finds ψ that carries even light into `target`, on a coarse grid first and
- * on ever finer ones after it. Yields after every round, so the caller can
- * draw it, stop it, or simply take the last.
- */
+/** Finds ψ that carries even light into `target`, on a coarse grid first and then on finer ones.
+ * Yields after every round, so the caller can draw it, stop it, or take the last. */
 export function* transport(
   target: Float64Array,
   grid: Grid,

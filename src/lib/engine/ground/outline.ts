@@ -1,14 +1,11 @@
 /**
- * The outline of a picture as a drawing, so that a drum can be cut from wood.
- *
- * Marching squares: every square between four pixels says which of its sides
- * the edge crosses, and where, by how opaque the pixels are. The pieces are
- * then joined head to tail. What is inside stays on the same hand all the way
- * round, so letters and their holes run in opposite directions.
+ * The outline of a picture as a drawing, so that a drum can be cut from wood. Marching squares:
+ * every square between four pixels says which of its sides the edge crosses, and where. What is
+ * inside stays on the same hand all the way, so letters and their holes run in opposite directions.
  */
 type Point = [number, number];
 
-export interface Box {
+interface Box {
   left: number;
   top: number;
   width: number;
@@ -103,10 +100,8 @@ export function simplify(loop: Point[], within: number): Point[] {
   return loop.filter((_, i) => keep[i]);
 }
 
-/**
- * One path in an SVG, holes left open. It just fits a square of `side` millimetres, unless
- * `each` says how many of them a pixel is.
- */
+/** One path in an SVG, holes left open. It just fits a square of `side` millimetres, unless `each`
+ * says how many of them a pixel is. */
 export function toSvg(alpha: Uint8Array, width: number, height: number, side = 300, each = 0) {
   const all = loops(alpha, width, height).map((loop) => simplify(loop, 0.2));
   const xs = all.flatMap((loop) => loop.map(([x]) => x));

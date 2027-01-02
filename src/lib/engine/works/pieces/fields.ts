@@ -1,6 +1,5 @@
 /**
- * What a cause is made of: numbers, rows of numbers, and fields of cells. Each is described once, for
- * a coder that writes as well as for one that reads.
+ * What a cause is made of: numbers, rows and fields of cells, each described once for both ways.
  */
 import type { Coder } from "./coder";
 
@@ -22,12 +21,9 @@ const digitsOf = (size: number) =>
 /** The past that the learning guesser looks at. */
 const LOOKS = 32;
 
-/**
- * A row of whole numbers below 2³¹, of which each is usually near to what one would expect from those
- * before it. Who expects best changes along the row, so eight guessers go along, and the one that was
- * closest lately is believed. The last of them learns its own rule as it goes. Only how far the number
- * is from the guess is coded.
- */
+/** A row of whole numbers below 2³¹, each usually near to what those before it lead to expect.
+ * Eight guessers go along, the last of which learns its own rule, and the one that was closest
+ * lately is believed. Only how far the number is from the guess is coded. */
 export function numbers(coder: Coder, row: Int32Array, across = 0) {
   const guesses = new Float64Array(8);
   const off = new Float64Array(8);
@@ -111,11 +107,8 @@ export function numbers(coder: Coder, row: Int32Array, across = 0) {
 }
 const WHOLE = 65536;
 
-/**
- * Cells that are on or off, in rows and, for a solid, layers. Each reminds one of its neighbours that
- * were there before it: twelve of its own layer, nine of the layer below, and how far the last change
- * is.
- */
+/** Cells that are on or off, in rows and, for a solid, layers. Each reminds one of neighbours
+ * before it: twelve of its own layer, nine of the layer below, and how far the last change is. */
 export function cells(coder: Coder, field: Uint8Array, width: number, height: number) {
   const layer = width * height;
   let same = 0;

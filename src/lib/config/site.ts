@@ -4,11 +4,9 @@ export const siteConfig = {
   description:
     "A design engineering portfolio exploring digital products, interactive systems, WebGL, and motion with production-grade rigor.",
   url: {
-    /**
-     * Where the site is deployed, such as "https://example.com". While it is empty,
+    /** Where the site is deployed, such as "https://example.com". While it is empty,
      * whatever needs a full address is left out: canonical links, og:url and images,
-     * the addresses in structured data, the sitemap and the feed.
-     */
+     * the addresses in structured data, the sitemap and the feed. */
     origin: "",
     basePath: "",
   },

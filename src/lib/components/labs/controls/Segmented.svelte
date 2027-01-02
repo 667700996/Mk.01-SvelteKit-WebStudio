@@ -85,6 +85,12 @@
 			color var(--duration-2) var(--ease-out);
 	}
 
+	@media (pointer: coarse) {
+		span {
+			padding-block: var(--space-2);
+		}
+	}
+
 	label:hover span {
 		color: var(--fg);
 	}

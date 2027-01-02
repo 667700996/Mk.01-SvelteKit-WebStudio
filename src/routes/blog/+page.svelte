@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Categories from '$lib/components/journal/Categories.svelte';
 	import PostIndex from '$lib/components/journal/PostIndex.svelte';
 	import { formatDate } from '$lib/utils/format';
 	import type { PageData } from './$types';
@@ -67,27 +68,11 @@
 
 <div class="wrap">
 	<div class="toolbar">
-		<nav class="categories" aria-label="Categories">
-			<ul role="list">
-				<li>
-					<a
-						href={journalHref({ category: null })}
-						aria-current={!data.category ? 'page' : undefined}>All</a
-					>
-				</li>
-				{#each data.categories as entry (entry.slug)}
-					<li>
-						<a
-							href={journalHref({ category: entry.slug })}
-							aria-current={data.category === entry.slug ? 'page' : undefined}
-						>
-							{entry.name}
-							<span class="count tabular">{entry.count}</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</nav>
+		<Categories
+			categories={data.categories}
+			current={data.category}
+			hrefOf={(category) => journalHref({ category })}
+		/>
 
 		<form class="search" method="get" action="/blog" role="search" data-sveltekit-keepfocus>
 			<label for="journal-search" class="sr-only">Search the journal</label>
@@ -185,43 +170,6 @@
 		padding-block: var(--space-3);
 		border-top: var(--hairline) solid var(--fg);
 		border-bottom: var(--hairline) solid var(--line);
-	}
-
-	.categories ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		margin-left: calc(var(--space-3) * -1);
-	}
-
-	.categories a {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 2.75rem;
-		padding: 0 var(--space-3);
-		border-radius: 999px;
-		color: var(--fg-2);
-		font-size: var(--text-small);
-		transition:
-			color var(--duration-2) var(--ease-out),
-			background-color var(--duration-2) var(--ease-out);
-	}
-
-	.categories a:hover {
-		color: var(--fg);
-	}
-
-	.categories a[aria-current='page'] {
-		background: var(--bg-raised);
-		color: var(--fg);
-		box-shadow: inset 0 0 0 var(--hairline) var(--line);
-	}
-
-	.count {
-		color: var(--fg-3);
-		font-family: var(--font-mono);
-		font-size: var(--text-label);
 	}
 
 	.search {
@@ -375,18 +323,6 @@
 	@media (max-width: 47.99rem) {
 		.search {
 			flex-basis: 100%;
-		}
-
-		.categories ul {
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			scrollbar-width: none;
-			padding-right: var(--space-6);
-			mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-		}
-
-		.categories {
-			max-width: 100%;
 		}
 	}
 </style>

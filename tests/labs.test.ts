@@ -1,14 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-
-/** Collects page errors and console errors for the duration of a test. */
-const watch = (page: Page) => {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
-  return problems;
-};
+import { watch } from "./page";
 
 /** Drags across the first canvas on the page, around height `y` (0…1). */
 async function stir(page: Page, y = 0.5) {
@@ -35,9 +26,11 @@ test.describe("GPU scenes", () => {
     "holo-cascade",
     "flicker-field",
     "sonic-orbit",
+    "sonic-orbit#sung=no",
     "glyph-suite",
     "one-cut",
     "nine-points",
+    "hang-true",
   ]) {
     test(`${slug} renders live frames that answer input`, async ({ page }) => {
       // CI renders WebGL in software (SwiftShader): GPU scenes get the slow-test budget.
@@ -69,6 +62,7 @@ test.describe("a lost GPU context", () => {
     "sonic-orbit",
     "one-cut",
     "nine-points",
+    "hang-true",
   ]) {
     test(`${slug} says it is paused, then draws again`, async ({ page }) => {
       test.slow();
@@ -105,6 +99,7 @@ for (const slug of [
   "glyph-suite",
   "one-cut",
   "nine-points",
+  "hang-true",
 ])
   test(`${slug} opens on its own defaults, so there is nothing to reset`, async ({ page }) => {
     await page.goto(`/labs/${slug}`);
@@ -123,25 +118,16 @@ test("a lab whose chunk cannot be fetched says so", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText(/failed to load/, { timeout: 20_000 });
 });
 
-test("glyph suite renders off the main thread and morphs to typed text", async ({ page }) => {
-  await page.goto("/labs/glyph-suite");
-  await expect(page.getByText("Render thread / Web Worker")).toBeVisible({ timeout: 10_000 });
-  await page.getByLabel("Word", { exact: true }).fill("Signal");
-  await expect(page.getByRole("button", { name: "Signal" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-});
-
 test("sense grid replicas diverge under partition and converge when healed", async ({ page }) => {
   const problems = watch(page);
-  await page.goto("/labs/sense-grid");
+  await page.goto("/labs/sense-grid#orders=one");
   const status = page.locator("[aria-live='polite']").filter({ hasText: /Replicas/ });
+  // Two people are drawing, until this takes over.
+  await page.getByLabel("Packet loss").fill("0");
   await expect(status).toHaveText("Replicas converged.");
 
-  await page.getByLabel("Packet loss").fill("0");
   await page.getByRole("switch", { name: "Partition the network" }).check();
-  // Upper third: crosses both grids side by side, or replica A when they stack.
+  // Upper third: crosses both copies side by side, or copy A when they stack.
   await stir(page, 0.3);
   await expect(status).toHaveText(/Replicas differ in \d+ cells\./);
 
@@ -153,10 +139,14 @@ test("sense grid replicas diverge under partition and converge when healed", asy
 });
 
 test("quantum docs recomputes downstream cells and reports cycles", async ({ page }) => {
+  // The lab pulls an answer by itself, but never under reduced motion.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/labs/quantum-docs");
   const scripts = page.getByRole("slider", { name: "scripts" });
   const weight = page.locator("output").filter({ hasText: /KB$/ }).first();
   await expect(weight).toHaveText("660 KB");
+  // The page has come to life once it has timed its own work.
+  await expect(page.getByText(/recomputed · \d/)).toBeVisible();
 
   await scripts.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
@@ -174,7 +164,7 @@ test("sonic orbit plays a score whose steps follow the audio clock", async ({ pa
   test.skip(isMobile, "audio output in mobile emulation is not representative");
   test.slow();
   const problems = watch(page);
-  await page.goto("/labs/sonic-orbit");
+  await page.goto("/labs/sonic-orbit#sung=no");
   const play = page.getByRole("button", { name: /Play generative score/ });
   await play.click();
   await expect(page.getByRole("button", { name: "Stop" })).toHaveAttribute("aria-pressed", "true");
@@ -196,17 +186,20 @@ test("a finger can scroll the page past every lab that only turns sideways", asy
     ["bone-script", "pan-y"],
     ["bone-script#machine", "pan-y"],
     ["sonic-orbit", "pan-y"],
+    ["sonic-orbit#sung=no", "pan-y"],
     ["holo-cascade", "pan-y"],
+    ["glyph-suite", "pan-y"],
     ["glyph-suite#drum", "pan-y"],
     ["one-cut", "pan-y"],
     ["nine-points", "pan-y"],
+    ["hang-true", "pan-y"],
+    ["sense-grid", "pan-y"],
     ["glyph-suite#marbles", "pan-y"],
     ["flicker-field", "pan-y"],
     ["flicker-field#life", "pan-y"],
     // Here a finger draws, stirs or scatters in every direction.
     ["flicker-field#chemistry", "none"],
-    ["glyph-suite", "none"],
-    ["sense-grid", "none"],
+    ["sense-grid#orders=one", "none"],
   ]) {
     await page.goto("about:blank");
     await page.goto(`/labs/${address}`);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { savedBy } from "./page";
 
 // A word that carries a weight: grown, moved, saved, and proved.
 test.describe.configure({ timeout: 120_000 });
@@ -69,14 +70,7 @@ test("the weight moves by keys, by hand and by a click, and bone follows", async
 test("the outline is saved as one shape of a real size", async ({ page }) => {
   await page.goto("/labs/bone-script");
   await grown(page);
-  await page.evaluate(() => {
-    const create = URL.createObjectURL;
-    URL.createObjectURL = (file: Blob) => create(Object.assign(window, { file }).file);
-  });
-  const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save as SVG" }).click();
-  expect((await saved).suggestedFilename()).toBe("mk01-bone-script.svg");
-  const svg = await page.evaluate(() => (window as unknown as { file: Blob }).file.text());
+  const svg = await savedBy(page, "Save as SVG", "mk01-bone-script.svg");
   expect(svg).toMatch(
     /^<svg [^>]+ width="2[45]\d\.\d\dmm" height="1[3-6]\d\.\d\dmm" [^>]+><path fill-rule="evenodd" d="M[MLZ\d. -]+"\/><\/svg>\n$/,
   );

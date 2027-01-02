@@ -1,10 +1,10 @@
 {
   "slug": "caustic-lens",
   "title": "Caustic Lens",
-  "summary": "Type a word, and the page shapes clear glass whose focused light is that word. Or it carves one solid whose shadow is another word each time it turns.",
-  "tech": ["Optimal transport", "Snell’s law", "Voxel carving", "WebGL2"],
+  "summary": "Type a word. The page shapes glass that gathers light into it, carves a solid that has it for a shadow, or etches a pane that looks empty and writes it, and eight more, in laser light.",
+  "tech": ["Optimal transport", "Snell’s law", "Voxel carving", "Fourier optics", "WebGL2"],
   "status": "production",
   "links": {
-    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/optics"
+    "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/components/labs/caustic"
   }
 }

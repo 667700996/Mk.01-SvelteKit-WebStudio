@@ -163,9 +163,11 @@ describe("folds around disks", () => {
 
   it("can be shown on the way", () => {
     const { creased, flat, heights } = packed(star);
-    const short = finish(motion(creased, flat, heights));
-    const long = finish(motion(creased, flat, heights, 120));
-    expect(long.stretch.whole).toBeLessThan(0.6 * short.stretch.whole);
-    expect(long.stretch.whole).toBeLessThan(0.15);
+    // Around disks many folds meet in one point. Opened all at once they cannot agree.
+    const [apart, together] = [undefined, 0].map(
+      (spread) => finish(motion(creased, flat, heights, spread)).stretch.whole,
+    );
+    expect(apart).toBeLessThan(0.6 * together);
+    expect(apart).toBeLessThan(0.1);
   });
 });

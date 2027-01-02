@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TUNINGS } from "./chords";
-import { between, distances } from "./distance";
+import { between } from "../between";
+import { distances } from "./distance";
 import { discover, modes, type Level } from "./membrane";
 import { inlay, loops, simplify, toSvg } from "../ground/outline";
-import { solveSkins, type Bend, type Skin } from "./skins";
+import { bends, solveSkins, type Bend, type Skin, type SkinJob } from "./skins";
 import { polygonLevel } from "./twins";
 import { check, crossings, cut, mistuned, slopesOf, tune, type Tuning } from "./tune";
 
@@ -171,6 +172,15 @@ describe("a letter", () => {
   });
 });
 
+/** All that is ever said of a word: every skin as it is drawn, and then the bending of each. */
+const allOf = (job: SkinJob) => {
+  const drawn = [...solveSkins(job)] as Skin[];
+  return [
+    ...drawn,
+    ...drawn.filter(bends).flatMap(({ index }) => [...solveSkins({ ...job, bend: index })]),
+  ];
+};
+
 it("keeps two letters apart that both swell into the gap between them", () => {
   const [width, height] = [126, 65];
   // The second ring is turned round, so that the backs of both face each other.
@@ -179,7 +189,7 @@ it("keeps two letters apart that both swell into the gap between them", () => {
   const chords = [{ from: 0, to: width, ratios: [4, 5, 6] }];
   const picture = alpha.slice();
   const bent = new Map<number, Bend>();
-  for (const news of solveSkins({ alpha, width, height, finer: FINER, wanted: 3, chords })) {
+  for (const news of allOf({ alpha, width, height, finer: FINER, wanted: 3, chords })) {
     if (news.type !== "bend") continue;
     const before = bent.get(news.index)?.alpha ?? news.was!;
     inlay(picture, width * FINER, news, before, news.alpha);
@@ -202,7 +212,7 @@ it("hands over every letter as it was, and then as it became", () => {
     { from: 0, to: 64, ratios: [4, 5, 6] },
     { from: 64, to: 130, ratios: [10, 12, 15] },
   ];
-  const news = [...solveSkins({ alpha, width, height, finer: FINER, wanted: 12, chords })];
+  const news = allOf({ alpha, width, height, finer: FINER, wanted: 12, chords });
   const skins = news.filter((one): one is Skin => one.type === "skin");
   expect(skins.map(({ index, tuned }) => [index, !!tuned])).toEqual([
     [0, false],
@@ -221,13 +231,13 @@ it("hands over every letter as it was, and then as it became", () => {
     expect(new Set(tuned!.spots).size).toBe(3);
     for (const spot of tuned!.spots) expect(cells).toContain(spot);
   });
-  const bends = news.filter((one): one is Bend => one.type === "bend");
-  expect(bends[0].was).toHaveLength(bends[0].width * bends[0].height);
-  expect(bends[1].was).toBeUndefined();
+  const bent = news.filter((one): one is Bend => one.type === "bend");
+  expect(bent[0].was).toHaveLength(bent[0].width * bent[0].height);
+  expect(bent[1].was).toBeUndefined();
 
   // What was drawn is what was solved: a skin found in the last picture has the chord.
   [0, 1].forEach((index) => {
-    const { width: w, height: h, alpha: seen } = bends.findLast((one) => one.index === index)!;
+    const { width: w, height: h, alpha: seen } = bent.findLast((one) => one.index === index)!;
     const read = between(seen, w, h);
     const level: Level = (x, y) => read((x + 0.5) * FINER - 0.5, (y + 0.5) * FINER - 0.5) - 127.5;
     const [skin] = discover(level, w / FINER, h / FINER);

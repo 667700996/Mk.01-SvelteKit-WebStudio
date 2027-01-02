@@ -1,19 +1,15 @@
 /**
- * The drum equation on any shape: −∇²φ = λφ inside, φ = 0 on the outline.
- * Every λ is a pitch the shape can sound, and its φ is how the skin moves.
+ * The drum equation on any shape: −∇²φ = λφ inside, φ = 0 on the outline. Every λ is a pitch the
+ * shape can sound, and its φ is how the skin moves.
  *
  *   discover    grid cells inside the outline, one list per connected piece
  *   modes       Lanczos on A⁻¹, which meets the lowest pitches first
  *   countBelow  Sylvester's law of inertia: how many λ there are below σ
  *
- * Two things make it quick enough to run whenever you stop typing. A letter is a stroke:
- * number its cells in the order a wave would reach them, and neighbours are
- * about as far apart as the stroke is wide (twice that where the wave splits),
- * so the factors stay thin. And
- * the count is exact for the matrix, so a mode that Lanczos missed is noticed
- * and fetched.
- *
- * Pure functions, no DOM: the worker runs them, and so do the tests.
+ * A letter is a stroke: number its cells in the order a wave would reach them, and neighbours are
+ * about as far apart as the stroke is wide (twice that where the wave splits), so the factors stay
+ * thin. And the count is exact for the matrix, so a mode that Lanczos missed is noticed and
+ * fetched.
  */
 import { apply, dot, type Envelope, type Factor, factorise, solve } from "../ground/envelope";
 import { mulberry32 } from "../random";
@@ -60,12 +56,9 @@ export const STEPS = [
   [0, 1],
 ] as const;
 
-/**
- * Every connected piece of the shape that has at least `smallest` points,
- * left to right. The five-point Laplacian knows where between two points the
- * outline runs, and stays symmetric (Gibou, Fedkiw, Cheng and Kang, 2002).
- * It sees the shape at grid points only: a gap that none falls into is closed.
- */
+/** Every connected piece of the shape that has at least `smallest` points, left to right. The
+ * five-point Laplacian knows where between two points the outline runs, and stays symmetric (Gibou,
+ * Fedkiw, Cheng and Kang, 2002). A gap that no grid point falls into is closed. */
 export function discover(level: Level, width: number, height: number, smallest = 12): Membrane[] {
   const inside = new Uint8Array(width * height);
   for (let y = 1; y < height - 1; y++)
@@ -152,11 +145,8 @@ const add = (to: Float64Array, from: Float64Array, times: number) => {
 const scale = (x: Float64Array, by: number) => {
   for (let i = 0; i < x.length; i++) x[i] *= by;
 };
-/**
- * Takes everything along `against` out of x, and returns the length of what is
- * left. If that is much shorter, rounding is a real part of it: once more, and
- * twice is enough (Kahan and Parlett).
- */
+/** Takes everything along `against` out of x, and returns the length of what is left. Where that is
+ * much shorter, rounding is a real part of it: twice is enough (Kahan and Parlett). */
 export const purge = (x: Float64Array, ...against: Float64Array[][]) => {
   let before = Math.sqrt(dot(x, x));
   for (let pass = 0; ; pass++) {
@@ -167,11 +157,8 @@ export const purge = (x: Float64Array, ...against: Float64Array[][]) => {
   }
 };
 
-/**
- * Eigenvalues of a symmetric tridiagonal matrix by implicit QL, left in `d`;
- * `e` is destroyed. Returns the rows of the eigenvector matrix that `rows`
- * names: entry j of a row belongs to value j. One row costs far less than all.
- */
+/** Eigenvalues of a symmetric tridiagonal matrix by implicit QL, left in `d`; `e` is destroyed.
+ * Returns the rows of the eigenvector matrix that `rows` names, entry j for value j. */
 export function tridiagonal(d: Float64Array, e: Float64Array, rows: number[]) {
   const n = d.length;
   const Z = rows.map((i) => {
@@ -224,13 +211,9 @@ export function tridiagonal(d: Float64Array, e: Float64Array, rows: number[]) {
   return Z;
 }
 
-/**
- * The lowest `wanted` modes, and any that share the last one's pitch. Lanczos
- * builds a small tridiagonal copy of A⁻¹, whose largest eigenvalues, 1/λ,
- * settle first. One run can find only one of two equal pitches (a square has
- * many), so the count by inertia has the last word: while it is short, another
- * run looks where the found modes are not.
- */
+/** The lowest `wanted` modes, and any that share the last one's pitch. Lanczos builds a small copy
+ * of A⁻¹, whose largest eigenvalues, 1/λ, settle first. One run finds only one of two equal pitches
+ * (a square has many): while the count by inertia is short, another run looks elsewhere. */
 export function modes(skin: Membrane, wanted: number, tolerance = 1e-8): Modes {
   const { size } = skin;
   const goal = Math.min(wanted, size);

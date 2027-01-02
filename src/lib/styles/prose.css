@@ -1,7 +1,4 @@
-/*
- * Long-form typography for rendered Markdown/MDX. Scoped to `.prose` and
- * imported only by the article route, so it never ships with other pages.
- */
+/* Long-form typography for rendered Markdown, imported only by the article route. */
 
 .prose {
 	--prose-measure: 40.5rem; /* 36em at the 18px body size */

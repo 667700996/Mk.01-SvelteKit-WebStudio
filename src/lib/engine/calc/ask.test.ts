@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { leastChange, project, tidy } from "./ask";
+import { leastChange, project, spread, tidy } from "./ask";
 import { enclose, encloseSlopes, reach, type Range } from "./interval";
 import { Sheet } from "./sheet";
-import { answer, choices, compile, NotAsked, run, slopes } from "./tape";
+import { answer, run, slopes } from "./tape";
+import { choices, compile, NotAsked } from "./unroll";
 
 /** A small generator with a seed, so that a failure can be repeated. */
 function random(seed: number) {
@@ -260,6 +261,20 @@ describe("the least change", () => {
     expect(ask(3.5)!.x[0]).toBeCloseTo(4.5, 5);
     expect(ask(4)!.x[0]).toBeCloseTo(5, 5);
     expect(ask(9)).toBeNull();
+  });
+
+  it("sets out from points that are spread evenly, and never in step, for any number of inputs", () => {
+    const points = spread(11, 12);
+    for (let i = 0; i < 12; i++) {
+      // On every axis, each third of the range has some of them.
+      const thirds = points.map((point) => Math.floor(point[i] * 3));
+      expect(new Set(thirds), `axis ${i}`).toEqual(new Set([0, 1, 2]));
+      for (let j = 0; j < i; j++)
+        expect(
+          Math.max(...points.map((point) => Math.abs(point[i] - point[j]))),
+          `axes ${j} and ${i}`,
+        ).toBeGreaterThan(0.1);
+    }
   });
 
   it("is told in the fewest digits that will do", () => {

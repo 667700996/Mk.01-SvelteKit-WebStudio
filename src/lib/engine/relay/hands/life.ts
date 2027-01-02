@@ -2,12 +2,18 @@
 import { EITHER, past, plotsOf, ROOM, type Plot } from "../../life/past";
 import { step, type Field } from "../../life/rule";
 import { blank, HIGH, WIDE } from "../picture";
-import { count, type Hand } from "./hand";
+import { count, Nothing, type Hand } from "./hand";
 
 /** Points of the picture to a cell of Life. */
 export const CELL = 10;
 /** How many ways to lay the cells are tried. */
-const WAYS = 8;
+const WAYS = 2;
+/** A cell that is half ink may come out either way, and what comes of that looks frayed. So only
+ * where no past is found are those cells left open that are this close to half. */
+const OPEN = [0, 0.06, 0.12, 0.2];
+
+/** How many generations back a past is looked for. For hardly any word is a second one found. */
+const BACK = 1;
 
 /** A pattern, and how many generations later it is a picture. */
 export interface Past {
@@ -61,47 +67,45 @@ function* pastOf(seen: Uint8Array): Generator<void, Past> {
   yield;
 
   // Not every pattern has a past, or one that is found in time. Then the next best way is tried.
-  type Tried = { x: number; y: number; plots: Plot[]; lines: Field[][]; without: number };
+  type Tried = { x: number; y: number; plots: Plot[]; pasts: (Field | null)[]; without: number };
   let best: Tried | null = null;
-  const seenGoals = new Set<string>();
-  for (const { x, y } of ways) {
-    if (seenGoals.size === WAYS || best?.without === 0) break;
-    const goal: Field = {
-      width: wide,
-      height: high,
-      // Where a cell is half ink, either will do.
-      cells: Uint8Array.from({ length: wide * high }, (_, i) => {
-        const ink = share(x + (i % wide) * CELL, y + Math.floor(i / wide) * CELL);
-        return ink > 0.7 ? 1 : ink > 0.3 ? EITHER : 0;
-      }),
-    };
-    const name = goal.cells.join("");
-    if (seenGoals.has(name)) continue;
-    seenGoals.add(name);
-    const tried: Tried = { x, y, plots: plotsOf(goal), lines: [], without: 0 };
-    for (const [i, { goal: part }] of tried.plots.entries()) {
-      const work = past(part, { far: 2, effort: 6000, seed: i + 1 });
-      let one = work.next();
-      for (; !one.done; one = work.next()) yield;
-      tried.lines.push(one.value.line);
-      if (one.value.line.length < 2) tried.without += 1;
+  const known = new Set<string>();
+  for (const open of OPEN)
+    for (let k = 0, tries = 0; k < ways.length && tries < WAYS && best?.without !== 0; k++) {
+      const { x, y } = ways[k];
+      const goal: Field = {
+        width: wide,
+        height: high,
+        cells: Uint8Array.from({ length: wide * high }, (_, i) => {
+          const ink = share(x + (i % wide) * CELL, y + Math.floor(i / wide) * CELL);
+          return ink > 0.5 + open ? 1 : ink > 0.5 - open ? EITHER : 0;
+        }),
+      };
+      const name = goal.cells.join("");
+      if (known.has(name)) continue;
+      known.add(name);
+      tries += 1;
+      const plots = plotsOf(goal);
+      const pasts: (Field | null)[] = [];
+      for (const [i, plot] of plots.entries()) {
+        const work = past(plot.goal, { far: BACK, effort: 2500, seed: i + 1 });
+        let one = work.next();
+        for (; !one.done; one = work.next()) yield;
+        pasts.push(one.value.line[BACK] ?? null);
+      }
+      const without = pasts.filter((one) => !one).length;
+      if (without < plots.length && (!best || without < best.without))
+        best = { x, y, plots, pasts, without };
     }
-    if (tried.plots.length > tried.without && (!best || tried.without < best.without)) best = tried;
-  }
-  if (!best) throw new Error("no past was found");
-  const { plots, lines, without } = best;
-  const back = lines.reduce(
-    (least, { length }) => (length > 1 ? Math.min(least, length - 1) : least),
-    2,
-  );
+  if (!best) throw new Nothing("no past was found");
+  const { plots, pasts, without } = best;
 
   // One field for all plots, with room for what stands beside the word. Those without a past are not
   // in it: they will be missing.
   const room = { width: wide + 2 * ROOM.x + 4, height: high + 2 * ROOM.y + 4 };
   const before: Field = { ...room, cells: new Uint8Array(room.width * room.height) };
   plots.forEach((plot, k) => {
-    if (lines[k].length < 2) return;
-    lines[k][back].cells.forEach((on, i) => {
+    pasts[k]?.cells.forEach((on, i) => {
       const x = plot.x + (i % plot.goal.width) + ROOM.x + 2;
       const y = plot.y + Math.floor(i / plot.goal.width) + ROOM.y + 2;
       if (on === 1 && x >= 0 && y >= 0 && x < room.width && y < room.height)
@@ -110,7 +114,7 @@ function* pastOf(seen: Uint8Array): Generator<void, Past> {
   });
   return {
     before,
-    back,
+    back: BACK,
     left: best.x - (ROOM.x + 2) * CELL,
     top: best.y - (ROOM.y + 2) * CELL,
     without,
@@ -132,5 +136,18 @@ export const life: Hand<Past> = {
       picture: onSheet(before, left, top),
       said: `What it was ${count(back, "generation")} ago, ${count(cells, "cell")}${missing}`,
     };
+  },
+  /** Its cells where the picture has ink. */
+  take(seen, found) {
+    const { width, cells } = found.before;
+    const dark = cells.map((_, i) => {
+      const x = found.left + (i % width) * CELL;
+      const y = found.top + Math.floor(i / width) * CELL;
+      let ink = 0;
+      for (let v = Math.max(0, y); v < Math.min(HIGH, y + CELL); v++)
+        for (let u = Math.max(0, x); u < Math.min(WIDE, x + CELL); u++) ink += seen[v * WIDE + u];
+      return ink > CELL ** 2 / 2 ? 1 : 0;
+    });
+    return { ...found, before: { ...found.before, cells: dark }, without: 0 };
   },
 };

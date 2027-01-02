@@ -1,12 +1,10 @@
 /**
  * A sheet asked backwards: say what an answer should be, and find the inputs.
  *
- * Many inputs would do, so the question needs a second half: change the numbers
- * as little as possible. "Little" is measured in shares of what each number was,
- * squared and summed. The answer is found by projecting onto the tangent of the
- * formulas, again and again (Gauss–Newton), and each projection stays inside the
- * inputs' ranges by solving its dual, which has one unknown per goal however many
- * inputs there are.
+ * Many would do, so the numbers are to change as little as possible, in shares of what each was,
+ * squared and summed. The answer is projected onto the tangent of the formulas, again and again
+ * (Gauss–Newton). Each projection stays inside the ranges by solving its dual, one unknown per
+ * goal.
  */
 import { solve } from "../ground/linear";
 import { slopes, type Tape } from "./tape";
@@ -14,7 +12,6 @@ import type { Range } from "./interval";
 
 export interface Goal {
   tape: Tape;
-  /** What the answer should be. */
   want: number;
   /** How far off it may be and still count, such as half of the last digit shown. */
   within: number;
@@ -22,16 +19,14 @@ export interface Goal {
   met?: (x: readonly number[]) => boolean;
 }
 
-export interface Change {
+interface Change {
   x: number[];
   /** Root of the summed squares of the changes, each a share of its input's size. */
   size: number;
 }
 
-/**
- * The least change from `start` that meets every goal, or null if none was found. That is not
- * a proof that there is none: interval.ts gives those.
- */
+/** The least change from `start` that meets every goal, or null if none was found. That is not
+ * a proof that there is none: interval.ts gives those. */
 export function leastChange(
   goals: readonly Goal[],
   start: readonly number[],
@@ -87,15 +82,16 @@ export function leastChange(
     return here.miss <= 1 ? u : null;
   };
 
+  const points = spread(starts - 1, start.length);
   let best: number[] | null = null;
-  // From where the inputs are, then from points spread over all they could be, then from the
-  // seeds, which may stand on a step that no slope leads to.
+  // From where the inputs are, then from points all over, then from the seeds, which may stand on a
+  // step that no slope leads to.
   for (let n = 0; n < starts + seeds.length; n++) {
     const from =
       n === 0
         ? start.map(() => 0)
         : n < starts
-          ? low.map((l, i) => l + ((n * SPREAD[i % SPREAD.length] + 0.5) % 1) * (high[i] - l))
+          ? low.map((l, i) => l + points[n - 1][i] * (high[i] - l))
           : seeds[n - starts].map((v, i) => (v - start[i]) / sizes[i]);
     const u = settle(from);
     if (u && (!best || Math.hypot(...u) < Math.hypot(...best) - 1e-9)) best = u;
@@ -103,8 +99,16 @@ export function leastChange(
   return best && { x: at(best), size: Math.hypot(...best) };
 }
 
-/** Irrational steps, so that no two starting points line up. */
-const SPREAD = [0.8566748838545029, 0.733891856627126, 0.6287067210378087, 0.5385972572236101];
+/** `count` points spread evenly over a cube of `axes` sides of 1. On each axis the step is the
+ * square root of a prime (Richtmyer, 1951): independent of each other and of 1, so no axes go in
+ * step. */
+export function spread(count: number, axes: number): number[][] {
+  const primes: number[] = [];
+  for (let n = 2; primes.length < axes; n++) if (primes.every((prime) => n % prime)) primes.push(n);
+  return Array.from({ length: count }, (_, n) =>
+    primes.map((prime) => (0.5 + (n + 1) * Math.sqrt(prime)) % 1),
+  );
+}
 
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 
@@ -113,12 +117,8 @@ interface Row {
   aim: number;
 }
 
-/**
- * The point nearest to nought with row · u = aim for every row and low ≤ u ≤ high.
- *
- * That point is always clamp(Σ λ·row): each input moves by its pull until it meets an end. The
- * λ that fits maximises a concave function, which Newton's method climbs.
- */
+/** The point nearest to nought with row · u = aim for every row and low ≤ u ≤ high. It is always
+ * clamp(Σ λ·row), and the right λ maximises a concave function, climbed by Newton's method. */
 export function project(rows: readonly Row[], low: readonly number[], high: readonly number[]) {
   const pulled = (lambda: readonly number[]) =>
     low.map((_, i) => rows.reduce((s, { row }, j) => s + lambda[j] * row[i], 0));

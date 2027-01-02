@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { siteConfig } from '$lib/config/site';
 	import Opening from '$lib/components/ui/Opening.svelte';
-	import Plate, { plateForProject } from '$lib/components/ui/Plate.svelte';
+	import Still from '$lib/components/ui/Still.svelte';
 	import { pad } from '$lib/utils/format';
 
 	let { data } = $props();
+
+	/** The labs that made the pictures of the projects' names. */
+	const drawnBy: Record<string, string> = {
+		'mk-01': 'Glyph Suite',
+		'mk-02': 'One Cut',
+		'mk-03': 'Sonic Orbit'
+	};
 </script>
 
 <header class="wrap intro">
@@ -50,13 +57,9 @@
 	{#each data.projects as project, index (project.slug)}
 		<article class="project" id={project.slug} aria-labelledby="{project.slug}-title">
 			<a class="plate-host plate-link" href="/work/{project.slug}" tabindex="-1" aria-hidden="true">
-				<Plate
-					kind={plateForProject[project.slug] ?? 'orbital'}
-					index={project.title}
-					caption={project.type}
-					ratio="16 / 9"
-					name="plate-{project.slug}"
-				/>
+				<div style:view-transition-name="plate-{project.slug}">
+					<Still name={project.slug} caption="Made in Labs, by {drawnBy[project.slug]}" />
+				</div>
 			</a>
 			<div class="grid info" data-reveal>
 				<p class="label number">{pad(index + 1)}</p>
@@ -172,11 +175,11 @@
 		display: block;
 	}
 
-	.plate-link :global(.plate) {
+	.plate-link :global(.still) {
 		transition: transform var(--duration-4) var(--ease-out);
 	}
 
-	.plate-link:hover :global(.plate) {
+	.plate-link:hover :global(.still) {
 		transform: scale(0.995);
 	}
 

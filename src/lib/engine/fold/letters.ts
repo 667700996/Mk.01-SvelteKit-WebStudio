@@ -1,10 +1,9 @@
 /**
- * A word as an outline to cut. Capitals, figures and Hangul are drawn with this lab's own pen. For any
- * other sign the page's typeface is the model: its contour is traced again with few straight edges, from
- * one point of a grid to another. Edges of the same few directions, all on one grid, share their folds. A
- * free drawing of the same sign would need many times more.
+ * A word as an outline to cut. Capitals, figures and Hangul are drawn with this lab's own pen. Any
+ * other sign is traced from the page's typeface with few straight edges, of few directions, from
+ * one point of a grid to another: such edges share their folds.
  *
- * Which edges, is a matter of the shortest way: each edge costs what it strays from the contour, and
+ * Which edges, is a matter of the shortest way: each costs what it strays from the contour, and
  * something for being there at all. The cheapest closed way around is found, not guessed.
  */
 import { loops } from "../ground/outline";
@@ -16,7 +15,7 @@ import { outlined, PEN } from "./pen";
 import { areaOf, type Shape } from "./shape";
 
 /** One sign, with its left edge at 0. The line that capitals stand on is at 0 too. */
-export interface Glyph {
+interface Glyph {
   loops: Point[][];
   width: number;
   /** A space comes before it. */

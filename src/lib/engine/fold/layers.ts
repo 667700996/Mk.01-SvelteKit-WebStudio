@@ -1,21 +1,20 @@
 /**
- * Which part of the folded sheet lies on which. Paper does not pass through paper, and that is all
- * there is to say about it:
+ * Which part of the folded sheet lies on which. Paper does not pass through paper:
  *
  *   · where a facet lies across a fold, it is above both sides of the fold or below both;
  *   · two folds that lie on each other lie side by side or one inside the other;
  *   · nothing lies above itself, by whatever detour.
  *
- * To find such an order is as hard as any riddle of yes and no (Bern and Hayes, 1996), so a solver of
- * riddles gets it. The first rule says that two answers are the same one. It is used up before the
- * search begins: a word has a hundred thousand pairs of facets, and some thousand answers are left.
- * The third would take millions of clauses. The solver is only told of the circles it walks into.
+ * To find such an order is hard (Bern and Hayes, 1996), so a solver of yes-and-no riddles gets it.
+ * The first rule says that two answers are the same one, and is used up before the search: a
+ * hundred thousand pairs of facets leave some thousand answers. The third would take millions of
+ * clauses, so the solver is only told of the circles it walks into.
  */
 import { createSolver, not } from "../ground/logic";
 import type { Point } from "../ground/planar";
 import type { Facet, Flat, Fold } from "./flat";
 
-export type Verdict =
+type Verdict =
   /** The height of every facet in the stack: 0 is the lowest. */
   | { answer: "yes"; heights: Int32Array }
   /** Proven: there is no such order. */
@@ -23,7 +22,7 @@ export type Verdict =
   /** Neither was found in the time there was. */
   | { answer: "open" };
 
-export interface Riddle {
+interface Riddle {
   /** Pairs of facets that lie on each other somewhere. */
   pairs: number;
   conflicts: number;
@@ -73,7 +72,7 @@ function overlap(a: readonly Point[], b: readonly Point[]) {
 }
 
 /** Whether a line runs through the inside of a convex area, and not only along its edge. */
-export function crosses(area: readonly Point[], from: Point, to: Point) {
+function crosses(area: readonly Point[], from: Point, to: Point) {
   let [first, last] = [0, 1];
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   for (let i = 0; i < area.length; i++) {
@@ -89,7 +88,7 @@ export function crosses(area: readonly Point[], from: Point, to: Point) {
 }
 
 /** Pairs of folds that lie on each other for more than a point, and join four different facets. */
-export function* nested(folds: readonly Fold[]): Generator<[Fold, Fold]> {
+function* nested(folds: readonly Fold[]): Generator<[Fold, Fold]> {
   for (let i = 0; i < folds.length; i++) {
     const { from, to, between } = folds[i];
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -108,10 +107,8 @@ export function* nested(folds: readonly Fold[]): Generator<[Fold, Fold]> {
   }
 }
 
-/**
- * Whether paper goes through paper with the facets at these heights: how often a facet lies between the
- * two sides of a fold that it lies across, or a fold is caught in another. None is a proof.
- */
+/** Whether paper goes through paper with the facets at these heights: how often a facet lies between the
+ * two sides of a fold that it lies across, or a fold is caught in another. None is a proof. */
 export function clashes({ facets, folds }: Flat, heights: ArrayLike<number>): number {
   const boxes = facets.map(({ corners }) => boxOf(corners));
   let count = 0;

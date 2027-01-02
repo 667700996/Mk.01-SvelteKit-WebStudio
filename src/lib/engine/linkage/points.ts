@@ -1,20 +1,19 @@
 /**
  * Nine points and a machine of four bars, as equations.
  *
- * Two arms stand on the table at a and b. A plate joins their ends, and carries the pen. Seen from the
- * pen, the ends of the arms are at x and y while the pen is on the first point. When it is on another,
- * d further on, the plate has turned by some angle, and the arms are still as long as before:
+ * Two arms stand on the table at a and b. A plate joins their ends, and carries the pen. Seen from
+ * it, the ends of the arms are at x and y while the pen is on the first point. When it is on
+ * another, d further on, the plate has turned, and the arms are as long as before:
  *
  *   |d + t x − a| = |x − a|    and    |d + t y − b| = |y − b|,    with t on the unit circle
  *
- * Every length is written with a number and its conjugate, and then the conjugates are let go: X, A,
- * Y, B, D and T are numbers of their own. What was geometry becomes polynomials, and those have a
- * fixed number of answers over the complex numbers. Each equation is linear in t and T:
+ * Every length is written with a number and its conjugate, and then the conjugates are let go: X,
+ * A, Y, B, D and T are numbers of their own. The equations are polynomials then, with a fixed
+ * number of answers over the complex numbers, and linear in t and T:
  *
  *   p t + q T + r = 0    with p = x (D − A),  q = X (d − a),  r = d D − a (D − X) − A (d − x)
  *
- * Two of them give t and T, and t T = 1 is what is left. One equation for each further point, eight
- * in all, for eight unknowns.
+ * Two of them give t and T, and t T = 1 is what is left: eight equations for eight unknowns.
  */
 import { createTracker, type Equations } from "../ground/homotopy";
 import type { Point } from "../ground/planar";
@@ -25,10 +24,8 @@ import { UNKNOWNS } from "./numbers";
 export const POINTS = 9;
 /** d D for every point but the first. */
 export const GIVENS = 2 * (POINTS - 1);
-/**
- * How many machines there are for nine points, counted in threes: every path is drawn by three of
- * them. Wampler, Morgan and Sommese found this number in 1992, and count.ts finds it again.
- */
+/** How many machines there are for nine points, counted in threes: every path is drawn by three of
+ * them. Wampler, Morgan and Sommese found this number in 1992, and count.ts finds it again. */
 export const ALL = 1442;
 
 /** What is given for nine points in the plane: there, D is the conjugate of d. */
@@ -42,7 +39,7 @@ export function givenBy(points: readonly Point[]): Float64Array {
 }
 
 /** The equations, written out, since it is done some five hundred times for each of 1,442 paths. */
-const ninePoints: Equations = {
+export const ninePoints: Equations = {
   easier,
   unknowns: UNKNOWNS,
   givens: GIVENS,

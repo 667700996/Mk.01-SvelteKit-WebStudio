@@ -1,14 +1,10 @@
 /**
  * Bounds that hold for every input at once (Moore, "Interval Analysis", 1966).
  *
- * The tape is read with ranges in place of numbers: each step gives a range that
- * is sure to hold every value the step can take. Every end is pushed outwards by
- * more than the rounding error, so the bound survives floating point. Reading it
- * backwards bounds every slope the same way, and an input whose slope never
- * changes sign puts the extreme at one end of its range, with no search.
- *
- * What is left is split in half, and the halves bounded again: branch and bound.
- * The result is a proof. Outside [low, high] there is no answer to be found.
+ * The tape is read with ranges for numbers, and every end is pushed outwards by more than the
+ * rounding error. Read backwards it bounds every slope, and an input whose slope never changes sign
+ * puts the extreme at one end of its range. What is left is split in half and bounded again. The
+ * result is a proof: outside [low, high] there is no answer to be found.
  */
 import { answer, type Op, type Tape } from "./tape";
 
@@ -79,10 +75,8 @@ function pow(a: Range, b: Range): Range {
   return a[0] >= 0 ? size : [-size[1], size[1]];
 }
 
-/**
- * Whether a remainder only climbs over the range. A remainder is exact, so if it ends higher than
- * it began, in less than one divisor, it has not started again on the way.
- */
+/** Whether a remainder only climbs over the range. A remainder is exact, so if it ends higher than
+ * it began, in less than one divisor, it has not started again on the way. */
 const calm = (a: Range, b: Range) =>
   fixed(b) &&
   b[0] !== 0 &&
@@ -224,12 +218,11 @@ export interface Reach {
   /** Seen: these choices of inputs give these. */
   found: Range;
   at: [low: number[], high: number[]];
-  /** Boxes bounded on the way. */
   boxes: number;
 }
 
 /** What is known beforehand of a question with conditions: which boxes break them, and how far others got. */
-export interface Hint {
+interface Hint {
   ruledOut: (box: readonly Range[]) => boolean;
   found: Range;
   at: Reach["at"];

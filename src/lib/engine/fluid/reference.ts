@@ -1,7 +1,6 @@
 /**
- * The inverse solver again, on the CPU, in float64, written for clarity and
- * for doubt: the page never loads it. Its gradient is checked against finite
- * differences to nine digits, and the GPU's gradient is checked against it.
+ * The inverse solver again, on the CPU, in float64: the page never loads it. Its gradient is
+ * checked against finite differences to nine digits, and the GPU's against it.
  *
  * One step of the flow, with a force f and a state (u, ρ):
  *
@@ -9,17 +8,17 @@
  *   u′ = A(w) w                 carry the velocity along itself
  *   ρ′ = A(w) ρ                 carry the ink
  *
- * A(w) reads each cell from where the flow came from, by bilinear weights. It
- * is linear in what it carries and differentiable in w, so the chain rule run
- * backwards over the tape gives dJ/df for every step at once:
+ * A(w) reads each cell from where the flow came from, by bilinear weights. It is linear in what it
+ * carries and differentiable in w, so the chain rule run backwards gives dJ/df for every step at
+ * once:
  *
  *   λw  = A(w)ᵀ λu′ − Σ_c (∇c at the source) λc′       c over u, v, ρ
  *   λρ  = A(w)ᵀ λρ′
  *   λu  = Tᵀ V P T λw           a projection is its own transpose
  *   ∂J/∂f = S V P T λw          and the gradient falls out half way
  *
- * Bilinear reads do not conserve ink, so J also holds every frame's total to
- * the word's, which adds one constant, drift · (Σρ − Σρ*) / cells, to each λρ.
+ * Bilinear reads do not conserve ink, so J also holds every frame's total to the word's, which adds
+ * one constant, drift · (Σρ − Σρ*) / cells, to each λρ.
  */
 import {
   bandwidth,
@@ -31,7 +30,7 @@ import {
   type InverseParams,
 } from "./spectral";
 
-export interface Problem {
+interface Problem {
   width: number;
   height: number;
   /** Ink at the first frame and at the last, row-major, 0…1. */

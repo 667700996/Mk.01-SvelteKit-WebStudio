@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../random";
-import { piecesOf, sow, type Plan } from "./plan";
+import { CLOSE, eyesOf, judge } from "./judge";
+import { careOf, compose, HEIGHT, piecesOf, sow, type Plan } from "./plan";
 import { costOf, planted, stepOnce, teachOnce } from "./reference";
 import {
   ALPHABET,
@@ -27,8 +28,9 @@ function setting() {
     const [x, y] = [i % width, Math.floor(i / width)];
     return (x >= 2 && x <= 3 && y >= 1 && y <= 6) || (x >= 7 && x <= 9 && y >= 3 && y <= 4) ? 1 : 0;
   });
-  const seeds = sow(target, width, height, ["L", "-"], [3, 8]);
-  const plan: Plan = { word: "L-", width, height, target, seeds, power: 18 };
+  const seeds = sow({ sign: "L", width, height, ink: target });
+  const care = careOf(target, width, height);
+  const plan: Plan = { word: "L-", width, height, target, care, seeds, power: 18 };
   const random = mulberry32(5);
   const rule = blankRule(random);
   for (let i = BIAS_AT; i < RULE_SIZE; i++) rule[i] = 0.04 * (random() - 0.5);
@@ -110,7 +112,7 @@ describe("the slopes of the rule", () => {
       moved[at] += by;
       let state: Float64Array = from;
       for (let t = 0; t < steps; t++) state = stepOnce(moved, state, plan, time + t);
-      return costOf(state, plan.target);
+      return costOf(state, plan);
     };
     const random = mulberry32(9);
     const some = [
@@ -145,30 +147,26 @@ describe("what is to grow", () => {
     }
   });
 
-  it("gives a letter the same genes wherever it stands, and no other the same", () => {
-    const ink = Float32Array.from({ length: 16 }, (_, i) => (i < 8 && i % 2 === 0 ? 1 : 0));
-    const [a, b, again] = sow(ink, 8, 2, [..."ABAC"], [0, 2, 4, 6]);
-    expect(a.holds).toEqual(again.holds);
+  it("gives a letter the same genes and the same drawing wherever it stands", () => {
+    // An upright and a bar that touch the next sign when they stand close.
+    const ink = Float32Array.from({ length: 6 * HEIGHT }, (_, i) => (i % 6 < 2 || i < 12 ? 1 : 0));
+    const glyph = (sign: string, at: number) => ({ sign, at, width: 6, height: HEIGHT, ink });
+    const word = compose("ABA", 24, [glyph("A", 1), glyph("B", 7), glyph("A", 13)]);
+    const [a, b, again] = word.seeds;
+    expect(word.seeds).toHaveLength(3);
+    expect(again).toEqual({ ...a, x: a.x + 12 });
     expect(a.holds).not.toEqual(b.holds);
+    expect(piecesOf(word.target, 24, HEIGHT)).toHaveLength(1);
+    const column = (x: number) => word.target.filter((_, i) => i % 24 === x);
+    for (let x = 0; x < 6; x++) expect(column(13 + x)).toEqual(column(1 + x));
+  });
+
+  it("has genes for every letter of the alphabet that no other has", () => {
     const all = [...ALPHABET].map((letter) => firstCell(`${letter}0`));
     all.forEach((one, i) => {
       for (const other of all.slice(0, i))
         expect(Math.hypot(...one.map((v, k) => v - other[k]))).toBeGreaterThan(1);
     });
-  });
-
-  it("cuts two letters apart that touch, where the least ink joins them", () => {
-    // Two stems under one bar, as in TT, and the same as one letter, as in a Π.
-    const both = Float32Array.from({ length: 20 * 8 }, (_, i) => {
-      const [x, y] = [i % 20, Math.floor(i / 20)];
-      const bar =
-        y === 7 && x > 0 && x < 19 && !(x === 10) ? 1 : y === 6 && x > 0 && x < 19 ? 0.8 : 0;
-      return x === 5 || x === 14 ? 1 : bar;
-    });
-    const two = sow(both, 20, 8, ["T", "T"], [5, 14]);
-    expect(two.map(({ x }) => x)).toEqual([5, 14]);
-    expect(two[0].holds).toEqual(two[1].holds);
-    expect(sow(both, 20, 8, ["Π"], [9.5])).toHaveLength(1);
   });
 
   it("begins an O on its left, however it falls on the grid", () => {
@@ -178,8 +176,127 @@ describe("what is to grow", () => {
         const [x, y] = [(i % 13) - 6 + nudge, Math.floor(i / 13) - 6];
         return Math.abs(Math.hypot(x, 0.8 * y) - 4) < 1 ? 1 : 0;
       });
-      const [{ x }] = sow(ring, 13, 13, ["O"], [6]);
+      const [{ x }] = sow({ sign: "O", width: 13, height: 13, ink: ring });
       expect(x).toBeLessThan(5);
     }
+  });
+
+  it("cares the more for a gap the narrower it is, up to a limit", () => {
+    const care = (gap: number, most?: number) => {
+      const bars = Float32Array.from({ length: 30 * 9 }, (_, i) =>
+        i % 30 < 8 || i % 30 >= 8 + gap ? 1 : 0,
+      );
+      return careOf(bars, 30, 9, most)[4 * 30 + 8];
+    };
+    // The bars are small pieces as well, and that counts for something by itself.
+    const alone = care(9);
+    expect(care(8) / alone).toBeCloseTo(2);
+    expect(care(5)).toBeGreaterThan(care(8));
+    expect(care(2) / alone).toBeCloseTo(4);
+    expect(care(2, 8) / alone).toBeCloseTo(8);
+  });
+
+  it("cares most for the mouth of a C, and more for a small piece than for a large one", () => {
+    const { ink } = drawing(C);
+    const care = careOf(ink, WIDE, C.length);
+    const at = (x: number, y: number) => care[y * WIDE + x];
+    // The mouth, the paper to the left of the letter, and its ink.
+    expect(at(8, 5)).toBeGreaterThan(2 * at(0, 5));
+    expect(at(8, 5)).toBeGreaterThan(2 * at(3, 5));
+    // A square as large as a full letter, and a dot.
+    const block = careOf(
+      new Float32Array(26 * 26).map((_, i) => inside(i, 26, 5, 20)),
+      26,
+      26,
+    );
+    const dot = careOf(
+      new Float32Array(26 * 26).map((_, i) => inside(i, 26, 11, 14)),
+      26,
+      26,
+    );
+    expect(dot[12 * 26 + 12]).toBeGreaterThan(2 * block[12 * 26 + 12]);
+  });
+});
+
+/** Row 0 is the lowest. The mouth is on the right. */
+const C = [
+  "............",
+  "..########..",
+  "..########..",
+  "..###..###..",
+  "..###.......",
+  "..###.......",
+  "..###.......",
+  "..###..###..",
+  "..########..",
+  "..########..",
+  "............",
+];
+const WIDE = C[0].length;
+const inside = (i: number, width: number, from: number, to: number) => {
+  const [x, y] = [i % width, Math.floor(i / width)];
+  return Math.min(x, y) >= from && Math.max(x, y) < to ? 1 : 0;
+};
+function drawing(rows: readonly string[]) {
+  const ink = Float32Array.from(rows.join(""), (sign) => (sign === "#" ? 1 : 0));
+  return { ink, width: WIDE, height: rows.length, power: ink.reduce((a, b) => a + b) };
+}
+
+describe("whether a word has grown", () => {
+  const { ink, width, height, power } = drawing(C);
+  const plan = { target: ink, width, height, power };
+  const changed = (rows: readonly string[]) => judge(drawing(rows).ink, plan);
+
+  it("accepts the drawing, and a rough edge", () => {
+    expect(judge(ink, plan)).toEqual({
+      off: 0,
+      closed: 0,
+      filled: 0,
+      lost: 0,
+      stray: 0,
+      right: true,
+    });
+    const rough = changed(C.map((row, y) => (y === 5 ? "..####......" : row)));
+    expect(rough.right).toBe(true);
+    expect(rough.off).toBeCloseTo(1 / power);
+  });
+
+  it("does not take an O for a C, though hardly a cell is wrong", () => {
+    const shut = changed(C.map((row, y) => (y > 3 && y < 7 ? "..###....#.." : row)));
+    expect(shut.off).toBeLessThan(CLOSE);
+    expect(shut).toMatchObject({ closed: 1, filled: 0, lost: 0, right: false });
+  });
+
+  it("misses an eye that has filled up, and a piece that is not there", () => {
+    const ring = C.map((row, y) => (y > 3 && y < 7 ? "..###..###.." : row));
+    const meant = { ...plan, target: drawing(ring).ink, power: drawing(ring).power };
+    const full = ring.map((row) => row.replace("###..###", "########"));
+    expect(judge(drawing(full).ink, meant)).toMatchObject({ filled: 1, right: false });
+    const blank = judge(new Float32Array(ink.length), plan);
+    expect(blank).toMatchObject({ off: 1, lost: 1, right: false });
+  });
+
+  it("leaves open what the drawing itself leaves open", () => {
+    // The mouth is half shut in the drawing, as that of a heavy e is: either way is right.
+    const half = Float32Array.from(ink, (v, i) => (i === 5 * WIDE + 8 ? 0.5 : v));
+    for (const at of [4, 5, 6]) half[at * WIDE + 8] = 0.5;
+    const unsure = { ...plan, target: half };
+    const shut = drawing(C.map((row, y) => (y > 3 && y < 7 ? "..###...#..." : row))).ink;
+    expect(judge(shut, unsure)).toMatchObject({ closed: 0, filled: 0 });
+    expect(judge(ink, unsure)).toMatchObject({ closed: 0, filled: 0 });
+    expect(judge(shut, plan)).toMatchObject({ closed: 1 });
+  });
+
+  it("sees ink that grew where there should be none, unless it is a speck", () => {
+    const beside = (ink: string) =>
+      changed(C.map((row, y) => (y === 5 ? row.slice(0, 8) + ink : row)));
+    expect(beside(".###")).toMatchObject({ stray: 1, lost: 0, right: false });
+    expect(beside(".#..")).toMatchObject({ stray: 0, right: true });
+  });
+
+  it("does not count a pinhole as an eye", () => {
+    const pierced = changed(C.map((row, y) => (y === 2 ? "..#.######.." : row)));
+    expect(pierced).toMatchObject({ closed: 0, right: true });
+    expect(eyesOf(drawing(C).ink, width, height)).toHaveLength(0);
   });
 });

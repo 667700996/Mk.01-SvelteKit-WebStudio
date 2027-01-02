@@ -1,10 +1,7 @@
 /**
  * A drawing with a broad pen: lines on a grid, and the outline of what a pen of one width leaves on
- * them. The pen has square ends and sharp corners.
- *
- * It is not only a matter of looks. Inside a stroke of one width, the folds are the line itself. Every
- * ledge where a stroke gets wider or narrower would add folds of its own, and paper that gets in the
- * way of itself. Letters drawn like this can be folded much more often than those of a typeface.
+ * them, with square ends and sharp corners. Inside a stroke of one width, the folds are the line
+ * itself. Every ledge would add folds of its own, and paper that gets in the way of itself.
  */
 import { plan, type Point } from "../ground/planar";
 

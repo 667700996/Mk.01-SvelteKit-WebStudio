@@ -2,8 +2,8 @@
 	import { siteConfig } from '$lib/config/site';
 	import EngineeringRecord from '$lib/components/home/EngineeringRecord.svelte';
 	import SignalField from '$lib/components/home/SignalField.svelte';
-	import Plate, { plateForProject } from '$lib/components/ui/Plate.svelte';
 	import SectionHead from '$lib/components/ui/SectionHead.svelte';
+	import Still from '$lib/components/ui/Still.svelte';
 	import { pad } from '$lib/utils/format';
 	import { labExperiments } from '$modules/labs';
 
@@ -130,13 +130,8 @@
 		{#each data.projects as project, index (project.slug)}
 			<li>
 				<a class="project grid plate-host" href="/work/{project.slug}" data-reveal>
-					<div class="project-plate">
-						<Plate
-							kind={plateForProject[project.slug] ?? 'orbital'}
-							index={project.title}
-							caption={project.name}
-							name="plate-{project.slug}"
-						/>
+					<div class="project-plate" style:view-transition-name="plate-{project.slug}">
+						<Still name={project.slug} />
 					</div>
 					<div class="project-info">
 						<p class="label project-meta">
@@ -178,14 +173,15 @@
 
 	<div class="engines" data-reveal>
 		<p class="label engines-head">
-			<span>Eight more engines, each written for its lab</span>
+			<span>{labExperiments.length} more engines, each written for its lab</span>
 			<a class="link" href="/labs">All labs</a>
 		</p>
 		<ol class="engine-list" role="list">
 			{#each labExperiments as lab, index (lab.slug)}
 				<li>
 					<a href="/labs/{lab.slug}">
-						<span class="label tabular">0{index + 1}</span>
+						<span class="engine-still"><Still name={lab.slug} /></span>
+						<span class="label tabular">{pad(index + 1)}</span>
 						<span class="engine-name">{lab.title}</span>
 						<span class="secondary engine-tech">{lab.tech.join(' · ')}</span>
 						<span class="arrow" aria-hidden="true">→</span>
@@ -439,11 +435,11 @@
 		grid-column: 1 / span 7;
 	}
 
-	.project-plate :global(.plate) {
+	.project-plate :global(.still) {
 		transition: transform var(--duration-4) var(--ease-out);
 	}
 
-	.project:hover .project-plate :global(.plate) {
+	.project:hover .project-plate :global(.still) {
 		transform: scale(0.992);
 	}
 
@@ -517,13 +513,20 @@
 
 	.engine-list a {
 		display: grid;
-		grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-		grid-template-areas: 'index name arrow' 'index tech arrow';
+		grid-template-columns: 9.5rem 1.5rem minmax(0, 1fr) auto;
+		grid-template-areas: '. . . .' 'still index name arrow' 'still index tech arrow' '. . . .';
+		grid-template-rows: 1fr auto auto 1fr;
 		align-items: baseline;
 		column-gap: var(--space-3);
 		row-gap: var(--space-1);
 		padding-block: var(--space-5);
 		border-bottom: var(--hairline) solid var(--line);
+	}
+
+	.engine-still {
+		grid-row: 1 / -1;
+		grid-column: 1;
+		margin-right: var(--space-3);
 	}
 
 	.engine-list .label {

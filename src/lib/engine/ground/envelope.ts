@@ -1,7 +1,6 @@
 /**
  * Symmetric matrices that keep near their diagonal, and equations with them. A row is stored from
- * its first number to the diagonal, and A = L D Lᵀ fills nothing outside of that envelope. So
- * whoever numbers the unknowns well gets thin factors: along a stroke, or outwards like a wave.
+ * its first number to the diagonal, and A = L D Lᵀ fills nothing outside of that envelope.
  */
 export interface Envelope {
   readonly size: number;
@@ -11,11 +10,8 @@ export interface Envelope {
   readonly values: Float64Array;
 }
 
-/**
- * Numbers what hangs together in the order in which a wave would reach it, last first (Cuthill and
- * McKee, 1969; George, 1971): neighbours get numbers that are near each other. Returns the number of
- * each.
- */
+/** Numbers what hangs together in the order in which a wave would reach it, last first (Cuthill and
+ * McKee, 1969; George, 1971): neighbours get numbers near each other. */
 export function numbered(neighbours: readonly (readonly number[])[]): Int32Array {
   const size = neighbours.length;
   const wave = (from: number, seen: Uint8Array) => {

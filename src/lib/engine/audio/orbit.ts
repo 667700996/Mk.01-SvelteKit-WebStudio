@@ -1,17 +1,12 @@
 /**
- * Sixteen thousand particles on orbital shells, drawn in one instanced call:
- * a four-vertex triangle strip, instanced once per particle. (Instancing a
- * single POINT is a slow path on ANGLE's Metal backend; quads are also free
- * of the driver's maximum point size.)
+ * Sixteen thousand particles on orbital shells in one instanced call: a four-vertex strip for each.
+ * (Instancing a single POINT is a slow path on ANGLE's Metal backend, and its size is limited.)
  *
- * Nothing about a particle is stored on the GPU except four random numbers:
- * its shell, its phase, the spectral band it listens to, and a jitter. Every
- * position is a closed-form function of time and the live FFT, evaluated in
- * the vertex shader — no transform feedback, no CPU simulation, no upload
- * per frame beyond 256 bytes of spectrum.
+ * The GPU keeps four random numbers of a particle: shell, phase, spectral band, jitter. Its
+ * position is a closed-form function of time and the live FFT: a frame uploads 256 bytes.
  */
 import { readTokens, rotateHue, type RGB } from "../color";
-import { createGL, createProgram } from "../gl";
+import { createGL, createInstances, createProgram, newTexture } from "../gl";
 import { mulberry32 } from "../random";
 import { createSurface } from "../surface";
 
@@ -33,6 +28,10 @@ out float vBand;
 out float vDepth;
 out vec2 vCorner;
 
+// How much a loud band and a kick swell a particle: a share of its size, and of its orbit.
+const vec2 SWELL = vec2(2.6, 0.6);
+const vec2 WIDEN = vec2(0.22, 0.08);
+
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
 
@@ -45,7 +44,7 @@ void main() {
   // Kepler's third law, loosely: inner shells orbit faster.
   float speed = 0.55 * pow(0.15 + shell, -1.5) * (0.7 + aSeed.w * 0.6) * 0.12;
   float angle = aSeed.y * 6.2831853 + uTime * speed;
-  float radius = mix(0.16, 1.0, shell) * (1.0 + energy * 0.22 + uPulse * 0.08 * (1.0 - shell));
+  float radius = mix(0.16, 1.0, shell) * (1.0 + energy * WIDEN.x + uPulse * WIDEN.y * (1.0 - shell));
 
   vec3 p = vec3(cos(angle) * radius, 0.0, sin(angle) * radius);
   p.y = sin(angle * 3.0 + aSeed.w * 6.2831853) * 0.05 * (0.3 + energy);
@@ -60,7 +59,7 @@ void main() {
 
   // The strip's corners come from gl_VertexID: no vertex buffer for the quad at all.
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
-  float size = uScale * (1.0 + energy * 2.6 + uPulse * 0.6 * (1.0 - shell)) / depth;
+  float size = uScale * (1.0 + energy * SWELL.x + uPulse * SWELL.y * (1.0 - shell)) / depth;
   gl_Position = vec4(screen + corner * size / uViewport, 0.0, 1.0);
   vCorner = corner;
 
@@ -81,20 +80,36 @@ in float vDepth;
 in vec2 vCorner;
 out vec4 outColor;
 
+// Cover of a particle whose band is silent, and of a loud one: on light paper, and in the dark.
+const vec2 ON_LIGHT = vec2(0.62, 1.0);
+const vec2 IN_DARK = vec2(0.5, 1.0);
+
 void main() {
   float d = length(vCorner) * 0.5;
   float alpha = smoothstep(0.5, 0.05, d);
   if (alpha <= 0.0) discard;
   vec3 color = mix(uLow, uHigh, vBand);
-  color = mix(color, uHot, smoothstep(0.55, 1.0, vEnergy));
-  float fog = clamp(1.6 - vDepth * 0.42, 0.25, 1.0);
-  float a = alpha * fog * mix(0.4, 1.0, vEnergy) * mix(0.9, 0.55, uDark);
+  color = mix(color, uHot, smoothstep(0.45, 1.0, vEnergy));
+  // The far side is fainter, and never gone.
+  float fog = clamp(1.7 - vDepth * 0.36, 0.45, 1.0);
+  vec2 cover = mix(ON_LIGHT, IN_DARK, uDark);
+  float a = alpha * fog * mix(cover.x, cover.y, smoothstep(0.0, 0.5, vEnergy));
   // Premultiplied output: additive in the dark, ink-on-paper in the light.
   outColor = vec4(color * a, a);
 }`;
 
 const MIN_PARTICLES = 1024;
 const START_PARTICLES = 4096;
+/** Across a particle in a silent band, in pixels, a unit away from the eye. */
+const SIZE = 7.5;
+
+/** What the ring moves to while nothing plays: swells that run outwards through the bands, as sharp
+ * as a voice would be, and weaker towards the air. Of a band, and the seconds gone by. */
+const LOUD = 190;
+const silence = (band: number, seconds: number) => {
+  const swell = 0.5 + 0.5 * Math.sin(band * 0.075 - seconds * 0.9);
+  return Math.round(LOUD * swell ** 3 * Math.exp(-band / 210));
+};
 
 export interface OrbitScene {
   pulse(): void;
@@ -121,29 +136,14 @@ export function createOrbitScene(
     const shell = Math.sqrt(random());
     seeds.set([shell, random(), Math.min(0.999, shell * 0.8 + random() * 0.2), random()], i * 4);
   }
-  const vao = gl.createVertexArray()!;
-  const buffer = gl.createBuffer()!;
-  gl.bindVertexArray(vao);
+  const { vao, buffer } = createInstances(ctx, [4]);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-  gl.vertexAttribDivisor(0, 1);
-  gl.bindVertexArray(null);
-  ctx.track(() => {
-    gl.deleteBuffer(buffer);
-    gl.deleteVertexArray(vao);
-  });
 
   // The spectrum: 256 bytes, re-uploaded each frame into a 256×1 R8 texture.
   const bins = 256;
   const idle = new Uint8Array(bins);
-  const texture = gl.createTexture()!;
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const texture = newTexture(gl);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, bins, 1, 0, gl.RED, gl.UNSIGNED_BYTE, idle);
   ctx.track(() => gl.deleteTexture(texture));
@@ -156,8 +156,8 @@ export function createOrbitScene(
     dark: 0,
   };
   let pulse = 0;
-  // Slow start: begin at a quarter and earn the rest, so a weak GPU never
-  // opens on its heaviest frame. A strong one reaches the full count in ~2 s.
+  // Begin at a quarter, so a weak GPU never opens on its heaviest frame. A strong one is full in ~2
+  // s.
   let active = Math.min(count, START_PARTICLES);
   let healthy = 0;
   const view = { yaw: 0.4, pitch: 0.42, targetYaw: 0.4, targetPitch: 0.42 };
@@ -189,11 +189,8 @@ export function createOrbitScene(
     frame({ dt, elapsed, reduced }) {
       const live = spectrum();
       if (!live) {
-        // Silence still breathes: a slow synthetic spectrum, so the piece idles gracefully.
-        for (let i = 0; i < bins; i++) {
-          const wave = 0.5 + 0.5 * Math.sin(i * 0.09 - elapsed * 1.1);
-          idle[i] = Math.round(70 * wave * Math.exp(-i / 140));
-        }
+        // Silence still breathes.
+        for (let i = 0; i < bins; i++) idle[i] = silence(i, elapsed);
       }
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, bins, 1, gl.RED, gl.UNSIGNED_BYTE, live ?? idle);
@@ -217,7 +214,7 @@ export function createOrbitScene(
       gl.uniform1f(u.uTime, elapsed);
       gl.uniform1f(u.uPulse, pulse);
       gl.uniform1f(u.uAspect, gl.drawingBufferWidth / gl.drawingBufferHeight);
-      gl.uniform1f(u.uScale, surface.size.dpr * 5.2);
+      gl.uniform1f(u.uScale, surface.size.dpr * SIZE);
       gl.uniform2f(u.uViewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.uniform2f(u.uView, view.yaw + elapsed * 0.04, view.pitch);
       gl.uniform3fv(u.uLow, palette.low);
@@ -225,7 +222,8 @@ export function createOrbitScene(
       gl.uniform3fv(u.uHot, palette.hot);
       gl.uniform1f(u.uDark, palette.dark);
       gl.bindVertexArray(vao);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, active);
+      // A picture that stands still is drawn once, and can have all of them.
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, reduced && !live ? count : active);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
 

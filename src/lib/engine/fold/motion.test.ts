@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { crossings, inItself } from "../../../../docs/tools/crossings.mjs";
 import { finish } from "../../../unit";
 import { CUT, FOLDED, momentOf, onwards, OPEN } from "./act";
 import { survey } from "./corridors";
 import { linesOf, printed } from "./creases";
 import { moved } from "./flat";
-import { glyphs, sheetOf } from "./letters";
+import { glyphs, sheetOf, sheetsFor } from "./letters";
 import { depthAt } from "./front";
 import { filmOf, LINE_LOOKS, LOOKS, type Mesh, meshOf, PAPER_LOOKS, resting, WIDE } from "./mesh";
 import { motion, waysOf } from "./motion";
@@ -73,32 +74,17 @@ describe("the way from flat to folded", () => {
     for (let k = 0; k < moves.count; k++) expect(Math.min(...heightAt(k))).toBeGreaterThan(-1e-4);
   });
 
-  it("comes to lie in the order that was found", () => {
-    // Nearly folded, a facet that belongs on another is above it already.
-    const middle = (face: number) =>
-      faces[face].reduce((sum, i) => sum + at(last - 3, i)[2], 0) / faces[face].length;
-    let [right, all] = [0, 0];
-    for (const { left, right: other } of edges) {
-      const [f, g] = [lying.facetOf[left], lying.facetOf[other]];
-      if (f < 0 || g < 0 || f === g) continue;
-      all += 1;
-      if (middle(left) > middle(other) === heights[f] > heights[g]) right += 1;
-    }
-    expect(right).toBeGreaterThan(0.8 * all);
-  });
-
-  it("bends every fold to the side that it is meant for", () => {
+  /** The length of folds that bend the way they should at a moment, and the other way. Flat ones have no side. */
+  const bentAt = (k: number) => {
     const ways = waysOf(sheet, lying, heights);
-    const early = 6;
     let [right, wrong] = [0, 0];
     edges.forEach(({ from, to, left, right: other }, edge) => {
       if (!ways[edge]) return;
       const middle = (face: number) =>
         [0, 1, 2].map(
-          (axis) =>
-            faces[face].reduce((sum, i) => sum + at(early, i)[axis], 0) / faces[face].length,
+          (axis) => faces[face].reduce((sum, i) => sum + at(k, i)[axis], 0) / faces[face].length,
         );
-      const [a, b, l, r] = [at(early, from), at(early, to), middle(left), middle(other)];
+      const [a, b, l, r] = [at(k, from), at(k, to), middle(left), middle(other)];
       const [u, v, w] = [b, l, r].map((p) => p.map((x, axis) => x - a[axis]));
       const across = [
         u[1] * v[2] - u[2] * v[1],
@@ -107,13 +93,59 @@ describe("the way from flat to folded", () => {
       ];
       // Above the plane of its neighbour is towards the eye.
       const above = across.reduce((sum, x, axis) => sum + x * w[axis], 0);
+      if (Math.abs(above) < 0.05 * Math.hypot(...across) * Math.hypot(...w)) return;
       const length = Math.hypot(...u);
       if (Math.sign(above) === -ways[edge]) right += length;
       else wrong += length;
     });
-    // The paper gives a little, and the shortest folds may give the most.
+    return { right, wrong };
+  };
+
+  it("bends every fold to the side that it is meant for, once all have begun", () => {
+    const { right, wrong } = bentAt(18);
     expect(right).toBeGreaterThan(100);
-    expect(wrong).toBeLessThan(0.02 * right);
+    expect(wrong).toBe(0);
+  });
+
+  it("comes to lie in the order that was found", () => {
+    // Nearly folded, what still stands open stands open to the right side.
+    for (const k of [22, 28]) {
+      const { right, wrong } = bentAt(k);
+      expect(right).toBeGreaterThan(80);
+      expect(wrong).toBe(0);
+    }
+    for (const k of [31, 34]) {
+      const { right, wrong } = bentAt(k);
+      expect(right).toBeGreaterThan(30);
+      // The paper gives a little, and the shortest folds may give the most.
+      expect(wrong).toBeLessThan(0.1 * right);
+    }
+    // And then nothing stands open any more.
+    expect(bentAt(38)).toEqual({ right: 0, wrong: 0 });
+  });
+
+  it("opens the folds that clasp most of the stack first, which keeps paper out of paper", () => {
+    // The count itself: two squares of two panels that cross in a line of length 1, and that lie side by side.
+    const square = (x: number, up: boolean) =>
+      [0, 1, 3, 2].map((n) => {
+        const [u, v] = [(n & 1) - 0.5, (n >> 1) - 0.5];
+        return up ? [x, u, v] : [u, v, 0];
+      });
+    const two = [0, 4].flatMap((n) => [
+      [n, n + 1, n + 2, n],
+      [n, n + 2, n + 3, n],
+    ]);
+    expect(crossings([...square(0, false), ...square(0.1, true)], two)).toBeCloseTo(1, 9);
+    expect(crossings([...square(0, false), ...square(0.6, true)], two)).toBe(0);
+
+    const word = finish(fold(survey(linesOf(sheetsFor("HELLO", "")[0]))))!;
+    const [apart, together] = [undefined, 0].map((spread) => {
+      const way = finish(motion(word.creased, word.flat, word.heights, spread));
+      const length = inItself(word.creased, word.flat.facetOf, way).reduce((sum, v) => sum + v, 0);
+      return { length, gives: way.stretch.whole };
+    });
+    expect(apart.length).toBeLessThan(0.6 * together.length);
+    expect(apart.gives).toBeLessThan(0.9 * together.gives);
   });
 });
 

@@ -1,8 +1,8 @@
 {
   "slug": "glyph-suite",
   "title": "Glyph Suite",
-  "summary": "A gas of marbles comes together as your word, by the laws of motion alone, and one nudge undoes it. Or the word is a drum: every letter rings with the pitches its own shape allows.",
-  "tech": ["Reversible dynamics", "Eigenvalues", "Web Workers", "OffscreenCanvas"],
+  "summary": "Thousands of grains go to your word on the shortest way for all of them together, proven. Marbles find it by the laws of motion alone. And as a drum, every letter rings with pitches of its own.",
+  "tech": ["Optimal transport", "Reversible dynamics", "Eigenvalues", "Web Workers"],
   "status": "production",
   "links": {
     "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine"

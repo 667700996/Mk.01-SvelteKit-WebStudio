@@ -6,7 +6,6 @@ export interface Kept {
   kind: Kind;
   said: string;
   bytes: Uint8Array<ArrayBuffer>;
-  /** When it was put here. */
   at: number;
 }
 

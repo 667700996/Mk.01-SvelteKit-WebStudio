@@ -1,9 +1,8 @@
 /**
- * What a word can be tuned to. The shape of a letter sets the intervals between
- * its pitches, and the tension of its skin sets how high they all are. So a chord
- * is asked of the outline, and its root of the tension.
+ * What a word can be tuned to. The shape of a letter sets the intervals between its pitches, and
+ * the tension of its skin how high they are: the one gives a chord, the other its root.
  */
-export interface Chord {
+interface Chord {
   name: string;
   /** The three lowest pitches, as whole numbers in just intonation. */
   ratios: readonly [number, number, number];

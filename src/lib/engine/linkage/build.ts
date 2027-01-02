@@ -1,11 +1,14 @@
 /**
- * Whether the parts get past each other. Two arms and a plate lie one above the other, each on a floor
- * of its own, and pins go through the floors between: one under each pivot, one at each joint, and
- * the pen, which has to reach the paper. There are six ways to stack three parts. For each of them
- * the machine is run once, to see how near any part comes to any pin that passes its floor.
+ * Whether the parts get past each other. Two arms and a plate lie one above the other, and pins go
+ * through the floors between: under each pivot, at each joint, and the pen, which reaches the
+ * paper. There are six ways to stack them, and in each other pins pass other parts.
+ *
+ * Something may happen between two moments. But a pin and a part that could meet always hang on one
+ * joint, so how far they are apart depends on one angle only, and a run takes that angle through
+ * all there is between its least and its most. So the nearest they come is found at once.
  */
 import type { Point } from "../ground/planar";
-import { poseOf, type Run, type Three } from "./machine";
+import { between, type Run, type Three } from "./machine";
 
 /** Millimetres: half the width of arms and plates, the pins, and the pen. */
 export const HALF = 4;
@@ -15,7 +18,7 @@ export const PEN = 2;
 export const AIR = 1;
 
 /** The floors of the first arm, the plate and the second arm, counted from the table. */
-export type Floors = readonly [number, number, number];
+export type Floors = readonly [first: number, plate: number, second: number];
 export const STACKS: readonly Floors[] = [
   [0, 2, 1],
   [1, 2, 0],
@@ -25,7 +28,7 @@ export const STACKS: readonly Floors[] = [
   [2, 0, 1],
 ];
 
-export interface Built {
+interface Built {
   floors: Floors;
   /** The least room between a part and a pin in a whole run, in millimetres. */
   room: number;
@@ -39,61 +42,127 @@ export function toBar([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) {
   return Math.hypot(x - ax - t * ux, y - ay - t * uy);
 }
 
-/** To a plate. It is a frame of three bars, so a pin may also pass through its window. */
-const toPlate = (p: Point, a: Point, b: Point, c: Point) =>
-  Math.min(toBar(p, a, b), toBar(p, b, c), toBar(p, c, a));
+/** The places of a machine: the pivots a and b, the ends of the arms over them, c and d, and the pen p. */
+type Name = "a" | "b" | "c" | "d" | "p";
+type Joint = Exclude<Name, "p">;
+/** A pin and a part, or two pins, that could run into each other. */
+interface Meeting {
+  pin: Name;
+  /** From where to where the part goes, or twice the same place for another pin. */
+  bar: readonly [Name, Name];
+  joint: Joint;
+  /** How near their middles may come to each other. */
+  thick: number;
+  /** Whether they meet at all, with the parts on these floors. */
+  on(floors: Floors): boolean;
+}
+const isBetween = (floor: number, from: number, to: number) =>
+  floor > Math.min(from, to) && floor < Math.max(from, to);
+/** A plate is a frame of three bars, so a pin may also pass through its window. */
+const PLATE = [
+  ["c", "d"],
+  ["d", "p"],
+  ["p", "c"],
+] as const;
+// prettier-ignore
+const MEETINGS: readonly Meeting[] = [
+  // The pen and the two posts all reach the table.
+  { pin: "p", bar: ["a", "a"], joint: "c", thick: PEN + PIN, on: () => true },
+  { pin: "p", bar: ["b", "b"], joint: "d", thick: PEN + PIN, on: () => true },
+  // The pen goes from the plate down to the paper.
+  { pin: "p", bar: ["a", "c"], joint: "c", thick: PEN + HALF, on: ([first, plate]) => first < plate },
+  { pin: "p", bar: ["b", "d"], joint: "d", thick: PEN + HALF, on: ([, plate, second]) => second < plate },
+  // A post goes from the table up to its arm.
+  { pin: "a", bar: ["b", "d"], joint: "b", thick: PIN + HALF, on: ([first, , second]) => second < first },
+  { pin: "b", bar: ["a", "c"], joint: "a", thick: PIN + HALF, on: ([first, , second]) => first < second },
+  ...PLATE.flatMap((bar): Meeting[] => [
+    { pin: "a", bar, joint: "c", thick: PIN + HALF, on: ([first, plate]) => plate < first },
+    { pin: "b", bar, joint: "d", thick: PIN + HALF, on: ([, plate, second]) => plate < second },
+  ]),
+  // A joint goes from its arm to the plate.
+  { pin: "c", bar: ["b", "d"], joint: "d", thick: PIN + HALF, on: ([first, plate, second]) => isBetween(second, first, plate) },
+  { pin: "d", bar: ["a", "c"], joint: "c", thick: PIN + HALF, on: ([first, plate, second]) => isBetween(first, second, plate) },
+];
 
-/** Moments of a run that are looked at. Between two of them no part moves by more than a little. */
-const LOOKS = 240;
+type Stretch = readonly [from: number, to: number];
 
-/** The best way to stack the three parts. */
-export function build(three: Three, turns: Run): Built {
-  const steps = turns.pen.length / 2;
-  const [a, b] = three.machine.pivots;
-  // What is nearest over the whole run, whatever the floors are.
-  const nearest = new Float64Array(9).fill(Infinity);
-  const [PEN_FIRST, PEN_SECOND, A_SECOND, B_FIRST, A_PLATE, B_PLATE, C_SECOND, D_FIRST, PEN_POSTS] =
-    nearest.keys();
-  const note = (which: number, distance: number) => {
-    if (distance < nearest[which]) nearest[which] = distance;
-  };
-  for (let look = 0; look < LOOKS; look++) {
-    const pose = poseOf(three, turns, (look * (steps - 1)) / LOOKS);
-    const [c, d] = pose.joints;
-    note(PEN_FIRST, toBar(pose.pen, a, c));
-    note(PEN_SECOND, toBar(pose.pen, b, d));
-    note(A_SECOND, toBar(a, b, d));
-    note(B_FIRST, toBar(b, a, c));
-    note(A_PLATE, toPlate(a, c, d, pose.pen));
-    note(B_PLATE, toPlate(b, c, d, pose.pen));
-    note(C_SECOND, toBar(c, b, d));
-    note(D_FIRST, toBar(d, a, c));
-    note(
-      PEN_POSTS,
-      Math.min(
-        Math.hypot(a[0] - pose.pen[0], a[1] - pose.pen[1]),
-        Math.hypot(b[0] - pose.pen[0], b[1] - pose.pen[1]),
-      ) + HALF,
-    );
+/** All angles that a part is seen at from another one in a whole run, where nought is how they lie
+ * at first. Where a run turns back the very last may lie between two steps, never as far on as the
+ * step beside it is long, so that much is added. */
+function stretchOf({ by }: Three, turns: Run, part: 1 | null, from: 0 | 2): Stretch {
+  const steps = turns.first.length;
+  const angle = (k: 0 | 1 | 2, at: number) =>
+    between(turns[by[k]] as Float64Array, at, turns.closed);
+  const last = turns.closed ? steps : steps - 1;
+  const seen = Float64Array.from(
+    { length: last + 1 },
+    (_, at) => (part === null ? 0 : angle(part, at)) - angle(from, at),
+  );
+  let [least, most] = [0, 0];
+  for (let at = 1; at <= last; at++) {
+    if (seen[at] < seen[least]) least = at;
+    if (seen[at] > seen[most]) most = at;
   }
-  const ways = STACKS.map((floors): Built => {
-    const [first, plate, second] = floors;
-    const between = (floor: number, from: number, to: number) =>
-      (floor > from && floor < to) || (floor > to && floor < from);
-    const rooms = [nearest[PEN_POSTS] - HALF - PIN - PEN];
-    const meets = (which: number, pin: number) => rooms.push(nearest[which] - HALF - pin);
-    // The pen goes from the plate down to the paper.
-    if (first < plate) meets(PEN_FIRST, PEN);
-    if (second < plate) meets(PEN_SECOND, PEN);
-    // A post goes from the table up to its arm.
-    if (second < first) meets(A_SECOND, PIN);
-    if (first < second) meets(B_FIRST, PIN);
-    if (plate < first) meets(A_PLATE, PIN);
-    if (plate < second) meets(B_PLATE, PIN);
-    // A joint goes from its arm to the plate.
-    if (between(second, first, plate)) meets(C_SECOND, PIN);
-    if (between(first, second, plate)) meets(D_FIRST, PIN);
-    return { floors, room: Math.min(...rooms) };
+  const beside = (at: number) =>
+    Math.max(...[at - 1, at + 1].map((other) => Math.abs((seen[other] ?? seen[at]) - seen[at])));
+  return [seen[least] - beside(least), seen[most] + beside(most)];
+}
+
+/** How near a pin comes to a bar that lies still, while it is turned about the origin from one
+ * angle to another: at an end of the turn, before an end or the middle of the bar, or where it runs
+ * into it. */
+export function nearest(pin: Point, [one, two]: readonly [Point, Point], [from, to]: Stretch) {
+  const [ux, uy] = [two[0] - one[0], two[1] - one[1]];
+  // The place on the line of the bar that is next to the origin.
+  const off = (one[0] * uy - one[1] * ux) / (ux * ux + uy * uy || 1);
+  const foot = Math.atan2(-off * ux || -ux, off * uy || uy);
+  // How far from there the pin runs into the line. Nought if it never does, and then there is where it is nearest.
+  const meets = Math.acos(Math.min(1, Math.hypot(off * ux, off * uy) / (Math.hypot(...pin) || 1)));
+  const rest = Math.atan2(pin[1], pin[0]);
+  const turn = 2 * Math.PI;
+  const angles = [
+    Math.atan2(one[1], one[0]),
+    Math.atan2(two[1], two[0]),
+    foot + meets,
+    foot - meets,
+  ]
+    .map((angle) => from + ((((angle - rest - from) % turn) + turn) % turn))
+    .filter((angle) => angle <= to);
+  return Math.min(
+    ...[from, to, ...angles].map((angle) => {
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      return toBar([c * pin[0] - s * pin[1], s * pin[0] + c * pin[1]], one, two);
+    }),
+  );
+}
+
+export function build(three: Three, turns: Run): Built {
+  const {
+    pivots: [a, b],
+    joints: [c, d],
+    pen: p,
+  } = three.machine;
+  const places: Record<Name, Point> = { a, b, c, d, p };
+  /** What is carried by the plate, or by the table, as seen from the arm that hangs on the same joint. */
+  const swings: Record<Joint, Stretch> = {
+    a: stretchOf(three, turns, null, 0),
+    b: stretchOf(three, turns, null, 2),
+    c: stretchOf(three, turns, 1, 0),
+    d: stretchOf(three, turns, 1, 2),
+  };
+  const rooms = MEETINGS.map(({ pin, bar, joint, thick }) => {
+    const seen = ([x, y]: Point): Point => [x - places[joint][0], y - places[joint][1]];
+    const [from, to] = swings[joint];
+    // A pivot is on the arm, and from there it is the plate that turns, and the other way round.
+    const back = (pin === "a" && joint === "c") || (pin === "b" && joint === "d");
+    const ends = [seen(places[bar[0]]), seen(places[bar[1]])] as const;
+    return nearest(seen(places[pin]), ends, back ? [-to, -from] : [from, to]) - thick;
   });
+  const ways = STACKS.map(
+    (floors): Built => ({
+      floors,
+      room: Math.min(...rooms.filter((_, i) => MEETINGS[i].on(floors))),
+    }),
+  );
   return ways.reduce((best, way) => (way.room > best.room ? way : best));
 }

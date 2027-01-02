@@ -1,15 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { watch } from "./page";
 import { routes } from "./routes";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 for (const route of routes) {
   test(`${route} renders cleanly`, async ({ page }) => {
-    const problems: string[] = [];
-    page.on("pageerror", (error) => problems.push(error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error") problems.push(message.text());
-    });
+    const problems = watch(page);
 
     const response = await page.goto(route);
     expect(response?.status()).toBe(200);

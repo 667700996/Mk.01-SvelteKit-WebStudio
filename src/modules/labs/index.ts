@@ -1,6 +1,6 @@
 import { getExperiment, type ExperimentContent } from "$content";
 
-export interface LabExperiment extends ExperimentContent {
+interface LabExperiment extends ExperimentContent {
   highlight: string;
 }
 
@@ -14,7 +14,11 @@ export const statusLabel: Record<LabExperiment["status"], string> = {
 const highlights: [slug: string, highlight: string][] = [
   [
     "caustic-lens",
-    "Neither the glass nor the solid knows the word: rays do. Both are worked out backwards from the light, then checked forwards, by two million rays or by the triangles of the finished solid, and either can be saved for a workshop.",
+    "Neither the glass nor the solid nor the hologram knows a word: light does. All three are worked out backwards from it, then checked forwards: by two million rays, by the triangles of the finished solid, or by adding up every wave that leaves the pane. And each can be saved for a workshop.",
+  ],
+  [
+    "hang-true",
+    "Type a word, and the page looks for its moulds: shapes so wrong that their own weight puts them right. Then it lets go. What was cast falls, swings, and comes to rest as the word you typed. On Earth, that is: turn gravity down to that of the Moon, and it reads something else.",
   ],
   [
     "one-cut",

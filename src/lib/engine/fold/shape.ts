@@ -1,6 +1,6 @@
 /**
- * What is to be cut out: closed loops of straight edges on a sheet of paper. Letters run
- * anticlockwise and their holes clockwise, so what falls out is always on the left.
+ * What is to be cut out: closed loops of straight edges. Letters run anticlockwise and their holes
+ * clockwise, so what falls out is always on the left.
  */
 import type { Point } from "../ground/planar";
 
@@ -95,10 +95,8 @@ export function apart(a: Point, b: Point, c: Point, d: Point) {
   return Math.min(away(a, c, d), away(b, c, d), away(c, a, b), away(d, a, b));
 }
 
-/**
- * The edges that are too tight to be cut free: they cross another, or come nearer than this to a corner
- * that is not theirs, to the rim of the sheet, or to their own other end.
- */
+/** The edges that are too tight to be cut free: they cross another, or come nearer than this to a corner
+ * that is not theirs, to the rim of the sheet, or to their own other end. */
 export function tight({ loops, width, height }: Shape, near: number): Side[] {
   const sides = sidesOf(loops);
   return sides.filter(({ from, to, next }, i) => {

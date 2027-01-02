@@ -1,8 +1,7 @@
 /**
- * Looks for a way to fold a sheet so that all edges of an outline lie on one line, and no paper goes
- * through paper. Any corridor of the sheet may be the root of all others, and each root gives other folds.
- * Those with the least folding come first. For each, the layers are read off the sheet, or else they
- * are a riddle for the solver. Whatever comes out is checked against the rules that paper has.
+ * Looks for a way to fold a sheet so that all edges of an outline lie on one line, and no paper
+ * goes through paper. Any corridor may be the root of all others; those with the least folding come
+ * first. The layers are read off the sheet, or left to the solver, and checked.
  */
 import { choices, type Survey } from "./corridors";
 import { type Creased, creased } from "./creases";
@@ -13,7 +12,6 @@ import { heightsOf } from "./stack";
 export interface Folded {
   creased: Creased;
   flat: Flat;
-  /** The place of every facet in the stack. */
   heights: Int32Array;
   /** The layers were read off the sheet, or found by the solver, or the sheet was packed with disks. */
   how: "read" | "solved" | "packed";
@@ -24,13 +22,10 @@ export interface Looking {
   conflicts: number;
 }
 
-/**
- * Roots to try, and how much work for each: dead ends, times the pairs of facets that each of them has
- * to think of. What works is found long before this, or rarely after. Where there is another way, as
- * there is for a single loop, it is not worth so long a look. On none of 344 sheets
- * that were tried for Korean words did anything come after the solver had given up twice, so that is
- * the end of a sheet.
- */
+/** Roots to try, and how much work for each: dead ends, times the pairs of facets that each has to
+ * think of. What works is found long before this, or rarely after. Where there is another way, as
+ * for a single loop, it is not worth so long a look. On none of 344 sheets for Korean words did
+ * anything come after the solver had given up twice: that is the end of a sheet. */
 const PATIENT = { roots: 4, work: 8e7 };
 const HASTY = { roots: 2, work: 5e6 };
 const GIVEN_UP = 2;

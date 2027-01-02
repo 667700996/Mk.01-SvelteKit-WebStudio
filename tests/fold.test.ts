@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reading } from "./page";
 import { inks, moved } from "./still";
 
 // One Cut finds how to fold a sheet so that one straight cut frees a word, and does it.
@@ -6,10 +7,6 @@ test.describe.configure({ timeout: 150_000 });
 
 const said = (page: Page) => page.locator(".stage [aria-live]");
 const hud = (page: Page) => page.locator(".hud");
-const reading = async (page: Page, name: string) => {
-  const row = page.locator(".telemetry dl > div").filter({ hasText: name });
-  return Number.parseFloat((await row.locator("dd").innerText()).replaceAll(",", ""));
-};
 const freed = (what: string) =>
   new RegExp(
     `^\\d+ facets fold flat\\. One straight cut through \\d+ layers frees ${what}, with nothing left of it uncut\\.$`,

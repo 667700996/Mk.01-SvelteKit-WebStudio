@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The nine labs together hold a synthesiser, two GPU solvers, a worker and a
+The eleven labs together hold a synthesiser, GPU solvers, workers and a
 parser. Loading all of them on any lab page would charge every visitor for
 code they never run.
 
@@ -12,8 +12,8 @@ code they never run.
 
 `src/lib/components/labs/registry.ts` maps each slug to a dynamic `import()`.
 The lab page's `load` awaits it, so the prerendered HTML holds the whole
-instrument and the page keeps its height when the engine starts. The glyph
-worker is emitted as a separate module worker.
+instrument and the page keeps its height when the engine starts. Every worker is
+emitted as a module of its own.
 
 Until 2026-12-29 the page awaited the import itself, behind a placeholder of
 the default stage's size. No single box fits eight different instruments, so

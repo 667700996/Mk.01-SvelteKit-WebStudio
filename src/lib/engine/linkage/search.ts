@@ -1,6 +1,6 @@
 /**
- * The search for all machines, round after round, on as many threads as there are. What is found is
- * here at once, and how much is still missing is always known.
+ * The search for all machines, round after round, on as many threads as there are. How much is
+ * still missing is always known.
  */
 import { createCrew } from "../desk";
 import { mulberry32 } from "../random";
@@ -12,7 +12,6 @@ import { WIDE } from "./numbers";
 import { givenBy } from "./points";
 import { linker, type LinkJob, type LinkNews } from "./work";
 
-/** A family of three machines, and the answer that it comes from. */
 export interface Found extends Family {
   z: Float64Array;
 }
@@ -22,12 +21,9 @@ export interface SearchStatus {
   arrived: number;
   /** While they are counted from nothing: how many were known after each round. */
   known: number[];
-  /** Whether the answers that are led here were counted on this device. */
+  /** Whether the answers that were led here had just been counted on this device. */
   own: boolean;
-  /** How many families get as far as each stage. */
   counts: number[];
-  /** In how many of them an arm goes all the way round, wherever its pen goes. */
-  cranks: number;
   /** Seconds, for the count and for the way to these points. */
   took: number;
 }
@@ -44,14 +40,12 @@ const portions = (names: ArrayLike<number>) =>
     ),
   );
 
-/** A family that has just arrived, and what it came from. */
 export interface Arrived {
   z: Float64Array;
   from: ArrayLike<number> | null;
 }
 
-export interface Search {
-  /** Finds all machines for these points. */
+interface Search {
   find(points: readonly Point[]): void;
   /** Counts them from nothing first, and goes on with what was counted. */
   count(points: readonly Point[]): void;
@@ -66,7 +60,6 @@ export function createSearch(
   known: () => Promise<Start>,
   on: {
     status(status: SearchStatus): void;
-    /** There is something new in `found`. */
     found(): void;
     /** More families are known, whether they can exist or not. */
     arrived?(some: readonly Arrived[]): void;
@@ -78,7 +71,6 @@ export function createSearch(
     known: [],
     own: false,
     counts: NOTHING(),
-    cranks: 0,
     took: 0,
   };
   const report = (change: Partial<SearchStatus>) => {
@@ -106,7 +98,7 @@ export function createSearch(
     const gathering = new Gathering(givenBy(within(points).unit), start.answers.length / WIDE);
     found = [];
     began = performance.now();
-    report({ phase: "finding", arrived: 0, counts: NOTHING(), cranks: 0, took: 0 });
+    report({ phase: "finding", arrived: 0, counts: NOTHING(), took: 0 });
     hear = (news) => {
       if (news.type !== "arrived") return;
       const before = found.length;
@@ -123,8 +115,7 @@ export function createSearch(
         });
       }
       const counts = NOTHING().map((_, stage) => found.filter((f) => f.stage >= stage).length);
-      const cranks = found.filter(({ forms }) => forms.some(({ kind }) => kind !== "rockers"));
-      report({ arrived: gathering.count, counts, cranks: cranks.length });
+      report({ arrived: gathering.count, counts });
       on.arrived?.(fresh);
       if (found.length > before) on.found();
     };
@@ -160,7 +151,6 @@ export function createSearch(
       arrived: 0,
       known: [...known],
       counts: NOTHING(),
-      cranks: 0,
       took: 0,
     });
     on.found();
@@ -207,6 +197,7 @@ export function createSearch(
     async find(next) {
       const mine = ++asked;
       points = next;
+      status.own = false;
       crew.stop();
       try {
         start ??= await known();

@@ -1,18 +1,14 @@
 /**
  * A last-writer-wins map: a state-based CRDT (Shapiro et al., 2011).
  *
- * Each key holds the value written with the greatest HLC stamp. Merge takes,
- * per key, the entry with the greater stamp — a join on a semilattice, so it
- * is commutative, associative and idempotent. Replicas may receive updates
- * late, twice, or in any order, and still converge to identical state.
- * Deletion is a write of `null` (a tombstone), so it, too, converges.
- *
- * `merge` returns the keys whose visible value changed, which is what a
- * renderer needs to repaint incrementally.
+ * Each key holds the value with the greatest HLC stamp. Merge is a join on a semilattice, so it is
+ * commutative, associative and idempotent: updates may come late, twice, or in any order. Deletion
+ * is a write of `null` (a tombstone), so it converges too. `merge` returns the keys whose visible
+ * value changed, for a renderer to repaint.
  */
 import { compare, RULES, type Stamp } from "./hlc";
 
-export interface Entry<V> {
+interface Entry<V> {
   value: V | null;
   stamp: Stamp;
 }
@@ -24,6 +20,7 @@ export class LWWMap<V> {
 
   constructor(private readonly rules = RULES) {}
 
+  /** Keys with something to see: deleted ones are kept, but not counted. */
   get size() {
     let n = 0;
     for (const entry of this.#entries.values()) if (entry.value !== null) n++;
@@ -57,17 +54,18 @@ export class LWWMap<V> {
     return Object.fromEntries(this.#entries);
   }
 
-  /** Entries newer than a stamp: a cheaper anti-entropy round. */
-  since(stamp: Stamp): Delta<V> {
-    const out: Delta<V> = {};
-    for (const [key, entry] of this.#entries) if (compare(entry.stamp, stamp) > 0) out[key] = entry;
-    return out;
+  /** How many keys show something else here than there. At none, the two have converged. */
+  differing(other: LWWMap<V>): number {
+    let n = 0;
+    for (const key of this.#entries.keys()) if (this.get(key) !== other.get(key)) n++;
+    for (const [key, { value }] of other.#entries)
+      if (value !== null && !this.#entries.has(key)) n++;
+    return n;
   }
 
-  /**
-   * An order-independent fingerprint of the visible state (FNV-1a over sorted
-   * entries). Two replicas with equal digests hold equal state.
-   */
+  /** A short name for what can be seen (FNV-1a over the sorted entries). Different digests prove a
+   * difference. Equal ones prove nothing: 32 bits can't tell all pictures apart, and deletions
+   * leave no trace. differing() is exact. */
   digest(): string {
     const keys = [...this.#entries.keys()]
       .filter((k) => this.#entries.get(k)!.value !== null)

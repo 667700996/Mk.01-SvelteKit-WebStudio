@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../random";
 import { BOX, copyOf, createMover, energyOf, RADIUS, spreadOf, turnRound, type Gas } from "./gas";
+import { createClock } from "./clock";
+import { layOut } from "./layout";
 import { placesIn } from "./places";
 import { keeper, misplaced, REACH, type Frame, type GasJob, type GasNews } from "./work";
 
@@ -67,6 +69,30 @@ describe("the law", () => {
     expect(least / RADIUS).toBeGreaterThan(1.3);
   });
 
+  it("misses no two that touch, though it looks only into the cells around each", () => {
+    const gas = warm(word, 9);
+    const count = word.length / 2;
+    const move = createMover(count);
+    for (let n = 0; n < 60; n++) {
+      // The middle of what the walls leave alone, with every pair looked at.
+      const { now, before } = copyOf(gas);
+      const push = new Float64Array(2 * count);
+      for (let i = 0; i < count; i++)
+        for (let j = 0; j < count; j++) {
+          const [x, y] = [0, 1].map((k) => now[2 * i + k] - now[2 * j + k]);
+          const far = Math.hypot(x, y);
+          if (i === j || far >= 2 * RADIUS) continue;
+          const share = 0.06 * ((2 * RADIUS) / far - 1);
+          push[2 * i] += share * x;
+          push[2 * i + 1] += share * y;
+        }
+      move(gas, 1);
+      // Every push is rounded, so a marble among six may be off by three units.
+      const off = now.map((at, k) => Math.abs(gas.now[k] - (2 * at - before[k] + push[k])));
+      expect(off.reduce((a, b) => Math.max(a, b))).toBeLessThanOrEqual(3);
+    }
+  });
+
   it("bounces two marbles off each other as it should", () => {
     // Head on, one after the other: they swap their speeds.
     const speed = Math.round(0.03 * RADIUS);
@@ -77,6 +103,56 @@ describe("the law", () => {
     expect(after[0] / speed).toBeCloseTo(0, 2);
     expect(after[2] / speed).toBeCloseTo(1, 2);
     expect([after[1], after[3]]).toEqual([0, 0]);
+  });
+});
+
+describe("the clock", () => {
+  it("lets the word stand, runs back to the gas, and has the word again in ten seconds", () => {
+    const clock = createClock();
+    clock.from(0, true);
+    const DT = 1 / 60;
+    let [seconds, gas, word] = [0, 0, 0];
+    for (; seconds < 20 && !word; seconds += DT) {
+      const before = clock.time;
+      clock.tick(DT, clock.time);
+      if (!gas && clock.time === -REACH) gas = seconds;
+      if (gas && before < 0 && clock.time === 0) word = seconds;
+    }
+    expect(gas).toBeGreaterThan(1);
+    expect(gas).toBeLessThan(4);
+    expect(word).toBeLessThan(10);
+    // And it rests there.
+    for (let n = 0; n < 60; n++) clock.tick(DT, 0);
+    expect(clock.time).toBe(0);
+  });
+
+  it("waits for marbles that are late, and goes on when they have come", () => {
+    const clock = createClock();
+    clock.from(-3000);
+    for (let n = 0; n < 200; n++) clock.tick(0.05, -3000);
+    expect(clock.time).toBeGreaterThan(-3000);
+    expect(clock.time).toBeLessThan(-2700);
+    const held = clock.time;
+    for (let n = 0; n < 5; n++) clock.tick(0.05, held);
+    expect(clock.time).toBeGreaterThan(held);
+  });
+});
+
+describe("the layout", () => {
+  it.each([
+    [984, 615],
+    [350, 297],
+    [600, 240],
+    [300, 500],
+  ])("keeps box and strip inside %i by %i, one as wide as the other", (width, height) => {
+    const { box, strip } = layOut(width, height);
+    expect(strip.left).toBe(box.left);
+    expect(strip.width).toBe(box.width);
+    expect(box.width / box.height).toBeCloseTo(1.6, 6);
+    expect(box.top).toBeGreaterThan(40);
+    expect(strip.top).toBeGreaterThan(box.top + box.height);
+    expect(strip.top + strip.height).toBeLessThan(height);
+    expect(box.left).toBeGreaterThan(0);
   });
 });
 
@@ -127,6 +203,30 @@ describe("the keeper", () => {
     const there = last({ type: "to", time: 0 });
     expect([...there.places]).toEqual([...word].map((at) => Math.fround(at / RADIUS)));
     expect(there.spread).toBeLessThan(0.4);
+  });
+
+  it("knows how far they spread at any time, before anybody has been there", () => {
+    const course = (all: GasNews[], nudged: boolean) =>
+      all.flatMap((one) =>
+        (one.type === "course" && one.nudged === nudged) || (!nudged && one.type === "back")
+          ? [one]
+          : [],
+      );
+    const times = course(news, false).map(({ time }) => time);
+    expect([Math.min(...times), Math.max(...times)]).toEqual([-REACH, REACH]);
+    // Nowhere a gap that would show, and what is foreseen is what comes.
+    const sorted = times.toSorted((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeLessThan(81);
+    const some = course(news, false).find(({ time }) => time === 2000)!;
+    expect(last({ type: "to", time: 2000 }).spread).toBe(some.spread);
+
+    last({ type: "to", time: -1000 });
+    const nudged = course([...work({ type: "nudge", marble: 3 })], true);
+    expect(Math.min(...nudged.map(({ time }) => time))).toBe(-REACH);
+    expect(Math.max(...nudged.map(({ time }) => time))).toBe(REACH);
+    const there = nudged.find(({ time }) => time === 0)!;
+    expect(last({ type: "to", time: 0 }).spread).toBe(there.spread);
+    last({ type: "undo" });
   });
 
   it("goes to any time and back by the law alone", () => {

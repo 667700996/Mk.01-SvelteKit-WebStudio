@@ -1,10 +1,9 @@
 /**
- * Six hands that pass on a word. Each is given a picture and nothing else, not even that it is a word.
- * It works out what would make that picture, lets it happen by the laws of its own trade, and passes
- * on what came of it. All of them do in earnest what the labs do.
+ * Six hands that pass on a word. Each is given a picture, works out what would make it, lets that
+ * happen by the laws of its own trade, and passes on what came of it.
  */
 import { glass } from "./hands/glass";
-import type { Hand, Steps } from "./hands/hand";
+import { Nothing, type Hand, type Steps } from "./hands/hand";
 import { life } from "./hands/life";
 import { machine } from "./hands/machine";
 import { marbles } from "./hands/marbles";
@@ -12,7 +11,6 @@ import { solid } from "./hands/solid";
 import { sound } from "./hands/sound";
 import { eye, type Picture } from "./picture";
 
-/** What a hand has done. */
 export interface Work {
   /** The cause it found, as something to look at. */
   cause: Picture;
@@ -25,16 +23,23 @@ export interface Work {
 export const hands = { machine, marbles, sound, glass, life, solid };
 export type HandName = keyof typeof hands;
 
-function* use<Cause>({ find, happen, show }: Hand<Cause>, seen: Uint8Array): Steps<Work> {
-  const cause = yield* find(seen);
-  const come = happen(cause);
-  const out = "next" in come ? yield* come : come;
-  const { picture, said } = show(cause);
-  return { cause: picture, out, said };
+/** One hand's turn. `taken` is what would have come of it without looking for a cause. */
+export interface Turn {
+  work: Work;
+  taken(): Steps<Picture>;
 }
-/** One hand's turn, from the picture that it is given. */
-export function* pass(name: HandName, given: Picture): Steps<Work> {
+function* use<Cause>(hand: Hand<Cause>, seen: Uint8Array): Steps<Turn> {
+  function* happen(cause: Cause): Steps<Picture> {
+    const come = hand.happen(cause);
+    return "next" in come ? yield* come : come;
+  }
+  const cause = yield* hand.find(seen);
+  const out = yield* happen(cause);
+  const { picture, said } = hand.show(cause);
+  return { work: { cause: picture, out, said }, taken: () => happen(hand.take(seen, cause)) };
+}
+export function* pass(name: HandName, given: Picture): Steps<Turn> {
   const seen = eye(given);
-  if (!seen.includes(1)) throw new Error("nothing to see");
+  if (!seen.includes(1)) throw new Nothing("nothing to see");
   return yield* use(hands[name] as Hand<unknown>, seen);
 }

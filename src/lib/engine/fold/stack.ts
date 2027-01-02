@@ -1,9 +1,7 @@
 /**
- * What comes to lie on what, read off the sheet without any search. The walls and corridors of the sheet
- * are a tree, and so everything has its place: whoever comes next on a walk around a wall lies next.
- *
- * There are sheets where a wall closes a part of the paper in. Then the walk has no beginning, and
- * the riddle in `layers.ts` has to be solved.
+ * What comes to lie on what, read off the sheet without any search: whoever comes next on a walk
+ * around a wall lies next. Where a wall closes a part of the paper in, the walk has no beginning,
+ * and the riddle in `layers.ts` has to be solved.
  */
 import type { Point } from "../ground/planar";
 import { type Choice, groups, type Survey } from "./corridors";
@@ -18,15 +16,12 @@ interface Arc {
   layers: number[];
 }
 
-/**
- * All faces of the sheet from the lowest to the highest, those of one layer together. Only what lies on
- * each other can be compared. Null if some wall closes a part of the sheet in: then there is no first and
- * no last.
+/** All faces of the sheet from the lowest to the highest, those of one layer together. Only what
+ * lies on each other can be compared. Null if some wall closes a part of the sheet in.
  *
- * On the way around a wall, one corridor follows another only where the paper ends. There, the last layer
- * of the one and the first of the other are two sides of the same line. So if the door's layers go up along
- * the way, those of all the others have to come down.
- */
+ * On the way around a wall, one corridor follows another only where the paper ends. There, the last
+ * layer of the one and the first of the other are two sides of the same line. So if the door's
+ * layers go up along the way, those of all the others have to come down. */
 function stack({ sheet, corridorOf, wallOf }: Survey, { root }: Choice): number[][] | null {
   const { edges, faces, around } = sheet;
   // The outline is no fold: what it parts lies in one layer, and goes by the name of one face.
@@ -138,10 +133,8 @@ function stack({ sheet, corridorOf, wallOf }: Survey, { root }: Choice): number[
   return order.map((layer) => parts.get(layer)!);
 }
 
-/**
- * The height of every facet, by the walk around the walls. A facet may reach through several corridors:
- * of two that lie on each other, the order of their faces decides that share a corridor's width.
- */
+/** The height of every facet, by the walk around the walls. A facet may reach through several corridors:
+ * of two that lie on each other, the order of their faces decides that share a corridor's width. */
 export function heightsOf(
   found: Survey,
   choice: Choice,
@@ -181,11 +174,9 @@ export function heightsOf(
 /** A facet as wide as this, from its middle to its edges, has the thickness of paper. */
 const WIDE_ENOUGH = 0.5;
 
-/**
- * How high each facet lies, in layers. It may lie as low as all that is under it lets it, or as high as
- * all that is over it does. Half-way between the two, neither the top nor the foot of the stack has steps
- * where many layers meet in a point. A facet that is hardly larger than a point is no thicker than it is wide.
- */
+/** How high each facet lies, in layers: half-way between as low as all under it lets it and as high
+ * as all over it does. So neither the top nor the foot of the stack has steps where many layers
+ * meet in a point. A facet that is hardly larger than a point is no thicker than it is wide. */
 export function levelsOf({ facets }: Flat, heights: ArrayLike<number>): Float32Array {
   const others = meeting(facets);
   const rising = facets.map((_, i) => i).sort((a, b) => heights[a] - heights[b]);

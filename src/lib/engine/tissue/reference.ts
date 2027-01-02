@@ -89,11 +89,11 @@ export function stepOnce(
   return next;
 }
 
-export function costOf(state: Float64Array, target: ArrayLike<number>) {
+export function costOf(state: Float64Array, { target, care }: Pick<Plan, "target" | "care">) {
   let cost = 0;
   state.forEach((x, i) => {
     if (i % HELD >= CHANNELS) return;
-    if (i % HELD === 0) cost += (x - target[i / HELD]) ** 2;
+    if (i % HELD === 0) cost += care[i / HELD] * (x - target[i / HELD]) ** 2;
     cost += EXCESS * (x - Math.min(REACH, Math.max(-REACH, x))) ** 2;
   });
   return cost;
@@ -113,7 +113,7 @@ export function teachOnce(
   let blame = last.map((x, i) => {
     if (i % HELD >= CHANNELS) return 0;
     const over = 2 * EXCESS * (x - Math.min(REACH, Math.max(-REACH, x)));
-    return over + (i % HELD ? 0 : 2 * (x - plan.target[i / HELD]));
+    return over + (i % HELD ? 0 : 2 * plan.care[i / HELD] * (x - plan.target[i / HELD]));
   });
 
   const slopes = new Float64Array(RULE_SIZE);
@@ -153,5 +153,5 @@ export function teachOnce(
       }
     blame = before;
   }
-  return { last, cost: costOf(last, plan.target), slopes };
+  return { last, cost: costOf(last, plan), slopes };
 }

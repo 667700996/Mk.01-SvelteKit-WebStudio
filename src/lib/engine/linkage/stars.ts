@@ -1,14 +1,13 @@
-/**
- * Sparks that leap from one place on the paper to another and stay there as a dot: one for every answer
- * that has arrived. They tell what the search is doing while there is no machine to be seen yet.
- */
+/** Sparks that leap across the paper and stay as a dot: one for every answer that has arrived. */
 import type { RGB } from "../color";
-import { createProgram, type GLContext, give } from "../gl";
+import { createInstances, createProgram, type GLContext, give } from "../gl";
 import type { Point } from "../ground/planar";
 import { type Camera, lensOf, SEEN } from "../view";
+import { over } from "./ink";
+import { PAPER } from "./judge";
 
 /** Seconds that a spark is on its way. */
-export const LEAP = 0.9;
+const LEAP = 0.9;
 
 const VERTEX = /* glsl */ `#version 300 es
 precision highp float;
@@ -55,9 +54,18 @@ void main() {
   o = vec4(mix(uInk, uAccent, vWarm), 1.0) * a;
 }`;
 
+/** Where a family has its dot: at the end of the first arm of its simplest machine, as a number in
+ * the plane. Some are very large, so all is drawn together towards the edge of the paper. */
+export function dotOf(z: ArrayLike<number>, size: number, [x, y]: Point): Point {
+  const [u, v] = [(x + size * z[0]) / PAPER[0], (y + size * z[1]) / PAPER[1]];
+  const far = Math.hypot(u, v);
+  const near = far ? (0.94 * Math.tanh(0.9 * far)) / far : 0;
+  return [PAPER[0] * near * u, PAPER[1] * near * v];
+}
+
 const NUMBERS = 7;
 
-export interface Spark {
+interface Spark {
   from: Point;
   to: Point;
   /** Seconds, on the clock that `draw` goes by. */
@@ -71,20 +79,9 @@ export interface Spark {
 export function createStars(ctx: GLContext, most: number) {
   const { gl } = ctx;
   const program = createProgram(ctx, VERTEX, FRAGMENT);
-  const [vao, buffer] = [gl.createVertexArray()!, gl.createBuffer()];
-  gl.bindVertexArray(vao);
+  const { vao, buffer } = createInstances(ctx, [4, 3]);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, 4 * NUMBERS * most, gl.DYNAMIC_DRAW);
-  for (const [at, size] of [4, 3].entries()) {
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 4 * NUMBERS, 16 * at);
-    gl.vertexAttribDivisor(at, 1);
-  }
-  gl.bindVertexArray(null);
-  ctx.track(() => {
-    gl.deleteVertexArray(vao);
-    gl.deleteBuffer(buffer);
-  });
   let count = 0;
   let last = -Infinity;
   return {
@@ -107,7 +104,6 @@ export function createStars(ctx: GLContext, most: number) {
       count += some.length;
       for (const { at } of some) last = Math.max(last, at + LEAP);
     },
-    /** Whether any is still on its way. */
     going: (now: number) => now < last,
     draw(
       canvas: HTMLCanvasElement,
@@ -126,16 +122,10 @@ export function createStars(ctx: GLContext, most: number) {
         uAccent: look.accent,
         uDark: look.dark,
       });
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bindVertexArray(vao);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
-      gl.bindVertexArray(null);
-      gl.disable(gl.BLEND);
-      gl.depthMask(true);
-      gl.disable(gl.DEPTH_TEST);
+      over(gl, () => {
+        gl.bindVertexArray(vao);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+      });
     },
   };
 }

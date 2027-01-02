@@ -1,12 +1,9 @@
-/**
- * The picture that the sun takes of a scene: whatever is not in it stands in the shade. A scene draws
- * itself once as the sun sees it, and then asks for every point how much of the sun gets there.
- */
-import type { GLContext } from "./index";
+/** The picture that the sun takes of a scene: whatever is not in it stands in the shade. */
+import { type GLContext, newTexture } from "./index";
 
 const SIZE = 2048;
 
-export interface Shade {
+interface Shade {
   texture: WebGLTexture;
   /** Draws what stands in the sun, with the scene's own program. */
   cast(draw: () => void): void;
@@ -14,18 +11,10 @@ export interface Shade {
 
 export function createShade(ctx: GLContext): Shade {
   const { gl } = ctx;
-  const texture = gl.createTexture()!;
-  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const texture = newTexture(gl);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SIZE, SIZE);
-  for (const [name, value] of [
-    [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
-    [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL],
-  ])
-    gl.texParameteri(gl.TEXTURE_2D, name, value);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
   const framebuffer = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0);
@@ -49,10 +38,8 @@ export function createShade(ctx: GLContext): Shade {
   };
 }
 
-/**
- * How much of the sun reaches a point, given its place in the sun's picture from 0 to 1. The picture's
- * depth runs away from the sun. Past its edge nothing stands in the light.
- */
+/** How much of the sun reaches a point, given its place in the sun's picture from 0 to 1. The picture's
+ * depth runs away from the sun. Past its edge nothing stands in the light. */
 export const SUNLIT = /* glsl */ `
 uniform highp sampler2DShadow uShade;
 float sunlit(vec3 place, float blur, float bias) {

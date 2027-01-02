@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/**
- * Opens the palette with its shortcut. Until the page hydrates there is no
- * listener, so the press is retried until the dialog answers.
- */
+/** Opens the palette with its shortcut, retried until the page has hydrated. */
 async function openPalette(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Search and commands" });
   await expect(async () => {
@@ -64,6 +61,45 @@ test("appearance preference persists across reloads", async ({ page }) => {
 
   await page.getByRole("radio", { name: "Auto" }).check();
   await expect(html).not.toHaveAttribute("data-theme", /.+/);
+});
+
+test("every lab stands in the lists as what it made, in the colours of the page", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const still = /([a-z0-9-]+)-(light|dark)\.[^/]*webp$/.exec(request.url());
+    if (still) asked.push(`${still[1]} ${still[2]}`);
+  });
+  await page.emulateMedia({ colorScheme: "light" });
+  for (const [path, list] of [
+    ["/labs", ".experiments"],
+    ["/", ".engine-list"],
+  ]) {
+    await page.goto(path);
+    const rows = page.locator(`${list} li`);
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(9);
+    for (let i = 0; i < count; i++) {
+      const picture = rows.nth(i).locator("img:visible");
+      await picture.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth),
+        )
+        .toBe(720);
+      await expect(rows.nth(i).locator(".tabular")).toHaveText(String(i + 1).padStart(2, "0"));
+    }
+    // Nobody pays for the other theme, until it is asked for.
+    expect(asked.filter((still) => still.endsWith("dark"))).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect
+    .poll(() => asked.filter((still) => still.endsWith("dark")).length)
+    .toBeGreaterThan(0);
+  await page.locator("html").evaluate((html) => (html.dataset.theme = "light"));
+  await expect(page.locator(".engine-list img.light").first()).toBeVisible();
+  await expect(page.locator(".engine-list img.dark").first()).toBeHidden();
 });
 
 test("mobile menu opens, lists destinations, and closes on navigation", async ({

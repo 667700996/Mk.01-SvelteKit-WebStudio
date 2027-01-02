@@ -16,7 +16,7 @@ const ENGINE_MARKERS = [
   /#version 300 es/, // any GLSL: fluid, reaction, orbits
   /new AudioContext/, // the synthesiser
   /Circular reference/, // the formula sheet
-  /transferControlToOffscreen/, // the glyph render thread
+  /uAlong/, // the swarm
 ];
 
 test("the home page ships no lab engine, and stays inside its script budget", async ({ page }) => {

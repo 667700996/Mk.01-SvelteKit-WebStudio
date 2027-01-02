@@ -1,13 +1,9 @@
 /**
- * A generative synthesiser and sequencer in the Web Audio API — no samples,
- * no libraries, every sound made from oscillators and noise at runtime.
+ * A generative synthesiser and sequencer in the Web Audio API: no samples, no libraries.
  *
- * Timing follows Chris Wilson's "A Tale of Two Clocks": a coarse JavaScript
- * timer wakes every 25 ms and schedules every step that falls within the next
- * 120 ms against the sample-accurate audio clock. The main thread can stall
- * for 100 ms and the groove does not move.
- *
- * Signal flow:
+ * Timing follows Chris Wilson's "A Tale of Two Clocks": a timer wakes every 25 ms and schedules
+ * every step of the next 120 ms on the sample-accurate audio clock. The main thread can stall for
+ * 95 ms, the one less the other, and the groove does not move.
  *
  *   kick ─┐
  *   hat  ─┤
@@ -16,13 +12,9 @@
  *   pad  ─┘   (procedural impulse)         │
  *   word ──────────────────────────────────┘
  *
- * On the way out a soft limiter catches what the two of them together may have too much.
- *
- * The word is a sound that was found, not played. It goes around the compressor, which would
- * squeeze the picture in it.
- *
- * The UI is told what happened through `onStep`, called from requestAnimationFrame
- * only once the audio clock actually reaches each step: sight and sound agree.
+ * On the way out a soft limiter catches what the two together may have too much. The word goes
+ * around the compressor, which would squeeze the picture in it. `onStep` is called only once the
+ * audio clock reaches a step, so sight and sound agree.
  */
 import { mulberry32, type Random } from "../random";
 import {
@@ -76,7 +68,7 @@ const ROOM = 3.2;
 /** Silence after a word, at least, in seconds. */
 const BREATH = 0.35;
 
-export interface StepEvent {
+interface StepEvent {
   step: number;
   bar: number;
   voices: Voice[];
@@ -296,8 +288,8 @@ export class GenerativeEngine {
   // Scheduling ---------------------------------------------------------------
 
   #schedule() {
-    // Held up for longer than it looks ahead, it goes on from now. What is asked for in the past
-    // would sound at once and all together, and a word would begin later than it is said to.
+    // Held up for longer than it looks ahead, it goes on from now: what is asked for in the past
+    // would sound at once, all together.
     this.#nextTime = Math.max(this.#nextTime, this.ctx.currentTime + SOON);
     while (this.#nextTime < this.ctx.currentTime + LOOKAHEAD) {
       this.#play(this.#step, this.#nextTime);

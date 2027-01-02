@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { reading, watch } from "./page";
 
-// Holo Cascade's Write mode: the fluid finds the forces for a word. Every test waits for a real
-// solve on whatever GPU, or software rasteriser, the machine has.
+// Holo Cascade's Write mode: every test waits for a real solve on whatever GPU there is.
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 const SOLVED = { timeout: 120_000 };
@@ -12,23 +12,11 @@ const once = () =>
 const time = (page: Page) => page.getByRole("slider", { name: "Time" });
 
 async function open(page: Page) {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
+  const problems = watch(page);
   await page.goto("/labs/holo-cascade");
   await page.locator("canvas").scrollIntoViewIfNeeded();
   return problems;
 }
-
-/** One number from the telemetry panel. */
-const reading = async (page: Page, name: string) =>
-  parseFloat(
-    (
-      await page.locator(".telemetry div").filter({ hasText: name }).locator("dd").innerText()
-    ).replaceAll(",", ""),
-  );
 
 /** The ink alone: the readout changes by the moment, and the time bar's focus ring settles late. */
 const picture = async (page: Page) =>
@@ -57,7 +45,7 @@ test("finds the forces for a word, and plays them", async ({ page }) => {
   await expect(page.getByRole("progressbar", { name: "Attempts at the word" })).toBeVisible(SOLVED);
   await expect(page.getByText("The ink flows into the word “FLUID”.")).toBeAttached(SOLVED);
 
-  expect(await reading(page, "Correlation")).toBeGreaterThan(0.85);
+  expect(await reading(page, "Correlation")).toBeGreaterThan(0.92);
   const ink = await reading(page, "Ink / word’s");
   expect(Math.abs(ink - 100), "ink too much or too little, %").toBeLessThanOrEqual(5);
   expect(await reading(page, "Forces found")).toBeGreaterThan(10_000);
@@ -140,7 +128,7 @@ test("checks its own gradient in the browser", async ({ page }) => {
   const answer = page.getByText(/% apart\.$/);
   await expect(answer).toBeVisible(SOLVED);
   const apart = parseFloat(/([\d.]+)% apart/.exec(await answer.innerText())![1]);
-  expect(apart, "adjoint against finite differences, %").toBeLessThan(10);
+  expect(apart, "adjoint against finite differences, %").toBeLessThan(2);
   await expect(page.getByRole("button", { name: "Check gradient" })).toBeFocused();
 });
 

@@ -27,3 +27,29 @@ export function listen(canvas: HTMLCanvasElement, listeners: Listeners) {
     for (const [name, listener] of all) canvas.removeEventListener(name, listener);
   };
 }
+
+/** A hand that pulls sideways: `pulled` hears how far it went, in widths of the canvas, as long as
+ * there is something to pull. Returns the way to stop listening. */
+export function listenToPull(
+  canvas: HTMLCanvasElement,
+  pulled: (by: number) => void,
+  able = () => true,
+) {
+  let hand: { id: number; x: number } | null = null;
+  const letGo = () => void (hand = null);
+  return listen(canvas, {
+    pointerdown(event) {
+      if (event.button) return;
+      hand = { id: event.pointerId, x: event.clientX };
+      canvas.setPointerCapture(event.pointerId);
+    },
+    pointermove(event) {
+      if (hand?.id !== event.pointerId || !able()) return;
+      const by = (event.clientX - hand.x) / canvas.clientWidth;
+      hand.x = event.clientX;
+      pulled(by);
+    },
+    pointerup: letGo,
+    pointercancel: letGo,
+  });
+}

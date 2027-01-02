@@ -4,6 +4,7 @@ import { follow, fragment, say } from "./address";
 export const media = [
   { name: "Light", slug: "caustic-lens" },
   { name: "Shadow", slug: "caustic-lens", mode: "shadow" },
+  { name: "Hologram", slug: "caustic-lens", mode: "hologram" },
   { name: "Ink", slug: "holo-cascade" },
   { name: "Particles", slug: "glyph-suite" },
   { name: "Marbles", slug: "glyph-suite", mode: "marbles" },
@@ -12,6 +13,7 @@ export const media = [
   { name: "Bone", slug: "bone-script" },
   { name: "Machine", slug: "bone-script", mode: "machine" },
   { name: "Paper", slug: "one-cut" },
+  { name: "Gel", slug: "hang-true" },
   { name: "Cells", slug: "flicker-field" },
   { name: "Life", slug: "flicker-field", mode: "life" },
   { name: "Chemistry", slug: "flicker-field", mode: "chemistry" },
@@ -71,9 +73,11 @@ export const saidOf = (medium: Medium, word: string) => {
   return {
     word: word.trim() || undefined,
     shadow: when("shadow"),
-    // They are the shadow's own.
+    // What goes with the word is each lab's own.
     second: undefined,
     third: undefined,
+    hologram: when("hologram"),
+    rest: undefined,
     marbles: when("marbles"),
     drum: when("drum"),
     sung: when("sung"),

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { breath } from "../../../unit";
-import { createPlate, POISSON } from "./plate";
+import { breath, patiently } from "../../../unit";
+import { POISSON } from "./cell";
+import { createPlate } from "./plate";
 import { createBench, createBlur, grow, regrid, work } from "./grow";
 import { createGrower, proveShape, type BoneJob, type BoneNews } from "./design";
 import { HIGH, unit, WIDE, type Site, type Spot } from "./sheet";
 import { cut, edged, floor, leastBone, sagOf } from "./prove";
-import { paint, thin, toStruts } from "./struts";
+import { thin } from "../ground/thin";
+import { paint, toStruts } from "./struts";
 
 /** Three letters made of boxes: an L, an I and an O. */
 const letters = (() => {
@@ -203,7 +205,7 @@ describe("the struts", () => {
         const away = Math.hypot(x - 20, y - 20);
         if (away > 7 && away < 14) shape[y * 40 + x] = 1;
       }
-    const lines = thin(shape, () => false, 40, 40);
+    const lines = thin(shape, 40, 40);
     expect(lines.length).toBeGreaterThan(40);
     expect(lines.length).toBeLessThan(80);
     // Every cell of a closed line has a cell before it and one after.
@@ -254,8 +256,7 @@ describe("the struts", () => {
 
 describe("the finished plate", () => {
   it("sags as far as it may and no further, on two grids", async () => {
-    const news = [...createGrower()(job())];
-    const done = news[news.length - 1] as Extract<BoneNews, { type: "done" }>;
+    const done = (await patiently(createGrower()(job()))) as Extract<BoneNews, { type: "done" }>;
     expect(done.type).toBe("done");
     expect(done.sag).toBeLessThanOrEqual(0.5);
     expect(done.sag).toBeGreaterThan(0.47);

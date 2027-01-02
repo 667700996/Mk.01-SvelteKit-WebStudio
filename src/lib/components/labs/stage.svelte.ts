@@ -1,8 +1,4 @@
-/**
- * What every lab keeps about its canvas: the scene on it, how fast it runs, and what to say when it
- * cannot. A lab adds what is its own: how its scene is made, and what else happens when it comes or
- * goes.
- */
+/** What every lab keeps about its canvas: the scene, its speed, and why it cannot run. */
 import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import type { mountScene } from "$lib/engine/gl";
@@ -12,7 +8,8 @@ type Mount = typeof mountScene;
 type Create<S> = (canvas: HTMLCanvasElement) => S;
 
 interface Hooks {
-  /** At first, and again whenever a lost context has come back. */
+  /** At first, and again whenever a lost context has come back. The address may still bring a word
+   * of its own, so a search begins with later(). */
   start?(): void;
   lost?(): void;
   /** The canvas has left the page, and the lab may still be there. */

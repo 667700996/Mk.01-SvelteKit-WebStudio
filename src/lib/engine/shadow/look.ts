@@ -14,11 +14,8 @@ export interface View {
 }
 const LIGHT = [-0.45, -0.75, 0.5];
 
-/**
- * At every point of the picture: how dark it is, 0 where there is nothing, and how high above the ground.
- * It runs for every frame over a hundred thousand triangles, most of them smaller than two points, so
- * it makes no lists on the way.
- */
+/** At every point of the picture: how dark it is, 0 where there is nothing, and how high above the
+ * ground. It runs for every frame over a hundred thousand triangles, so it makes no lists. */
 export function look({ points, corners }: Skin, view: View) {
   const { width, height, scale, middle } = view;
   const size = width * height;

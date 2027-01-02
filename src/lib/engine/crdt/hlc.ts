@@ -1,10 +1,6 @@
 /**
- * Hybrid Logical Clock (Kulkarni et al., 2014).
- *
- * A timestamp that tracks wall-clock time when clocks agree, and still orders
- * events causally when they don't: if A happened-before B, then hlc(A) < hlc(B),
- * whatever any machine's clock says. Stamps are totally ordered by
- * (wall, counter, node), so two replicas never tie.
+ * Hybrid Logical Clock (Kulkarni et al., 2014): if A happened before B, then hlc(A) < hlc(B),
+ * whatever any machine's clock says. (wall, counter, node) is a total order: no two stamps tie.
  */
 
 export interface Stamp {
@@ -16,10 +12,8 @@ export interface Stamp {
   node: string;
 }
 
-/**
- * The three rules that make replicas agree. The lab can take each of them away,
- * and check.ts then finds the shortest way in which that goes wrong.
- */
+/** The three rules that make replicas agree. The lab can take each of them away,
+ * and check.ts then finds the shortest way in which that goes wrong. */
 export interface Rules {
   /** A clock moves past every stamp that arrives. Without this it only keeps its own order. */
   learn: boolean;
@@ -36,14 +30,11 @@ export function compare(a: Stamp, b: Stamp, { names } = RULES): number {
   return a.node < b.node ? -1 : a.node > b.node ? 1 : 0;
 }
 
-/** Sortable string form: lexicographic order equals causal order. */
+/** A stamp as text that sorts as compare() does, a total order: of two events that knew nothing of
+ * each other one comes first as well. The fields are wide enough until the year 5188, and for 1.6
+ * million events in a millisecond. */
 export function encode({ wall, counter, node }: Stamp) {
   return `${wall.toString(36).padStart(9, "0")}:${counter.toString(36).padStart(4, "0")}:${node}`;
-}
-
-export function decode(text: string): Stamp {
-  const [wall, counter, ...node] = text.split(":");
-  return { wall: parseInt(wall, 36), counter: parseInt(counter, 36), node: node.join(":") };
 }
 
 export class Clock {

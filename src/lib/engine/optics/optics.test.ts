@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../random";
-import { cosineTransform, inverseCosineTransform, solvePoisson } from "./cosine";
-import { designLens, type LensNews } from "./design";
-import { glassDefaults, toStl, type Glass } from "./glass";
+import { cosineTransform, inverseCosineTransform, soften, solvePoisson } from "./cosine";
+import { designLens, type LensNews, scattered } from "./design";
+import { glassDefaults, PANE, paneFile, type Glass } from "./glass";
 import { correlation, refract, shapeLens, shrink, trace } from "./lens";
+import { type Look, lookAt } from "./look";
+import { createLift, createMelt } from "./moves";
 import { cTransform, normalise, pushForward, transport } from "./transport";
 
 const noise = (n: number, seed = 1) => {
@@ -63,6 +65,20 @@ describe("the cosine transform", () => {
   });
 });
 
+describe("softening", () => {
+  it("takes away what is as fine as a cell, and leaves what is not", () => {
+    const [w, h] = [64, 32];
+    const wave = (long: number) =>
+      Float64Array.from({ length: w * h }, (_, i) =>
+        Math.cos((Math.PI * ((i % w) + 0.5)) / (long / 2)),
+      );
+    const left = (field: Float64Array) =>
+      Math.max(...soften(field, w, h, 1).map(Math.abs)) / Math.max(...field.map(Math.abs));
+    expect(left(wave(4))).toBeCloseTo(Math.exp(-(Math.PI ** 2) / 8), 6);
+    expect(left(wave(64))).toBeGreaterThan(0.99);
+  });
+});
+
 describe("optimal transport", () => {
   it("finds the lower envelope that a search over every pair finds", () => {
     const grid = { width: 16, height: 8 };
@@ -114,6 +130,17 @@ describe("optimal transport", () => {
 });
 
 describe("the glass", () => {
+  const grid = { width: 128, height: 64 };
+  const coverage = sign(grid.width, grid.height);
+  /** One pane for all that is asked of it here. */
+  let done: LensNews[] | null = null;
+  const made = () => {
+    done ??= [...designLens({ coverage, ...grid, floor: 0.3, glass: glassDefaults })];
+    const [lens, proof] = [done.find(({ type }) => type === "lens"), done.at(-1)];
+    if (lens?.type !== "lens" || proof?.type !== "proof") throw new Error("unfinished");
+    return { lens, proof };
+  };
+
   it("bends a ray as Snell's law does, and keeps one that is too steep", () => {
     const sine = (degrees: number) => Math.sin((degrees * Math.PI) / 180);
     const ray = (degrees: number): [number, number, number] => [
@@ -150,18 +177,16 @@ describe("the glass", () => {
   });
 
   it("writes the word that was asked for, at one height and no other", () => {
-    const [width, height] = [128, 64];
-    const coverage = sign(width, height);
-    const news: LensNews[] = [
-      ...designLens({ coverage, width, height, floor: 0.3, glass: glassDefaults }),
-    ];
-    const lens = news.find((n) => n.type === "lens")!;
-    const proof = news.find((n) => n.type === "proof")!;
-    if (lens.type !== "lens" || proof.type !== "proof") throw new Error("unfinished");
-    expect(proof.proof.correlation).toBeGreaterThan(0.97);
-    expect(proof.proof.landed).toBeCloseTo(proof.proof.asked, 2);
+    const { lens, proof } = made();
+    const { correlation: alike, landed, asked, flat, plain } = proof.proof;
+    expect(alike).toBeGreaterThan(0.97);
+    // The edges of the letters give a little of it away, and here a cell is a fifth of a stroke.
+    expect(Math.abs(landed - asked)).toBeLessThan(0.015);
+    // The plain way brings light to the letters as well, but not as much, and not in their shape.
+    expect(plain!.landed).toBeGreaterThan(flat + 0.03);
+    expect(plain!.landed).toBeLessThan(landed - 0.03);
+    expect(plain!.correlation).toBeLessThan(alike - 0.2);
 
-    const grid = { width, height };
     const wanted = shrink(coverage, grid, 2);
     const glass = { ...glassDefaults, thick: lens.thick };
     const seen = (distance: number) =>
@@ -178,12 +203,24 @@ describe("the glass", () => {
     expect(focus).toBeGreaterThan(seen(glass.focus * 2) + 0.1);
   });
 
+  it("leaves the ground between the letters even, without the grain of the cells", () => {
+    const { lens } = made();
+    const glass = { ...glassDefaults, thick: lens.thick };
+    const light = trace(lens.relief, grid, glass, { rays: 2e6, random: scattered() });
+    // To the left of everything, and clear of its edges.
+    const ground: number[] = [];
+    for (let y = 8; y < 56; y++) for (let x = 4; x < 18; x++) ground.push(light[y * 128 + x]);
+    const mean = ground.reduce((a, b) => a + b) / ground.length;
+    const off = Math.sqrt(ground.reduce((sum, v) => sum + (v - mean) ** 2, 0) / ground.length);
+    expect(off / mean).toBeLessThan(0.05);
+  });
+
   it("is a closed solid with the thickness it says", () => {
     const grid = { width: 32, height: 16 };
     const psi = noise(512, 8).map((v) => v * 1e-3);
     const glass = { ...glassDefaults, across: 32 };
     const relief = shapeLens(psi, grid, glass);
-    const view = new DataView(toStl(relief, grid, glass));
+    const view = new DataView(paneFile(relief, grid, glass));
     const count = view.getUint32(80, true);
     expect(view.byteLength).toBe(84 + 50 * count);
     const edges = new Map<string, number>();
@@ -209,5 +246,85 @@ describe("the glass", () => {
     expect([...edges.values()].every((n) => n === 0)).toBe(true);
     expect(volume).toBeGreaterThan(0.95 * 31 * 15 * glass.thick);
     expect(volume).toBeLessThan(1.05 * 31 * 15 * glass.thick);
+  });
+});
+
+describe("the picture", () => {
+  const half = [glassDefaults.across / 2, (glassDefaults.across * PANE.height) / PANE.width / 2];
+  const staged = { half: half as [number, number], thick: 5, high: glassDefaults.focus };
+  /** Where a point is in the picture, from −1 to 1 both ways. */
+  const seen = ({ uEye, uAhead, uRight, uUp, uField, uShift }: Look, point: number[]) => {
+    const to = point.map((v, i) => v - uEye[i]);
+    const dot = (a: readonly number[]) => a.reduce((sum, v, i) => sum + v * to[i], 0);
+    return [dot(uRight) / dot(uAhead) / uField[0], (dot(uUp) / dot(uAhead) - uShift) / uField[1]];
+  };
+  const corners = (z: number, x = half[0], y = half[1]) =>
+    [-x, x].flatMap((u) => [-y, y].map((v) => [u, v, z]));
+  const sizes = [
+    [1000, 625],
+    [412, 395],
+  ] as const;
+
+  it("has all of the light on the table in it, from wherever it is looked at", () => {
+    for (const size of sizes)
+      for (let turn = -60; turn <= 60; turn += 15)
+        for (const high of [glassDefaults.focus, 2 * glassDefaults.focus])
+          for (const corner of corners(0)) {
+            const [x, y] = seen(lookAt({ ...staged, high, turn }, size), corner);
+            expect(Math.abs(x)).toBeLessThan(1);
+            expect(Math.abs(y)).toBeLessThan(1);
+          }
+  });
+  it("gives the word room, and the glass does not stand before it", () => {
+    // A word takes up to 84% of the pane across, and up to 62% of it up.
+    const word = corners(0, 0.84 * half[0], 0.62 * half[1]);
+    for (const size of sizes) {
+      const look = lookAt({ ...staged, turn: 14 }, size);
+      const across = word.map((corner) => seen(look, corner)[0]);
+      expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.9);
+      // The front edge of the pane, at the same place across.
+      const edge = (share: number) =>
+        seen(look, [(2 * share - 1) * half[0], -half[1], glassDefaults.focus]);
+      const [left, right] = [edge(0), edge(1)];
+      for (const corner of word) {
+        const [x, y] = seen(look, corner);
+        const share = (x - left[0]) / (right[0] - left[0]);
+        expect(y).toBeLessThan(left[1] + share * (right[1] - left[1]));
+      }
+    }
+  });
+});
+
+describe("what moves by itself", () => {
+  it("lifts the glass by the clock, and lets anybody stop it", () => {
+    const lift = createLift(8, 120);
+    let height = lift.begin();
+    expect(height).toBe(8);
+    height = lift.step(height, 1000);
+    expect(height).toBe(8);
+    height = lift.step(height, 3250);
+    expect(height).toBe(64);
+    // Somebody has moved the slider.
+    expect(lift.step(200, 3300)).toBe(200);
+    expect(lift.going).toBe(false);
+    height = lift.step(lift.begin(), 5000);
+    expect(lift.step(height, 99_000)).toBe(120);
+    expect(lift.going).toBe(false);
+  });
+  it("melts one relief into the next, and the first one into nothing", () => {
+    const melt = createMelt(2);
+    melt.into(Float32Array.of(1, 2), false);
+    expect([...melt.shown]).toEqual([1, 2]);
+    expect(melt.going).toBe(false);
+    melt.into(Float32Array.of(3, 0), false);
+    expect([...melt.shown]).toEqual([1, 2]);
+    expect(melt.step(0.8)).toBe(true);
+    expect([...melt.shown]).toEqual([2, 1]);
+    melt.step(5);
+    expect([...melt.shown]).toEqual([3, 0]);
+    expect(melt.step(1)).toBe(false);
+    melt.into(Float32Array.of(5, 5), false);
+    melt.finish();
+    expect([...melt.shown]).toEqual([5, 5]);
   });
 });

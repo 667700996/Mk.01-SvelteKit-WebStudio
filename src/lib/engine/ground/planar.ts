@@ -1,8 +1,6 @@
 /**
- * What lines on a sheet cut it into: the points where they meet, the pieces of line between those,
- * and the faces around which the pieces run.
- *
- * The caller sees to it that lines cross only at the ends of one of them.
+ * What lines on a sheet cut it into: points, pieces of line between those, and faces. The caller
+ * sees to it that lines cross only at the ends of one of them.
  */
 export type Point = readonly [x: number, y: number];
 
@@ -11,7 +9,7 @@ export interface Line<Kind> {
   to: Point;
   kind: Kind;
 }
-export interface Edge<Kind> {
+interface Edge<Kind> {
   from: number;
   to: number;
   kind: Kind;

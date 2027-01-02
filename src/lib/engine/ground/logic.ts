@@ -1,16 +1,15 @@
 /**
- * A SAT solver: finds values for yes-or-no variables that satisfy every clause, or shows that
- * there are none. Conflict-driven clause learning (Marques-Silva and Sakallah, 1996) with two
- * watched literals and activities (Moskewicz et al., 2001), restarts by the quality of what is
- * learned (Audemard and Simon, 2009), and learned clauses made as short as they go.
+ * A SAT solver: values for yes-or-no variables that satisfy every clause, or none. Conflict-driven
+ * clause learning (Marques-Silva and Sakallah, 1996) with two watched literals and activities
+ * (Moskewicz et al., 2001), and restarts by the quality of what is learned (Audemard and Simon,
+ * 2009).
  *
  * Variable v is the literal 2v, and "not v" is 2v + 1.
  */
 export const not = (literal: number) => literal ^ 1;
 
-export type Answer = "yes" | "no" | "open";
+type Answer = "yes" | "no" | "open";
 export interface Solver {
-  /** Adds a clause, before or between searches. */
   add(clause: ArrayLike<number>): void;
   /** Searches on for so many conflicts at most. */
   search(conflicts: number): Answer;

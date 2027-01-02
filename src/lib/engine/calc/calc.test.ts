@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FormulaError, parse, print, references, tokenize } from "./parser";
 import { Sheet } from "./sheet";
+import { choices } from "./unroll";
 
 describe("Pratt parser", () => {
   it.each([
@@ -165,6 +166,11 @@ describe("reactive sheet", () => {
     const reads = Array.from({ length: 200 }, () => "a").join(" + ");
     // Two readings of each side would be 2²⁰⁰ in all: no machine would ever answer.
     expect(new Sheet({ a: "1", total: reads }).get("total")).toBe(200);
+  });
+
+  it("gives a choice of one word twice as one word", () => {
+    const s = new Sheet({ a: '"yes"', b: "1 > 0 ? a : a" });
+    expect(choices(s, "b")).toEqual(["yes"]);
   });
 
   it("supports the built-in functions", () => {

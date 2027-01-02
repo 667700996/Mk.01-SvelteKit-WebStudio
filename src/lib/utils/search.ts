@@ -7,7 +7,7 @@ export interface SearchEntry {
   keywords?: string[];
 }
 
-export interface SearchMatch<T extends SearchEntry = SearchEntry> {
+interface SearchMatch<T extends SearchEntry = SearchEntry> {
   entry: T;
   score: number;
   /** Indices into `entry.label` that matched, for highlighting. */

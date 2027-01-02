@@ -1,9 +1,7 @@
 /**
- * The formula language of Quantum Docs: a tokenizer and a Pratt parser
- * (Pratt, "Top Down Operator Precedence", POPL 1973).
+ * A tokenizer and a Pratt parser ("Top Down Operator Precedence", POPL 1973) for the formulas.
  *
- * Every node carries its source span, so an error can point at the exact
- * character that caused it. The grammar, by binding power, lowest first:
+ * Every node carries its source span, so an error can point at its character. By binding power:
  *
  *   ternary      a ? b : c              right-assoc
  *   or / and     a or b, a and b
@@ -31,7 +29,7 @@ export type Node =
   | ({ type: "ternary"; test: Node; then: Node; otherwise: Node } & Span)
   | ({ type: "call"; callee: string; args: Node[] } & Span);
 
-export type BinaryOp =
+type BinaryOp =
   | "+"
   | "-"
   | "*"
@@ -60,7 +58,7 @@ export class FormulaError extends Error {
 // Tokens ---------------------------------------------------------------------
 
 type TokenType = "number" | "string" | "name" | "op" | "eof";
-export interface Token extends Span {
+interface Token extends Span {
   type: TokenType;
   text: string;
 }
@@ -85,6 +83,8 @@ const OPERATORS = [
   ":",
 ];
 const WORD_OPERATORS = new Set(["and", "or", "not"]);
+/** The most parts one formula can have. Its tree is walked by calls that call themselves. */
+export const MOST = 1000;
 
 export function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
@@ -155,6 +155,8 @@ const RIGHT_ASSOCIATIVE = new Set(["^", "?"]);
 
 export function parse(source: string): Node {
   const tokens = tokenize(source);
+  if (tokens.length > MOST)
+    throw new FormulaError(`A formula can't have more than ${MOST} parts`, tokens[MOST]);
   let position = 0;
 
   const peek = () => tokens[position];

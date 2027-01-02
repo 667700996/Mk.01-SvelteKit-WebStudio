@@ -1,18 +1,13 @@
 <!--
-	Light through the glass: a clear pane whose focused light is a word.
-
-	Type one, and the page works out where every ray would have to land, then the
-	surface that sends it there. Nothing is printed on the glass: lift it from
-	the table and the light gathers into the word at one height only. Every pane
-	is checked by dropping rays through it, and can be saved as a solid.
+	Light through the glass: a clear pane whose focused light is a word, at one height only. Every
+	pane is checked by dropping rays through it, and can be saved as a solid.
 -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import { mountScene } from '$lib/engine/gl';
-	import { SUN } from '$lib/engine/optics/glass';
+	import { DISTANCE, SUN } from '$lib/engine/optics/glass';
 	import {
 		createLensScene,
-		DISTANCE,
 		type LensParams,
 		type LensScene,
 		type LensStatus
@@ -46,7 +41,6 @@
 		untrack(() => lab.scene?.wake());
 	});
 
-	// Debounced: every new word is a new piece of glass.
 	const reshape = (change: Partial<LensParams>, delay = 0) => {
 		Object.assign(params, change);
 		lab.later(() => lab.scene?.shape(), delay);
@@ -95,6 +89,7 @@
 	label="A pane of glass above a table, and the light it throws"
 	hudLeft={readout}
 	hudRight={lab.fps ? `${lab.fps} fps` : '-- fps'}
+	aspectMobile="1 / 0.96"
 	unsupported={lab.unsupported}
 	paused={lab.paused}
 	onreset={() => {
@@ -179,6 +174,10 @@
 					Checked with {status.proof.rays.toLocaleString('en')} rays: {percent(status.proof.landed)}
 					of the light lands on the letters. {percent(status.proof.asked)} was asked for, and a flat pane
 					leaves {percent(status.proof.flat)} there.
+					{#if status.proof.plain}
+						The plain way, a pane curved as much as the word is bright, brings {percent(status.proof.plain.landed)}:
+						a correlation of {status.proof.plain.correlation.toFixed(3)} against {status.proof.correlation.toFixed(3)}.
+					{/if}
 				{:else if ready}
 					Dropping rays through the finished glass…
 				{:else}
@@ -199,7 +198,6 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
 	}
@@ -215,8 +213,7 @@
 		gap: var(--space-2);
 	}
 
-	/* The page keeps its height whichever sentence stands here. */
 	.check {
-		min-height: 4lh;
+		min-height: 7lh;
 	}
 </style>

@@ -1,16 +1,10 @@
-/**
- * A word as the engines see it: how much of each cell its letters cover.
- * Drawn several times finer than the grid and averaged down, so a cell on the
- * edge of a stroke knows how far in it lies.
- */
+/** How much of each cell the letters of a word cover: drawn several times finer, and averaged. */
 /** Space added between letters, in ems: ink has to get in and out of there. */
 const TRACKING = 0.04;
 
-/**
- * Waits for the typeface, and says whether it was late. A font comes in parts, one for each
- * alphabet, and this word may be the first to need one of them. A slow line does not hold a lab up:
- * after `patience` milliseconds the word is drawn in what the system has.
- */
+/** Waits for the typeface, and says whether it was late. A font comes in parts, one for each
+ * alphabet, and this word may be the first to need one. After `patience` milliseconds the word is
+ * drawn in what the system has. */
 export async function typeReady(canvas: Element, word: string, weight = 700, patience = 1500) {
   const font = `${weight} 64px ${getComputedStyle(canvas).fontFamily}`;
   const text = word || "A";
@@ -23,10 +17,8 @@ export async function typeReady(canvas: Element, word: string, weight = 700, pat
   return Promise.race([loaded, new Promise<boolean>((turn) => setTimeout(turn, patience, false))]);
 }
 
-/**
- * Letters that stand side by side, from left to right. In other scripts they join, stack or run
- * the other way: a word in one of those is drawn whole, as a browser writes it, and stays whole.
- */
+/** Letters that stand side by side, from left to right. In other scripts they join, stack or run
+ * the other way: a word in one of those is drawn whole, as a browser writes it, and stays whole. */
 const APART =
   /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]*$/u;
 

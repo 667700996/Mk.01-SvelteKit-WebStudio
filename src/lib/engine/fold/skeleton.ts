@@ -1,13 +1,11 @@
 /**
  * The straight skeleton (Aichholzer, Aurenhammer, Alberts and Gärtner, 1995). All edges of a shape
- * move inwards at one speed, and stay straight. The corners between them draw lines: along each,
- * two edges are equally far away. Those are the lines along which paper has to be folded if two
- * edges are to come to lie on one line.
+ * move inwards at one speed, and their corners draw lines, along each of which two edges are
+ * equally far away: the folds that bring two edges onto one line.
  *
- * Here time goes from one event to the next. At each, whatever happens at that moment happens at
- * once: the moving edges are cut wherever they touch, pieces that meet face to face go, and the
- * rest is joined again. So a word on a grid, where many things happen at the same time, is no harder
- * than any other shape.
+ * Here time goes from event to event, and all that happens at a moment happens at once: the moving
+ * edges are cut wherever they touch, pieces that meet face to face go, and the rest is joined
+ * again. So a word on a grid, where many things happen together, is no harder than any other shape.
  */
 import type { Point } from "../ground/planar";
 import type { Side } from "./shape";
@@ -23,7 +21,6 @@ export interface Ridge {
   open: boolean;
 }
 
-/** A corner on its way. */
 interface Corner {
   /** The side it ends, and the side it begins. */
   sides: [number, number];

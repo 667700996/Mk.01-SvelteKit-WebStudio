@@ -285,7 +285,7 @@
 			<span><i class="label">{String(i + 1).padStart(2, '0')}</i></span>
 		{/each}
 	</div>
-	<dl class="facts">
+	<dl class="facts ledger">
 		<div><dt class="label">Columns</dt><dd class="tabular">{grid.columns}</dd></div>
 		<div><dt class="label">Gutter</dt><dd class="tabular">{grid.gutter || '—'}px</dd></div>
 		<div><dt class="label">Margin</dt><dd class="tabular">{grid.margin || '—'}px</dd></div>
@@ -314,7 +314,7 @@
 		index="06"
 		label="Engines"
 		title="Every engine, written for its lab."
-		intro="Every lab runs on code written for it: a WebGL2 toolkit, two GPU simulations, a synthesiser, a render thread, a CRDT and a formula language. These figures are counted from the source at build time."
+		intro="Every lab runs on code written for it: a WebGL2 toolkit, two GPU simulations, a synthesiser, an exact matchmaker, a CRDT and a formula language. These figures are counted from the source at build time."
 		id="engines-title"
 	/>
 	<table class="engines">
@@ -562,20 +562,7 @@
 		font-style: normal;
 	}
 
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: var(--gutter);
-		margin-top: var(--space-6);
-	}
-
-	.facts div {
-		padding-top: var(--space-4);
-		border-top: var(--hairline) solid var(--line);
-	}
-
 	.facts dd {
-		margin-top: var(--space-2);
 		font-size: var(--text-h3);
 		font-weight: 600;
 		letter-spacing: var(--track-h3);

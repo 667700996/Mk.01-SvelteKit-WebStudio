@@ -1,14 +1,15 @@
 /**
- * Marbles in a box that push each other apart where they touch, and nothing else: Newton's laws,
- * in whole numbers. A step is `next = 2 now - before + push(now)`, with every push rounded to a
- * whole number (Levesque and Verlet, 1993). Written the other way round it is the same step, so
- * any moment leads back to the one before it, to the last bit, however many steps ago that was.
+ * Marbles in a box that push each other apart where they touch: Newton's laws, in whole numbers. A
+ * step is `next = 2 now - before + push(now)`, with every push rounded (Levesque and Verlet, 1993).
+ * Written the other way round it is the same step, so any moment leads back to the one before,
+ * exactly.
  */
+import { HIGH, WIDE } from "./layout";
 
 /** The radius of a marble. One unit is the least that can be told apart. */
 export const RADIUS = 2 ** 22;
 /** The box, in units: 1.6 to 1. */
-export const BOX = { width: 240 * RADIUS, height: 150 * RADIUS };
+export const BOX = { width: WIDE * RADIUS, height: HIGH * RADIUS };
 /** How hard two marbles push for each unit that they overlap. */
 const STIFF = 0.06;
 const ACROSS = 2 * RADIUS;
@@ -20,21 +21,20 @@ export interface Gas {
   before: Int32Array;
 }
 
+/** Cells as wide as a marble: whoever touches one is in the same cell, or in one beside it. */
 const COLUMNS = Math.floor(BOX.width / ACROSS);
 const ROWS = Math.floor(BOX.height / ACROSS);
+/** An empty cell on either side and a row above spare every look across the edge a question. */
+const LINE = COLUMNS + 2;
+/** Half of the cells around one. The other half looks back. */
+const BESIDE = [1, LINE - 1, LINE, LINE + 1];
 
 /** Moves a gas by so many steps. Its memory is its own, and is used again. */
 export function createMover(count: number) {
-  const first = new Int32Array(COLUMNS * ROWS);
+  const first = new Int32Array(LINE * (ROWS + 1));
   const next = new Int32Array(count);
+  const cell = new Int32Array(count);
   const push = new Int32Array(2 * count);
-  const near = [
-    [0, 0],
-    [1, 0],
-    [-1, 1],
-    [0, 1],
-    [1, 1],
-  ];
   const wall = (at: number, end: number) =>
     at < RADIUS
       ? Math.round(2 * STIFF * (RADIUS - at))
@@ -42,37 +42,41 @@ export function createMover(count: number) {
         ? -Math.round(2 * STIFF * (at - end + RADIUS))
         : 0;
 
-  function step(gas: Gas) {
-    const { now, before } = gas;
+  /** One marble, and a list of others that may touch it. */
+  const meet = (now: Int32Array, i: number, from: number) => {
+    for (let j = from; j >= 0; j = next[j]) {
+      const dx = now[2 * i] - now[2 * j];
+      const dy = now[2 * i + 1] - now[2 * j + 1];
+      const square = dx * dx + dy * dy;
+      if (square >= ACROSS * ACROSS || !square) continue;
+      // Whole numbers on both sides of the root, which every machine rounds alike.
+      const share = STIFF * (ACROSS / Math.sqrt(square) - 1);
+      const px = Math.round(share * dx);
+      const py = Math.round(share * dy);
+      push[2 * i] += px;
+      push[2 * i + 1] += py;
+      push[2 * j] -= px;
+      push[2 * j + 1] -= py;
+    }
+  };
+
+  function step({ now, before }: Gas) {
     first.fill(-1);
     for (let i = 0; i < count; i++) {
-      const [x, y] = [now[2 * i], now[2 * i + 1]];
+      const x = now[2 * i];
+      const y = now[2 * i + 1];
       push[2 * i] = wall(x, BOX.width);
       push[2 * i + 1] = wall(y, BOX.height);
       const column = Math.min(COLUMNS - 1, Math.max(0, Math.floor(x / ACROSS)));
       const row = Math.min(ROWS - 1, Math.max(0, Math.floor(y / ACROSS)));
-      next[i] = first[row * COLUMNS + column];
-      first[row * COLUMNS + column] = i;
+      cell[i] = row * LINE + column + 1;
+      next[i] = first[cell[i]];
+      first[cell[i]] = i;
     }
-    for (let row = 0; row < ROWS; row++)
-      for (let column = 0; column < COLUMNS; column++)
-        for (let i = first[row * COLUMNS + column]; i >= 0; i = next[i])
-          for (let k = 0; k < 5; k++) {
-            const [u, v] = [column + near[k][0], row + near[k][1]];
-            if (u < 0 || u >= COLUMNS || v >= ROWS) continue;
-            for (let j = k ? first[v * COLUMNS + u] : next[i]; j >= 0; j = next[j]) {
-              const [dx, dy] = [now[2 * i] - now[2 * j], now[2 * i + 1] - now[2 * j + 1]];
-              const square = dx * dx + dy * dy;
-              if (square >= ACROSS * ACROSS || !square) continue;
-              // Whole numbers on both sides of the root, which every machine rounds alike.
-              const share = STIFF * (ACROSS / Math.sqrt(square) - 1);
-              const [px, py] = [Math.round(share * dx), Math.round(share * dy)];
-              push[2 * i] += px;
-              push[2 * i + 1] += py;
-              push[2 * j] -= px;
-              push[2 * j + 1] -= py;
-            }
-          }
+    for (let i = 0; i < count; i++) {
+      meet(now, i, next[i]);
+      for (let k = 0; k < BESIDE.length; k++) meet(now, i, first[cell[i] + BESIDE[k]]);
+    }
     for (let k = 0; k < 2 * count; k++) {
       const at = now[k];
       now[k] = 2 * at - before[k] + push[k];
@@ -116,11 +120,9 @@ export function energyOf(gas: Gas) {
 
 /** The side of a square of the box in which marbles are counted. */
 const SQUARE = 15;
-const SQUARES = [240 / SQUARE, 150 / SQUARE];
-/**
- * How much of the box the marbles take: e to the power of their entropy, over squares of the box.
- * It is 1 when they are spread evenly, and what the word covers when they stand in it.
- */
+const SQUARES = [WIDE / SQUARE, HIGH / SQUARE];
+/** How much of the box the marbles take: e to the power of their entropy, over squares of the box.
+ * It is 1 when they are spread evenly, and what the word covers when they stand in it. */
 export function spreadOf(now: Int32Array): number {
   const counts = new Uint16Array(SQUARES[0] * SQUARES[1]);
   const side = SQUARE * RADIUS;

@@ -1,40 +1,48 @@
 <!--
-	Caustic Lens — one light, two ways to make it say a word.
-
-	Through: a pane of clear glass gathers the light into the word. Around: a solid
-	on a turntable stands in its way, and every time the table stops, its shadow is
-	another word. Either is worked out from the words alone, then checked.
+	Caustic Lens — three things in the way of light: a lens, a solid and a hologram. Each is worked
+	out from the words alone, then checked.
 -->
 <script lang="ts">
 	import { follow, say } from '../address';
 	import Glass from '../caustic/Glass.svelte';
+	import Hologram from '../caustic/Hologram.svelte';
 	import Shadow from '../caustic/Shadow.svelte';
 	import Segmented from '../controls/Segmented.svelte';
 	import { lastWord } from '../word';
 
-	type Way = 'through' | 'around';
+	type Way = 'through' | 'around' | 'waves';
 	const ways = [
-		{ value: 'through', label: 'Through glass' },
-		{ value: 'around', label: 'Around a solid' }
+		{ value: 'through', label: 'A lens' },
+		{ value: 'around', label: 'A solid' },
+		{ value: 'waves', label: 'A hologram' }
 	] as const;
 	let way = $state<Way>('through');
-	// A link can open the other one: /labs/caustic-lens#shadow
 	follow((said, first) => {
 		if (said.shadow !== undefined) way = 'around';
+		else if (said.hologram !== undefined) way = 'waves';
 		else if (!first) way = 'through';
 	});
 	function turnTo(next: Way) {
 		way = next;
-		say({ shadow: next === 'around' ? '' : undefined, word: lastWord() || undefined, second: undefined, third: undefined });
+		say({
+			shadow: next === 'around' ? '' : undefined,
+			hologram: next === 'waves' ? '' : undefined,
+			word: lastWord() || undefined,
+			second: undefined,
+			third: undefined,
+			rest: undefined
+		});
 	}
 </script>
 
 {#snippet picker()}
-	<Segmented name="cl-way" legend="Light goes" options={ways} bind:value={() => way, turnTo} />
+	<Segmented name="cl-way" legend="Light meets" options={ways} bind:value={() => way, turnTo} />
 {/snippet}
 
 {#if way === 'through'}
 	<Glass {picker} />
-{:else}
+{:else if way === 'around'}
 	<Shadow {picker} />
+{:else}
+	<Hologram {picker} />
 {/if}

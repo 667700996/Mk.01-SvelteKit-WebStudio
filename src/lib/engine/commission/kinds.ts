@@ -1,10 +1,8 @@
 /**
  * How the cause of each kind is written down. Every description runs both ways: with a cause and a
- * coder that writes, or with nothing and a coder that reads.
- *
- * What is measured is rounded to what a workshop could never tell apart: a hundredth of a micrometre
- * of glass, the sixteen bits of a sound file. A piece is made from the rounded cause, so what was
- * proven is what is in the file. The gas and the cells of Life are whole numbers to begin with.
+ * coder that writes, or with nothing and a coder that reads. What is measured is rounded to what no
+ * workshop could tell apart, and a piece is made from the rounded cause: what was proven is in the
+ * file.
  */
 import { BOX, RADIUS, type Gas } from "../gas/gas";
 import { glassDefaults } from "../optics/glass";
@@ -100,10 +98,8 @@ const machine: Note<Writer> = (coder, cause) => {
   };
 };
 
-/**
- * In which order the marbles are listed says nothing, so they are put in one that is cheap to say:
- * line by line across the box, each as high as a marble.
- */
+/** In which order the marbles are listed says nothing, so they are put in one that is cheap to say:
+ * line by line across the box, each as high as a marble. */
 const marbles: Note<Gas> = (coder, gas) => {
   const many = sized(coder, gas && gas.now.length / 2, 2 ** 13, 1);
   const [now, before] = [gas?.now, gas?.before];

@@ -7,6 +7,9 @@ export interface Field {
   cells: Uint8Array;
 }
 
+/** For a cell of a goal that may come out alive or dead. */
+export const EITHER = 2;
+
 /** Whether a cell lives next, from its own state and how many of its eight neighbours live. */
 export const lives = (self: number, neighbours: number) =>
   neighbours === 3 || (neighbours === 2 && self === 1);

@@ -4,8 +4,10 @@
  * That a search found nothing proves little. This one writes down every clause it learns on its way
  * to "no", and a second program, which shares no line with the solver, goes through them one by one.
  */
-import { AROUND, clausesFor, lives, type Field } from "./rule";
 import { createSolver } from "../ground/logic";
+import { mulberry32 } from "../random";
+import { advance, ANY, gate } from "./columns";
+import { AROUND, clausesFor, EITHER, lives, type Field } from "./rule";
 
 export interface Proof {
   /** Whose past is asked for. Nothing is assumed about the cells around it. */
@@ -33,111 +35,104 @@ function* asked(field: Field) {
 export const TALL = 7;
 /** How many gardens are grown side by side. */
 const BEDS = 24;
+/** Gardens that can be asked for by number. docs/tools/life-proof.mjs grows and proves every one. */
+export const GARDENS = 24;
+/** How far chance may overrule the count when the beds are ranked: another lot, another garden. */
+const WHIM = 0.05;
 
 export interface Growth {
   /** Column by column. The last one may be short: whatever stands there, it is impossible. */
   cells: number[];
   /** In how many ways a past of these cells can end at the edge where they grow. */
   left: number;
+  /** The same for each of its cells, when that cell was the last. */
+  course: number[];
 }
 
-/**
- * Grows a garden cell by cell. A past is read along with it, column by column, and all that the
- * cells to come can still see of it are its last two columns and three cells: `2 (TALL + 2) + 3`
- * bits. So one bit for each such ending holds every past there could be. Each new cell, alive or
- * dead, rules some out, and the gardens with the fewest endings go on. At none, nothing can have
- * come before.
- */
-export function* grow(): Generator<Growth> {
-  const rows = TALL + 2;
-  const bits = 2 * rows + 2;
-  const words = 2 ** (bits - 5);
-  /** For every ending, with an older cell dead or alive: does the middle cell live next? */
-  const next = [0, 1].map((oldest) => {
-    const table = new Uint32Array(words);
-    for (let s = 0; s < 2 ** bits; s++) {
-      const at = (place: number) => (place === 2 * rows + 2 ? oldest : (s >> place) & 1);
-      let sum = 0;
-      for (const column of [0, rows, 2 * rows])
-        for (const row of [0, 1, 2]) sum += at(column + row);
-      const self = at(rows + 1);
-      if (lives(self, sum - self)) table[s >>> 5] |= 1 << (s & 31);
-    }
-    return table;
-  });
-  /** Each of sixteen bits, twice. */
-  const twice = Uint32Array.from({ length: 65536 }, (_, half) => {
-    let wide = 0;
-    for (let i = 0; i < 16; i++) if ((half >> i) & 1) wide |= 3 << (2 * i);
-    return wide;
-  });
-  const ones = (v: number) => {
+const count = (bits: Uint32Array) => {
+  let sum = 0;
+  for (let i = 0; i < bits.length; i++) {
+    let v = bits[i];
     v -= (v >>> 1) & 0x55555555;
     v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
-    return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
-  };
+    sum += Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+  }
+  return sum;
+};
 
-  type Bed = { pasts: Uint32Array; cells: number[]; left: number };
+/**
+ * Grows a garden cell by cell. Every past is read along with it, as columns.ts does, but nothing is
+ * assumed about the cells around. Each new cell, alive or dead, rules some endings out, and the
+ * gardens with the fewest left go on. At none, nothing can have come before.
+ */
+export function* grow(seed = 0): Generator<Growth> {
+  const random = mulberry32(seed);
+  const rows = TALL + 2;
+  const words = 2 ** (2 * rows + 2 - 5);
+  /** By row: the endings that are right when the cell there is to be dead, or alive, or is none. */
+  const gates = [0, 1, EITHER].map((cell) =>
+    Array.from({ length: rows }, (_, row) =>
+      gate(rows, row, (at) => (at >= 1 && at <= TALL && at < row ? cell : EITHER)),
+    ),
+  );
+  type Bed = Growth & { pasts: Uint32Array; rank: number };
   const spare: Uint32Array[] = [];
-  const blank = () => spare.pop() ?? new Uint32Array(words);
-  /** The pasts one cell on: those that make the new cell dead, those that make it alive, or both. */
-  const on = (from: Uint32Array, wanted: 0 | 1 | null) => {
-    const to = blank();
-    const half = words / 2;
-    let left = 0;
-    for (let i = 0; i < words; i++) {
-      const [dead, alive] = [from[i >> 1], from[half + (i >> 1)]];
-      const shift = 16 * (i & 1);
-      let a = twice[(dead >>> shift) & 65535];
-      let b = twice[(alive >>> shift) & 65535];
-      if (wanted === 1) {
-        a &= next[0][i];
-        b &= next[1][i];
-      } else if (wanted === 0) {
-        a &= ~next[0][i];
-        b &= ~next[1][i];
-      }
-      to[i] = a | b;
-      left += ones(a | b);
-    }
-    return { pasts: to, left };
-  };
-
   let beds: Bed[] = [
-    { pasts: new Uint32Array(words).fill(0xffffffff), cells: [], left: 2 ** bits },
+    { pasts: new Uint32Array(words).fill(ANY), cells: [], left: 32 * words, course: [], rank: 0 },
   ];
   for (;;) {
-    for (let row = 0; row < rows; row++) {
+    for (let step = 0; step < rows; step++) {
+      // The third row of a past is the first to settle a cell. Past the last there is none to settle.
+      const row = (step + 2) % rows;
+      const options = step < TALL ? [0, 1] : [EITHER];
       let grown: Bed[] = [];
-      for (const { pasts, cells } of beds) {
-        // Past the last row the garden asks nothing.
-        const options = row < TALL ? ([0, 1] as const) : ([null] as const);
-        for (const cell of options)
-          grown.push({ ...on(pasts, cell), cells: cell === null ? cells : [...cells, cell] });
+      for (const { pasts, cells, course } of beds) {
+        for (const cell of options) {
+          const on = spare.pop() ?? new Uint32Array(words);
+          advance(pasts, on, rows, gates[cell][row], ANY);
+          const left = count(on);
+          const rank = left * (1 + WHIM * random());
+          grown.push(
+            step < TALL
+              ? { pasts: on, left, rank, cells: [...cells, cell], course: [...course, left] }
+              : { pasts: on, left, rank, cells, course },
+          );
+        }
         spare.push(pasts);
       }
       // Two with as many pasts left are the same garden, more often than not.
-      grown.sort((a, b) => a.left - b.left);
-      const kept = grown.filter((bed, i) => row >= TALL || bed.left !== grown[i - 1]?.left);
-      for (const bed of grown) if (!kept.includes(bed)) spare.push(bed.pasts);
-      grown = kept;
-      for (const { pasts } of grown.splice(BEDS)) spare.push(pasts);
+      const counts = new Set<number>();
+      grown.sort((a, b) => a.rank - b.rank);
+      grown = grown.filter(({ pasts, left }) => {
+        const fresh = step >= TALL || (!counts.has(left) && counts.size < BEDS);
+        counts.add(left);
+        if (!fresh) spare.push(pasts);
+        return fresh;
+      });
       beds = grown;
-      yield { cells: beds[0].cells, left: beds[0].left };
-      if (!beds[0].left) return;
+      const { cells, left, course } = beds.reduce((a, b) => (b.left < a.left ? b : a));
+      yield { cells, left, course };
+      if (!left) return;
     }
   }
 }
 
 /** A garden as a field. */
-export function fieldOf({ cells }: Growth): Field {
+export function fieldOf({ cells }: Pick<Growth, "cells">): Field {
   const width = Math.max(1, Math.ceil(cells.length / TALL));
   const field = { width, height: TALL, cells: new Uint8Array(width * TALL) };
-  cells.forEach((on, i) => {
-    field.cells[(i % TALL) * width + Math.floor(i / TALL)] = on;
+  cells.forEach((value, i) => {
+    field.cells[(i % TALL) * width + Math.floor(i / TALL)] = value;
   });
   return field;
 }
+
+/**
+ * How high each cell of a garden stands, in parts of the highest: the logarithm of the pasts that were left when
+ * it grew. At first anything could have been, and at the lowest place nothing can.
+ */
+export const heightsOf = ({ course }: Growth, highest: number): Field =>
+  fieldOf({ cells: course.map((left) => (highest * Math.log2(left + 1)) / (2 * TALL + 6)) });
 
 /** Looks for any past at all: a proof that there is none, or null if there is one, or none in time. */
 export function* eden(field: Field, effort: number): Generator<number, Proof | null> {

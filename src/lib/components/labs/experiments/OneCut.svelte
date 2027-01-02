@@ -1,9 +1,6 @@
 <!--
-	One Cut — a sheet of paper, folded flat, and a single straight cut.
-
-	Type a word, or pull the corners of an outline. The page finds folds that bring
-	every edge of it onto one line, and an order of layers in which no paper goes
-	through paper. Then it folds, cuts once, and what was asked for falls out.
+	One Cut — a sheet of paper, folded flat, and a single straight cut. The page finds the folds,
+	and an order of layers in which no paper goes through paper.
 -->
 <script lang="ts">
 	import { mountScene } from '$lib/engine/gl';
@@ -89,11 +86,9 @@
 	let status = $state<FoldStatus | null>(null);
 	let time = $state(0);
 	let turn = $state(0);
-	/** The corner that was last touched. */
 	let latest = $state(0);
 
 	const lab = new Stage<FoldScene>({
-		// Not at once: the address may have another word.
 		start: () => later(),
 		lost: () => {
 			// What was running begins from the start, as the search does.
@@ -109,7 +104,6 @@
 		})
 	);
 
-	// Debounced: every new word is a new search.
 	const later = (delay = 0) => lab.later(() => lab.scene?.make(), delay);
 	/** Whether the sheet is where somebody put it, and not where it went by itself. */
 	let placed = $state(false);
@@ -435,7 +429,6 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
 	}
@@ -454,7 +447,6 @@
 
 	.actions {
 		display: grid;
-		/* Side by side where both have room for their words. */
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 		gap: var(--space-2);
 		margin-top: var(--space-3);

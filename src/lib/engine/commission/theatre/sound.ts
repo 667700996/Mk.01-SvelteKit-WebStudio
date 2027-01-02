@@ -1,7 +1,4 @@
-/**
- * The sound: its samples line under line. Each line stands up at its own moment, and falls apart into
- * the pitches that are in it.
- */
+/** The sound: its samples line under line. Each stands up, and falls apart into its pitches. */
 import { sound as hand } from "../../relay/hands/sound";
 import { HIGH, WIDE, type Picture } from "../../relay/picture";
 import { mix, partsOf, plate, pointOf, ramp, topOf, type Play, type Stage } from "./stage";

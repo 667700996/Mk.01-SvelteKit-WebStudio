@@ -1,7 +1,7 @@
 /**
- * One straight cut through the folded sheet, and what comes of it. Nothing here knows the outline that was
- * wished for: the knife goes along y = 0 through every layer, each layer is unfolded again, and what is
- * still in one piece is a piece. Only then is what was cut held against the wish.
+ * One straight cut through the folded sheet, and what comes of it. Nothing here knows the outline
+ * that was wished for: the knife goes along y = 0 through every layer, each is unfolded again, and
+ * only then is what was cut held against the wish.
  */
 import type { Point } from "../ground/planar";
 import type { Creased } from "./creases";
@@ -25,7 +25,6 @@ export function cutThrough({ facets }: Flat): [Point, Point][] {
   });
 }
 
-/** How far a point is from a line between two others. */
 const awayFrom = (line: Line, point: Point) => {
   const [u, v] = seenFrom(line, point);
   return Math.hypot(Math.max(0, -u, u - line.length), v);

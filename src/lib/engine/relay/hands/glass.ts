@@ -3,8 +3,8 @@ import { scattered } from "../../optics/design";
 import { glassDefaults, type Glass } from "../../optics/glass";
 import { shapeLens, trace } from "../../optics/lens";
 import { normalise, transport } from "../../optics/transport";
-import { at, blank, HIGH, WIDE, type Picture } from "../picture";
-import { greys, type Hand, type Steps } from "./hand";
+import { at, blank, HIGH, pictureOf, soften, WIDE, type Picture } from "../picture";
+import { greys, span, type Hand, type Steps } from "./hand";
 
 /** Light between the letters, against 1 on them: a pane cannot leave a place dark. */
 const FLOOR = 0.1;
@@ -17,10 +17,8 @@ export interface Relief {
   relief: Float64Array;
   pane: Glass;
 }
-/**
- * What is white in so much light. As for a camera, the brightest hundredth of the table, unless there
- * is less than that to be seen: then what the brightest fiftieth of the light reaches.
- */
+/** What is white in so much light. As for a camera, the brightest hundredth of the table, unless there
+ * is less than that to be seen: then what the brightest fiftieth of the light reaches. */
 export function whiteOf(landed: Float64Array) {
   const order = landed.slice().sort().reverse();
   const all = order.reduce((sum, v) => sum + v, 0);
@@ -43,7 +41,6 @@ function* under({ relief, pane }: Relief): Steps<Picture> {
   return out;
 }
 
-/** Glass that throws the picture on a table. */
 export const glass: Hand<Relief> = {
   *find(seen) {
     const { width, height } = PANE;
@@ -83,10 +80,23 @@ export const glass: Hand<Relief> = {
         shine.ink.subarray((height - 1 - y) * width, (height - y) * width),
         y * width,
       );
-    const deep = relief.reduce((a, b) => Math.max(a, b)) - relief.reduce((a, b) => Math.min(a, b));
+    const [low, high] = span(relief);
     return {
       picture,
-      said: `A pane of glass, ${deep.toFixed(1)} mm from its thinnest to its thickest`,
+      said: `A pane of glass, ${(high - low).toFixed(1)} mm from its thinnest to its thickest`,
+    };
+  },
+  /** As thick as the picture is dark. */
+  take(seen, { relief, pane }) {
+    const [low, high] = span(relief);
+    const sheet = soften(pictureOf(seen), 4);
+    const { width, height } = PANE;
+    return {
+      pane,
+      relief: relief.map((_, i) => {
+        const [x, y] = [i % width, height - 1 - Math.floor(i / width)];
+        return low + (high - low) * at(sheet, 2 * x + 1, 2 * y + 1);
+      }),
     };
   },
 };

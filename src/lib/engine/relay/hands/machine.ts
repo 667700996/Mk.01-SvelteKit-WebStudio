@@ -1,13 +1,16 @@
 /** Cams: a machine with one crank whose pen writes the picture. */
 import { distances } from "../../glyph/distance";
-import { build, run, TEETH, type Works } from "../../writer/machine";
 import type { Point } from "../../ground/planar";
+import { extentOf } from "../../writer/lines";
+import { build, TEETH, type Works } from "../../writer/machine";
 import { SHEET } from "../../writer/parts";
-import { thin, write } from "../../writer/strokes";
+import { write } from "../../writer/strokes";
+import { run } from "../../writer/turn";
+import { spine } from "../../writer/web";
 import { blank, HIGH, stroke, WIDE } from "../picture";
-import type { Hand } from "./hand";
+import { Nothing, span, type Hand } from "./hand";
+import { thorough } from "./rest";
 
-/** Three cams, and how the paper lies under the pen. */
 export interface Writer {
   works: Pick<Works, "machine" | "cams">;
   /** How thick the pen writes, in points of the picture. */
@@ -16,22 +19,6 @@ export interface Writer {
   scale: number;
   middle: Point;
 }
-const middleOf = (spots: Point[]) => {
-  const [low, high] = [
-    [Infinity, Infinity],
-    [-Infinity, -Infinity],
-  ];
-  for (const spot of spots)
-    for (const k of [0, 1]) {
-      low[k] = Math.min(low[k], spot[k]);
-      high[k] = Math.max(high[k], spot[k]);
-    }
-  return {
-    middle: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2] as Point,
-    wide: high[0] - low[0],
-    tall: high[1] - low[1],
-  };
-};
 
 /** Where the pen goes on the sheet in one turn of the crank, and when it is down. */
 export function turned({ works, scale, middle: [across, down] }: Writer) {
@@ -40,7 +27,7 @@ export function turned({ works, scale, middle: [across, down] }: Writer) {
   while (!one.done) one = turning.next();
   const { pen, down: writes } = one.value;
   // The paper lies so that the middle of what is written comes to the middle of the place for it.
-  const { middle } = middleOf(pen.filter((_, i) => writes[i]));
+  const { middle } = extentOf(pen.filter((_, i) => writes[i]));
   return {
     writes,
     pen: pen.map(
@@ -65,22 +52,19 @@ function written({ thick }: Writer, pen: Point[], writes: Uint8Array, steps = pe
 /** A machine that writes along the middle of all lines, with a pen as thick as most of them are. */
 export const machine: Hand<Writer> = {
   *find(seen) {
-    const inside = distances(
-      seen.map((on) => 255 * on),
-      WIDE,
-      HIGH,
-    );
-    const thinned = thin(seen, WIDE, HIGH);
-    const halves = inside.filter((_, i) => thinned[i]).sort();
+    const ink = seen.map((on) => 255 * on);
+    const inside = distances(ink, WIDE, HIGH);
+    const middles = spine(seen, WIDE, HIGH);
+    const halves = inside.filter((_, i) => middles[i]).sort();
     const thick = 2 * halves[Math.floor(halves.length / 2)];
-    const { lines } = write(seen, WIDE, HIGH, thick);
+    const lines = thorough(write(ink, WIDE, HIGH).lines, seen, thick);
     yield;
-    const { middle, wide, tall } = middleOf(lines.flat());
+    const { middle, wide, tall } = extentOf(lines.flat());
     const scale = Math.min(SHEET.width / Math.max(1, wide), SHEET.height / Math.max(1, tall));
     const work = build(lines.map((line) => line.map(([u, v]) => [scale * u, scale * v])));
     let one = work.next();
     for (; !one.done; one = work.next()) yield;
-    if (!one.value) throw new Error("no machine");
+    if (!one.value) throw new Nothing("no machine");
     return { works: one.value, thick, scale, middle };
   },
   happen: (cause) => {
@@ -102,5 +86,25 @@ export const machine: Hand<Writer> = {
       stroke(picture, [[x, y]], 9);
     });
     return { picture, said: `Three cams, ${Math.round(2 * most)} mm wide, turned once` };
+  },
+  /** The two cams that move the pen get the outline of the picture, as it is seen from its middle. */
+  take(seen, found) {
+    const outline = Float64Array.from({ length: TEETH }, (_, tooth) => {
+      const angle = (2 * Math.PI * tooth) / TEETH;
+      let far = 0;
+      for (let r = 0; r < WIDE / 2; r++) {
+        const x = Math.floor(WIDE / 2 + r * Math.cos(angle));
+        const y = Math.floor(HIGH / 2 - r * Math.sin(angle));
+        if (y >= 0 && y < HIGH && seen[y * WIDE + x]) far = r;
+      }
+      return far;
+    });
+    const most = Math.max(1, span(outline)[1]);
+    const [left, right, lift] = found.works.cams;
+    const cut = (cam: typeof left) => {
+      const [low, high] = span(cam);
+      return outline.map((far) => low + ((high - low) * far) / most);
+    };
+    return { ...found, works: { ...found.works, cams: [cut(left), cut(right), lift] } };
   },
 };

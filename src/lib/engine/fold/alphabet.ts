@@ -1,11 +1,10 @@
 /**
- * The letters of this lab: capitals, figures and signs for a broad pen (see pen.ts), 10 high on lines
- * that go straight or at half a right angle. Rows of numbers are points on the way of the pen.
+ * The letters of this lab: capitals, figures and signs for a broad pen (see pen.ts), 10 high. Rows
+ * of numbers are points on the way of the pen.
  *
- * They are as square as can still be read, and hardly a bar is at half height. Every corner that is
- * cut off adds folds that run right across the sheet, and letters whose two halves mirror each other
- * get in each other's way. So these shapes were chosen by trying: of all pairs of two signs, 97 in 100
- * fold at the first attempt, and with round corners and bars in the middle it was far fewer.
+ * They are square, and hardly a bar is at half height: a corner that is cut off adds folds right
+ * across the sheet, and halves that mirror each other get in each other's way. Of all pairs of two
+ * signs 97 in 100 fold at the first attempt; with round corners it was far fewer.
  */
 import { type Hand, hangul } from "./hangul";
 import type { Stroke } from "./pen";

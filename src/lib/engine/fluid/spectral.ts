@@ -1,13 +1,9 @@
 /**
- * The mathematics the inverse solver shares between its two implementations:
- * the GPU one the page runs (inverse.ts) and the float64 one the tests trust
- * (reference.ts). Pure functions, no GL, no DOM.
+ * The mathematics that the GPU solver (inverse.ts) and the float64 one (reference.ts) share.
  *
- * In a box with free-slip walls every field is a sum of sines and cosines.
- * The component of velocity that runs into a wall must vanish there, so it is
- * a sine across the box and a cosine along the wall; a scalar is all cosines.
- * In that basis pressure projection is one line of algebra per mode, exact,
- * with no iteration to stop early.
+ * In a box with free-slip walls every field is a sum of sines and cosines. The component of
+ * velocity that runs into a wall must vanish there, so it is a sine across the box and a cosine
+ * along the wall; a scalar is all cosines. There pressure projection is one exact line per mode.
  */
 
 /** An orthonormal pair of bases on `n` cell centres, indexed [k · n + i]. */
@@ -57,12 +53,12 @@ export interface InverseParams {
 }
 
 export const inverseDefaults: InverseParams = {
-  steps: 36,
+  steps: 24,
   band: 0.6,
   viscosity: 0.05,
   coarse: 2.5,
   fine: 0.25,
-  rate: 0.05,
+  rate: 0.015,
   attempts: 100,
   hold: 0.4,
   drift: 5,
@@ -82,10 +78,8 @@ export const LOSS_SCALES = [3, 1.5, 0.35] as const;
 /** Extra weight of mode 0, the total: ink lost or made along the way is an error of its own. */
 export const TOTAL_WEIGHT = 60;
 
-/**
- * How much a mode of the error counts. Comparing blurred pictures as well as
- * sharp ones gives ink that is nowhere near its letter a slope to follow.
- */
+/** How much a mode of the error counts. Comparing blurred pictures as well as
+ * sharp ones gives ink that is nowhere near its letter a slope to follow. */
 export const lossWeight = (q2: number) =>
   LOSS_SCALES.reduce((sum, s) => sum + Math.exp(-s * s * q2), 1) + (q2 === 0 ? TOTAL_WEIGHT : 0);
 
@@ -99,11 +93,8 @@ export const barCoverage = (dx: number, dy: number, half: number, radius: number
   return Math.min(1, Math.max(0, 0.5 - (Math.hypot(outside, dy) - radius)));
 };
 
-/**
- * The radius of a bar of ink, `half` cells to each side of the centre, that
- * holds exactly `mass` cells of it. An incompressible flow can neither make
- * ink nor destroy it, so the first frame must hold as much as the word needs.
- */
+/** The radius of a bar of ink, `half` cells to each side of the centre, that holds exactly `mass`
+ * cells of it: an incompressible flow cannot make ink, so it must hold as much as the word. */
 export function barRadius(width: number, height: number, half: number, mass: number) {
   let lo = 0;
   let hi = height / 2;

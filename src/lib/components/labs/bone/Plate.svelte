@@ -1,8 +1,7 @@
 <!--
-	Bone: hang a weight on the word and say how far it may sag. The page grows the
-	bone that holds it, as little as it can, and grows it anew wherever you drag the
-	weight. Then it says how sure it is: what two grids make of the finished
-	outline, and how little bone any shape at all could do with.
+	Hang a weight on the word and say how far it may sag: the page grows the least bone that holds
+	it, and says how sure it is. Two grids judge the finished outline, and a floor says how little
+	bone any shape could do with.
 -->
 <script lang="ts">
 	import { type Snippet, untrack } from 'svelte';

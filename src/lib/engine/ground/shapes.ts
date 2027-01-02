@@ -12,7 +12,6 @@ export const arc = ([x, y]: Point, radius: number, from: number, to: number): Po
 export const disc = (at: Point, radius: number): Point[] =>
   arc(at, radius, 0, 2 * Math.PI).slice(1);
 
-/** A bar with round ends. */
 export function bar(a: Point, b: Point, half: number): Point[] {
   const way = Math.atan2(b[1] - a[1], b[0] - a[0]);
   return [
@@ -21,7 +20,6 @@ export function bar(a: Point, b: Point, half: number): Point[] {
   ];
 }
 
-/** Four corners. */
 export const block = (left: number, low: number, right: number, high: number): Point[] => [
   [left, low],
   [right, low],

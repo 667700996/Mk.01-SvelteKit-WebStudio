@@ -1,8 +1,7 @@
 /**
- * The sheet for the GPU. Each face is a fan of triangles around its middle, and every corner knows its
- * place in all moments by its number alone. Folds get a narrow strip of their own, which closes the
- * step between two layers when they lie on each other. The lines on the paper are drawn apart from it:
- * half of each on either face beside it, so that they stay whole however near they come to each other.
+ * The sheet for the GPU. Each face is a fan of triangles around its middle, and every corner knows
+ * its place at all moments by its number. Folds get a narrow strip, which closes the step between
+ * two layers. Lines are drawn apart: half of each on either face beside it.
  */
 import type { Creased } from "./creases";
 import type { Pieces } from "./cut";
@@ -10,7 +9,7 @@ import type { Motion } from "./motion";
 import { isInside } from "./shape";
 
 /** What is known of a sheet once it is folded. Before that it can only lie flat. */
-export interface Folding {
+interface Folding {
   facetOf: ArrayLike<number>;
   upright: readonly boolean[];
   /** How many layers lie under each facet, and its place among all of them. */
@@ -25,11 +24,9 @@ export interface Batch {
   count: number;
 }
 export interface Mesh {
-  /**
-   * Corners of triangles, each with the other two, anticlockwise. Looks: layers below, whether it falls
-   * out, its place in the stack from 1 up, with a minus if it will lie on its face, and for the strips
-   * along folds which of the other two is the middle of the paper beside it.
-   */
+  /** Corners of triangles, each with the other two, anticlockwise. Looks: layers below, whether it
+   * falls out, its place in the stack from 1 up, with a minus if it will lie on its face, and for
+   * strips along folds which of the other two is the middle of the paper beside it. */
   paper: Batch;
   /** Halves of lines, by two ends and the middle of the face on their left. Looks: the same, and what line it is. */
   lines: Batch;

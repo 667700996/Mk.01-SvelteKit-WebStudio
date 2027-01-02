@@ -1,20 +1,18 @@
 /**
- * The sheet when it is folded: where every part of it lies. Each fold turns over whatever is behind
- * it, so every part is moved, and perhaps turned over, but never bent. The outline lies on the line
- * y = 0 then, and what is to fall out lies above it.
+ * The folded sheet: where every part of it lies. Each fold turns over whatever is behind it. The
+ * outline lies on the line y = 0 then, and what is to fall out above it.
  */
 import type { Point } from "../ground/planar";
 import { type Creased, isFold } from "./creases";
 import { seenFrom } from "./shape";
 
 /** x' = a·x + b·y + e, y' = c·x + d·y + f. */
-export type Move = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
+type Move = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
 
 export const moved = ([a, b, c, d, e, f]: Move, [x, y]: Point): Point => [
   a * x + b * y + e,
   c * x + d * y + f,
 ];
-/** Back from the folded sheet to the flat one. */
 export const movedBack = ([a, b, c, d, e, f]: Move, [x, y]: Point): Point => [
   a * (x - e) + c * (y - f),
   b * (x - e) + d * (y - f),
@@ -26,7 +24,6 @@ export interface Fold {
   /** Where it lies on the folded sheet. */
   from: Point;
   to: Point;
-  /** The edge of the plan. */
   edge: number;
 }
 /** A part of the sheet with no fold in it. The outline may run through. */

@@ -1,11 +1,4 @@
-<!--
-	Bone Script — a word for the workshop.
-
-	Bone grows between the letters until the word carries a weight. A machine is
-	made of cams and rods, and writes the word when somebody turns its crank.
-	Either is worked out from what it should do, then tried on the finished parts,
-	and can be saved to be cut.
--->
+<!-- Bone Script — a word for the workshop: bone that carries a weight, or a machine to write. -->
 <script lang="ts">
 	import { follow, say } from '../address';
 	import Machine from '../bone/Machine.svelte';
@@ -19,7 +12,6 @@
 		{ value: 'machine', label: 'Written by cams' }
 	] as const;
 	let way = $state<Way>('bone');
-	// A link can open the other one: /labs/bone-script#machine
 	follow((said, first) => {
 		if (said.machine !== undefined) way = 'machine';
 		else if (!first) way = 'bone';

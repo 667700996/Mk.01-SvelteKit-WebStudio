@@ -1,7 +1,7 @@
 /**
- * A few bytes more in a PNG. The format is a row of chunks, each with a name, and a reader passes over
- * those it does not know. Ours is called `caUS`. The letters are small or large for a reason: not
- * needed for the picture, not a public chunk, and not to be copied into a picture that has been changed.
+ * A chunk of our own in a PNG: a reader passes over those it does not know. In `caUS` the letters
+ * are small or large for a reason: not needed for the picture, not a public chunk, and not to be
+ * copied into a picture that has been changed.
  */
 import { digest } from "./digest";
 

@@ -1,7 +1,4 @@
-/**
- * SHA-256 (FIPS 180-4). Browsers have one of their own, but only for pages that came over https, and
- * only with an answer that comes later.
- */
+/** SHA-256 (FIPS 180-4). The one in browsers is only for pages over https, and answers later. */
 const primes = (many: number) => {
   const found: number[] = [];
   for (let n = 2; found.length < many; n++) if (found.every((p) => n % p)) found.push(n);

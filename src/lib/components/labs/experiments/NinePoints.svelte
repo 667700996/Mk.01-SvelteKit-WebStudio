@@ -1,24 +1,19 @@
 <!--
-	Nine Points — a machine of four bars whose pen goes through nine points.
-
-	Put nine points anywhere on the paper. Nine are as many as four bars can take, and for
-	every nine there are 1,442 families of machines, most of them only on paper. The page
-	finds them all, and says which can exist, which a motor can drive, and which can be built.
+	Nine Points — a machine of four bars whose pen goes through nine points, the most that four bars
+	can take. For every nine there are 1,442 families of machines, most of them only on paper.
 -->
 <script lang="ts">
 	import { mountScene } from '$lib/engine/gl';
 	import type { Point } from '$lib/engine/ground/planar';
-	import { AIR } from '$lib/engine/linkage/build';
 	import { byLot } from '$lib/engine/linkage/giveway';
-	import { BUILT, CLOSE, CRANK, LONGEST, ORDER, REAL, WHOLE } from '$lib/engine/linkage/judge';
+	import { BUILT, CLOSE, ROOM } from '$lib/engine/linkage/judge';
 	import { ALL, POINTS } from '$lib/engine/linkage/points';
 	import {
 		ALL_THREE,
 		createLinkageScene,
 		type LinkageParams,
 		type LinkageScene,
-		type LinkageStatus,
-		ROOM
+		type LinkageStatus
 	} from '$lib/engine/linkage/scene';
 	import { mulberry32 } from '$lib/engine/random';
 	import { follow, say } from '../address';
@@ -27,8 +22,12 @@
 	import Instrument from '../controls/Instrument.svelte';
 	import Range from '../controls/Range.svelte';
 	import Segmented from '../controls/Segmented.svelte';
+	import { readFrom, same, written } from '../linkage/address';
 	import Funnel from '../linkage/Funnel.svelte';
+	import More from '../linkage/More.svelte';
 	import { sets } from '../linkage/sets';
+	import Verdict from '../linkage/Verdict.svelte';
+	import { long, readoutOf, small, spokenOf } from '../linkage/words';
 	import { save } from '../save';
 	import { Stage } from '../stage.svelte';
 
@@ -44,7 +43,6 @@
 	let moved = $state(0);
 
 	const lab = new Stage<LinkageScene>({
-		// Not at once: the address may have other points.
 		start: () => lab.later(() => lab.scene?.find()),
 		lost: () => {
 			if (status) status = { ...status, turning: false, giving: null, plain: null };
@@ -54,7 +52,7 @@
 		createLinkageScene(canvas, params, {
 			onStatus: (s) => {
 				// They were moved by the page, and the address should know where to.
-				if (s.gave !== null && s.gave !== status?.gave) say({ points: written(params.points) });
+				if (s.gave !== null && s.gave !== status?.gave) say({ points: said(params.points) });
 				status = s;
 			},
 			onStats: (f) => (lab.fps = f),
@@ -64,41 +62,27 @@
 
 	// The points --------------------------------------------------------------------------
 
-	const same = (a: readonly Point[], b: readonly Point[]) =>
-		a.every(([x, y], i) => x === b[i][0] && y === b[i][1]);
-	/** Points for the address, as in -58_-20*-30_-19, or nothing if they are those that a visitor begins with. */
-	const written = (points: readonly Point[]) =>
-		same(points, first) ? undefined : points.map((point) => point.join('_')).join('*');
-	/** The points that an address holds, or nothing if it holds none that can be used. */
-	function readFrom(said: string): Point[] | null {
-		const points = said.split('*').map((point) => point.split('_').map(Number));
-		const good =
-			points.length === POINTS &&
-			points.every(
-				(point, i) =>
-					point.length === 2 &&
-					point.every((v, k) => Math.abs(v) <= ROOM[k]) &&
-					points.slice(0, i).every((other) => Math.hypot(point[0] - other[0], point[1] - other[1]) >= CLOSE)
-			);
-		return good ? (points as unknown as Point[]) : null;
-	}
+	/** For the address: nothing if they are those that a visitor begins with. */
+	const said = (points: readonly Point[]) => (same(points, first) ? undefined : written(points));
 	function put(points: readonly Point[]) {
 		params.points = points.map(([x, y]) => [x, y] as const);
 		Object.assign(params, { stage: BEST, pick: 0, form: -1, turn: 0 });
+		asked = false;
 		if (status) status = { ...status, gave: null, stays: false };
-		say({ points: written(points) });
+		say({ points: said(points) });
 		lab.later(() => lab.scene?.find());
 	}
 	// A link can hold them: /labs/nine-points#points=-58_-20*-30_-19*…
-	follow((said, first_) => {
-		const points = said.points === undefined ? null : readFrom(said.points);
+	follow(({ points: text }, first_) => {
+		const points = text === undefined ? null : readFrom(text);
+		// What cannot be read is not what is on show.
+		if (text !== undefined && !points) say({ points: undefined });
 		if (points ? !same(points, params.points) : !first_ && !same(first, params.points)) put(points ?? first);
 	});
 
 	const held = (v: number, k: number) => Math.min(ROOM[k], Math.max(-ROOM[k], Math.round(v * 2) / 2));
 	/** Whether it has gone somewhere else, which it does not if another one is there. */
-	function move(i: number, [x, y]: Point) {
-		const to: Point = [held(x, 0), held(y, 1)];
+	function move(i: number, to: Point) {
 		const [now, ...others] = [params.points[i], ...params.points.filter((_, k) => k !== i)];
 		if (to[0] === now[0] && to[1] === now[1]) return false;
 		if (others.some(([u, v]) => Math.hypot(u - to[0], v - to[1]) < CLOSE)) return false;
@@ -111,7 +95,7 @@
 	/** Somebody has let it go, and all machines are looked for once more. */
 	function settle(delay = 0) {
 		params.stage = BEST;
-		say({ points: written(params.points) });
+		say({ points: said(params.points) });
 		lab.later(() => lab.scene?.find(), delay);
 	}
 	let lot = 0;
@@ -126,74 +110,30 @@
 		return params.points.map((point) => lab.scene?.project(point) ?? null);
 	});
 
-	/** Where the number of a point stands: on the side that the others leave free. */
-	const beside = $derived(
-		places.map((place) => {
-			let [x, y] = [0, 0];
-			for (const other of places) {
-				if (!place || !other || other === place) continue;
-				const [u, v] = [place[0] - other[0], place[1] - other[1]];
-				const near = Math.hypot(u, v) ** 3;
-				[x, y] = [x + u / near, y + v / near];
-			}
-			const long = Math.hypot(x, y) || 1;
-			return [x / long, y / long];
-		})
-	);
-
 	// What there is to say ------------------------------------------------------------------
 
-	const many = (v: number, one: string, more = `${one}s`) =>
-		`${v.toLocaleString('en')} ${v === 1 ? one : more}`;
-	const long = (v: number) =>
-		v >= 1e6 ? `${(v / 1e6).toFixed(0)} km` : v >= 1e4 ? `${(v / 1e3).toFixed(0)} m` : `${v.toFixed(0)} mm`;
-	const small = (v: number) => {
-		const power = Math.floor(Math.log10(Math.max(v, 1e-15)));
-		return `10${[...String(power)].map((sign) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(sign)]).join('')} mm`;
-	};
 	const phase = $derived(status?.phase);
 	const shown = $derived(status?.shown ?? null);
 	const counts = $derived(status?.counts ?? [0, 0, 0, 0, 0]);
 	const here = $derived(counts[params.stage] ?? 0);
-	const form = $derived(
-		shown?.forms[shown.main]
-	);
+	const form = $derived(shown?.forms[shown.main]);
+	/** Nobody can say yet how many there are, and that is not the same as none. */
+	const unknown = $derived(phase === 'pulled' || phase === 'counting' || phase === 'failed');
 	const steps = $derived(
 		['Can exist', 'Meet all nine in one go', 'And in their order', 'And a motor can drive', 'And can be built'].map(
-			(label, i) => ({ label, count: phase === 'pulled' ? null : counts[i] })
+			(label, i) => ({ label, count: unknown ? null : counts[i] })
 		)
 	);
 	const ready = $derived(phase === 'ready' && !!shown && !status?.giving && !lab.paused);
-	const nine = (list: readonly number[]) => list.map((i) => i + 1).join(', ').replace(/, (\d)$/, ' and $1');
-	const all = (v: number) => `${v.toLocaleString('en')} of ${ALL.toLocaleString('en')}`;
-	const readout = $derived.by(() => {
-		if (phase === 'counting') return `${many(status!.known.at(-1)!, 'family', 'families')} known`;
-		if (phase === 'finding' || !phase) return all(status?.arrived ?? 0);
-		if (phase === 'pulled') return 'Let go to search';
-		if (status?.giving) return `${Math.round((100 * status.giving.tries) / status.giving.of)} % tried`;
-		if (!here) return 'No machine';
-		return `Machine ${params.pick + 1} of ${here}`;
-	});
-	/** Some did not arrive, and among those there may be machines. */
-	const lost = $derived(phase === 'ready' ? ALL - status!.arrived : 0);
-	const spoken = $derived.by(() => {
-		if (lab.unsupported || !status || phase === 'finding' || phase === 'pulled') return '';
-		if (phase === 'counting') return 'Counting all machines from nothing.';
-		if (phase === 'failed') return 'The search has failed.';
-		if (status.giving) return 'Looking for points close by.';
-		const short = lost ? ` ${many(lost, 'family', 'families')} could not be followed to these points.` : '';
-		const [exist, whole, order, crank, built] = counts;
-		if (!exist) return `${lost ? 'No machine was found' : 'No machine of four bars can exist'} for these points.${short}`;
-		const said = [`${many(exist, 'family', 'families')} of machines can exist for these points`];
-		said.push(whole ? `${whole} ${whole === 1 ? 'meets' : 'meet'} all nine in one go` : 'None meets all nine in one go');
-		if (whole) said.push(order ? `${order} in their order` : 'None in their order');
-		if (order) said.push(crank ? `A motor can drive ${crank} of those, and ${built || 'none'} can be built` : 'No motor can drive any of those');
-		return `${said.join('. ')}.${short}`;
-	});
-	const changed = $derived(!same(params.points, first) || params.pick !== 0 || !!status?.own || phase === 'counting');
+	const readout = $derived(readoutOf(status, params.pick, here));
+	const spoken = $derived(lab.unsupported ? '' : spokenOf(status));
+	/** Whether somebody has asked for something else than what the page shows by itself. */
+	let asked = $state(false);
+	const changed = $derived(asked || !same(params.points, first) || !!status?.own || phase === 'counting');
 
 	const choose = (change: Partial<LinkageParams>) => {
 		Object.assign(params, { turn: 0 }, change);
+		asked = true;
 		lab.scene?.pause();
 		lab.scene?.choose();
 	};
@@ -221,19 +161,24 @@
 			name={(i) => `Point ${i + 1} of ${POINTS}, ${params.points[i][0]} across and ${params.points[i][1]} up`}
 			onpull={(i, to) => {
 				const spot = lab.scene?.spot(to);
-				if (spot && move(i, spot)) touched = true;
+				if (spot && move(i, [held(spot[0], 0), held(spot[1], 1)])) touched = true;
 			}}
+			ontake={() => lab.scene?.hold(true)}
 			onlet={() => {
+				lab.scene?.hold(false);
 				if (touched) settle();
 				touched = false;
 			}}
 			onstep={(i, [x, y], far) => {
+				// A key moves it one way, and leaves the other number as it is.
 				const [u, v] = params.points[i];
-				if (move(i, [u + (far ? 5 : 1) * x, v + (far ? 5 : 1) * y])) settle(500);
+				const by = far ? 5 : 1;
+				if (move(i, [x ? held(u + by * x, 0) : u, y ? held(v + by * y, 1) : v])) settle(500);
 			}}
 			onsize={() => (moved += 1)}
 		>
-			{#snippet mark(i)}<span class="number label" style:--x={beside[i][0]} style:--y={beside[i][1]} aria-hidden="true">{i + 1}</span>{/snippet}
+			<!-- The scene writes the numbers on the paper, where the machine passes over them. -->
+			{#snippet mark()}{/snippet}
 		</Handles>
 		<p class="sr-only" aria-live="polite">{spoken}</p>
 	{/snippet}
@@ -252,8 +197,8 @@
 					A machine was made up by lot, and these points were taken from its path. The search is not told
 					which one it was. It has to come upon it again.
 				{:else}
-					Pull a point, or move it with the arrow keys, and all machines are looked for again. Nine points
-					are the most that four bars can be asked for.
+					Pull a point, or move it with the arrow keys, and all machines are looked for again. Every path
+					is drawn by three different machines, and they are counted as one family.
 				{/if}
 			</p>
 		</div>
@@ -280,57 +225,7 @@
 					onclick={() => ready && here > 1 && next(1)}>Next machine</button
 				>
 			</div>
-			<p class="note" style:--lines={6}>
-				{#if lab.paused}
-					The browser took the picture away. When it comes back, the search begins again.
-				{:else if phase === 'counting'}
-					One machine was made up: that is the first dot. Led round in a circle, every answer comes back as an
-					answer, but not always as the same one:
-					<span class="tabular">{status!.known.slice(-9).map((n) => n.toLocaleString('en')).join(' → ')}</span>
-				{:else if phase === 'finding' || !status}
-					Every dot is a family of three machines that draw one path. All that are known for some other nine
-					points are led to these: {all(status?.arrived ?? 0)} are here.
-				{:else if phase === 'pulled'}
-					{status.along === null
-						? 'The machines that were there go along with the point, as long as they can.'
-						: `${many(status.along, 'family', 'families')} of those that were there still ${status.along === 1 ? 'goes' : 'go'} along.`}
-					Let it go, and all are looked for again.
-				{:else if phase === 'failed'}
-					The machines could not be loaded. Count them from nothing instead.
-				{:else if status.giving}
-					Looking for points close by that a motor can drive a machine through.
-				{:else if !shown}
-					{lost ? 'No machine was found for these points.' : 'No machine can exist for these points.'}
-				{:else}
-					{#if status.gave !== null}
-						{status.gave < 0.01
-							? 'The points are where they were, to a hundredth of a millimetre'
-							: `The points have moved by ${status.gave.toFixed(2)} mm at most`}.
-					{/if}
-					{#if shown.misses.length}
-						This one has to be taken apart on the way: put together as it is, its pen never comes to
-						{nine(shown.misses)}. The broken line is where it goes when it is put together the other way.
-					{:else if shown.stage === WHOLE}
-						Its pen meets all nine in one go, but not one after the other.
-					{:else if params.form === ALL_THREE}
-						Three machines, and one path: whatever four bars draw, two other machines draw as well.
-					{:else if form?.kind === 'rockers'}
-						Its pen meets all nine in order, but no arm of it goes all the way round. A hand has to lead it
-						there and back.
-					{:else if form?.built}
-						A motor can turn its blue arm all the way round. No part comes nearer than
-						{form.room.toFixed(1)} mm to a pin that goes past it, and none is longer than {LONGEST} mm.
-					{:else}
-						A motor can turn its blue arm all the way round. But {form && form.room < AIR
-							? 'its parts would run into each other'
-							: `it is too large to be built here, with a part of ${long(form?.longest ?? 0)}`}.
-					{/if}
-				{/if}
-				{#if lost}
-					<strong>Only {all(status!.arrived)} families could be followed to these points.</strong> Points that lie in
-					some special way have fewer, and there may be machines that are not listed here.
-				{/if}
-			</p>
+			<Verdict {status} paused={lab.paused} all={params.form === ALL_THREE} />
 		</div>
 
 		<div>
@@ -347,6 +242,7 @@
 					() => String(Math.max(0, params.form)),
 					(to) => {
 						params.form = Number(to);
+						asked = true;
 						lab.scene?.choose();
 					}
 				}
@@ -359,6 +255,7 @@
 						() => (ready ? Math.round(params.turn) : 0),
 						(to) => {
 							params.turn = to;
+							asked = true;
 							lab.scene?.wake();
 						}
 					}
@@ -403,45 +300,25 @@
 					type="button"
 					class="button button--quiet"
 					aria-disabled={!ready && !status?.plain}
-					onclick={() => (ready || status?.plain) && lab.scene?.plain()}
+					onclick={() => {
+						asked ||= ready;
+						if (ready || status?.plain) lab.scene?.plain();
+					}}
 					>{status?.plain ? 'Put it away' : 'Try the plain way'}</button
 				>
 				<button
 					type="button"
 					class="button button--quiet"
 					aria-disabled={!lab.scene}
-					onclick={() => (phase === 'counting' ? lab.scene?.find() : lab.scene?.count())}
+					onclick={() => {
+						const counting = phase === 'counting';
+						// Instead of whatever was to begin in a moment.
+						lab.later(() => (counting ? lab.scene?.find() : lab.scene?.count()));
+					}}
 					>{phase === 'counting' ? 'Stop counting' : 'Count from nothing'}</button
 				>
 			</div>
-			<p class="note" style:--lines={5}>
-				{#if status?.giving}
-					{many(status.giving.tries, 'start')} of {status.giving.of.toLocaleString('en')}. {status.giving.best === null
-						? 'No path comes near yet.'
-						: `The nearest path so far is ${status.giving.best.toFixed(2)} mm away from the farthest point.`}
-				{:else if status?.plain}
-					Begun anywhere and made better step by step, {many(status.plain.tries, 'start')} so far:
-					{status.plain.best} of the {counts[REAL]} families, in violet.
-					{#if status.plain.tries === status.plain.of}
-						{(status.plain.best ?? 0) < counts[REAL]
-							? `It missed ${counts[REAL] - status.plain.best!}, and it has no way to know.`
-							: 'It met them all, but it has no way to know.'}
-					{/if}
-				{:else if phase === 'counting'}
-					When four rounds bring nothing new, the count is over. Nobody told it where that will be.
-				{:else if status?.own}
-					Counted on this device, from one machine that was made up: {status.known
-						.at(-1)
-						?.toLocaleString('en')} families{status.known.at(-1) === ALL ? ', and no more' : ''}.
-				{:else if status?.stays}
-					From 2,000 starts, none led to a machine with a motor near these points. That does not prove that
-					there is none.
-				{:else if counts[BUILT]}
-					A machine can be built for these points, so they can stay where they are.
-				{:else if phase === 'ready'}
-					The points can move a little, until a motor can drive a machine that goes through them.
-				{/if}
-			</p>
+			<More {status} />
 		</div>
 	{/snippet}
 
@@ -467,25 +344,8 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
-	}
-
-	.number {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		translate: calc(-50% + 1.125rem * var(--x)) calc(-50% + 1.125rem * var(--y));
-		width: 1.125rem;
-		border-radius: 50%;
-		/* On a part as dark as the number, it has to bring its own paper. */
-		background: color-mix(in oklab, var(--bg) 82%, transparent);
-		color: var(--fg);
-		line-height: 1.125rem;
-		text-align: center;
-		letter-spacing: 0;
-		pointer-events: none;
 	}
 
 	.field-label {
@@ -506,7 +366,6 @@
 
 	.actions {
 		display: grid;
-		/* Side by side where both have room for their words. */
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 		gap: var(--space-2);
 		margin-top: var(--space-3);

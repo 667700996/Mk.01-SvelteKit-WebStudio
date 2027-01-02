@@ -1,7 +1,6 @@
 /**
- * Colour for shaders. Design tokens arrive as CSS hex strings; GPUs want
- * floats. Interpolation happens in OKLab, where equal steps look equal, so a
- * ramp from --bg to --accent never muddies through grey the way sRGB lerp does.
+ * Colour for shaders, as floats. Ramps run in OKLab, where equal steps look equal: in sRGB they
+ * would go through a muddy grey.
  */
 
 export type RGB = readonly [number, number, number];
@@ -14,7 +13,7 @@ export function parseHex(input: string, fallback: RGB = [0.5, 0.5, 0.5]): RGB {
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255) as unknown as RGB;
 }
 
-export const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const toGamma = (c: number) =>
   c <= 0.0031308 ? c * 12.92 : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055;
 

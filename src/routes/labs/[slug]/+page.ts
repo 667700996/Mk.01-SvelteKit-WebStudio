@@ -10,10 +10,8 @@ import { buildSeo } from "$lib/utils/seo";
 
 export const entries: EntryGenerator = () => labExperiments.map(({ slug }) => ({ slug }));
 
-/**
- * The lab's own chunk, awaited here rather than in the page: the prerendered
- * HTML then holds the whole instrument, and nothing moves when its engine starts.
- */
+/** The lab's own chunk, awaited here rather than in the page: the prerendered
+ * HTML then holds the whole instrument, and nothing moves when its engine starts. */
 const loadExperiment = async (slug: string) => {
   try {
     return (await experiments[slug]()).default;

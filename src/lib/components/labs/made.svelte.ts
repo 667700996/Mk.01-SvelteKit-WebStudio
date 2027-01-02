@@ -1,10 +1,7 @@
-/**
- * The work of this visit: what each lab made of a word, and what its own check found. It is kept
- * by word, and a reload clears it.
- */
+/** What each lab made of a word on this visit, and what its check found. A reload clears it. */
 import { clip, type Medium } from "./word";
 
-export interface Piece {
+interface Piece {
   /** As the lab had it, which may be less than was typed. */
   word: string;
   said: string;
@@ -26,5 +23,4 @@ export function putDown(medium: Medium["name"], word: string, said: string) {
 export const madeOf = (medium: Medium["name"], word: string): Piece | undefined =>
   pieces[key(medium, word)];
 
-/** The word of the last piece of work, or nothing. */
 export const newestWord = () => newest;

@@ -1,16 +1,92 @@
 import { expect, test, type Page } from "@playwright/test";
 import { printOf } from "../src/lib/engine/audio/find";
 import { FINE, LENGTH, strength } from "../src/lib/engine/audio/picture";
+import { reading } from "./page";
+import { glows } from "./still";
 
 // Sonic Orbit finds a sound whose picture is a word, and draws what it hears.
 test.describe.configure({ timeout: 180_000 });
 
 const say = (page: Page, text: RegExp) =>
   expect(page.locator(".stage [aria-live]")).toHaveText(text, { timeout: 45_000 });
-const reading = async (page: Page, name: string) => {
-  const row = page.locator(".telemetry dl > div").filter({ hasText: name });
-  return Number.parseFloat((await row.locator("dd").innerText()).replace(",", ""));
-};
+
+test("opens on a word, finds its sound, and shows it in silence", async ({ page }) => {
+  await page.addInitScript(() => {
+    const made = { contexts: 0 };
+    Object.assign(window, { made });
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        made.contexts += 1;
+      }
+    };
+  });
+  await page.goto("/labs/sonic-orbit");
+  await expect(page.getByRole("radio", { name: "A word" })).toBeChecked();
+  await say(page, /The sound of “LIGHT” is ready/);
+  await expect(page.locator(".hud")).toContainText(/shown in silence/i);
+  // A line passes over the word and lights it from left to right: for a while one half of the picture
+  // is far paler than the other. The sway of the ring alone hardly changes that.
+  const seen: number[] = [];
+  await expect
+    .poll(
+      async () => {
+        const [left, right] = await glows(page, [
+          [0, 0.15, 0.5, 0.6],
+          [0.5, 0.15, 0.5, 0.6],
+        ]);
+        seen.push(right - left);
+        return Math.max(...seen) - Math.min(...seen);
+      },
+      { timeout: 40_000, intervals: [400] },
+    )
+    .toBeGreaterThan(12);
+  expect(await page.evaluate(() => (window as unknown as { made: object }).made)).toEqual({
+    contexts: 0,
+  });
+  await expect(page.getByRole("button", { name: "Sing the word" })).toBeVisible();
+});
+
+test("says so when only the outline of a sign is sung", async ({ page }) => {
+  await page.goto(`/labs/sonic-orbit#word=${encodeURIComponent("😀")}`);
+  await say(page, /The sound of the outline of “😀” is ready/);
+  await expect(page.getByText("only its outline is left")).toBeVisible();
+  // A sign that is written like a letter is one.
+  await page.getByRole("textbox", { name: "Word" }).fill("©1");
+  await say(page, /The sound of “©1” is ready/);
+});
+
+test("a cell or a new seed can be taken back", async ({ page }) => {
+  await page.goto("/labs/sonic-orbit#sung=no");
+  const reset = page.getByRole("button", { name: "Reset" });
+  const cells = () =>
+    page
+      .locator(".sequencer .cell")
+      .evaluateAll((all) => all.map((cell) => cell.getAttribute("aria-pressed")).join());
+  await expect(page.locator(".sequencer .cell")).toHaveCount(64);
+  await expect(reset).toBeDisabled();
+  const before = await cells();
+
+  const cell = page.getByRole("button", { name: "Kick, step 2" });
+  await cell.click();
+  await expect(reset).toBeEnabled();
+  // Put back by hand, there is nothing to reset.
+  await cell.click();
+  await expect(reset).toBeDisabled();
+  await cell.click();
+  await reset.click();
+  expect(await cells()).toBe(before);
+  await expect(reset).toBeDisabled();
+
+  const seed = page.getByText(/^Seed /);
+  await expect(seed).toHaveText("Seed 002a");
+  await page.getByRole("button", { name: "New seed" }).click();
+  await expect(reset).toBeEnabled();
+  await reset.click();
+  await expect(seed).toHaveText("Seed 002a");
+  expect(await cells()).toBe(before);
+  await expect(reset).toBeDisabled();
+});
 
 test("a word gets a sound, with a hole for every cell of its ink", async ({ page }) => {
   await page.goto("/labs/sonic-orbit#word=SOUND&sung");
@@ -37,6 +113,7 @@ test("a word gets a sound, with a hole for every cell of its ink", async ({ page
 test("what comes out of the synthesiser is the word", async ({ page, isMobile }) => {
   test.skip(isMobile, "audio output in mobile emulation is not representative");
   await page.goto("/labs/sonic-orbit#word=HEAR&sung");
+  await expect(page.locator(".hud")).toContainText(/found|finding/i);
   await page.getByRole("button", { name: "Sing the word" }).click();
   // It may be asked to sing before there is a sound, and sings once there is.
   await say(page, /Heard “HEAR”, [\d.]+% off the drawing/);
@@ -82,7 +159,9 @@ test("what comes out of the synthesiser is the word", async ({ page, isMobile })
   // The other side of the lab starts in silence.
   await page.getByRole("radio", { name: "Score" }).check();
   await expect(page.getByRole("button", { name: /Play generative score/ })).toBeVisible();
-  await expect(page).toHaveURL(/sonic-orbit#word=HEAR$/);
+  await expect(page).toHaveURL(/sonic-orbit#word=HEAR&sung=no$/);
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Score" })).toBeChecked();
 });
 
 test("words never overlap, nothing plays on after Stop, and the sum does not clip", async ({

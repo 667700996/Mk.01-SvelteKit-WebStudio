@@ -6,7 +6,7 @@ const row = (page: Page, name: string) =>
 const names = (page: Page) => page.locator(".line h2 a").allInnerTexts();
 /** Two decimals of what each hand passed on, to tell pictures apart. */
 const inks = (page: Page) =>
-  page.locator(".line > li:not(:first-child) figure:last-child canvas").evaluateAll((all) =>
+  page.locator(".line .came canvas").evaluateAll((all) =>
     (all as HTMLCanvasElement[]).map((canvas) => {
       const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
       let sum = 0;
@@ -28,9 +28,20 @@ test("a word goes through six engines, and comes out", async ({ page }) => {
   await expect(verdict(page)).toHaveText("“LIGHT” went in, and “LIGHT” is what the reader reads.");
   const [printed, ...said] = await page.locator(".line figcaption").allInnerTexts();
   expect(printed).toBe("Reads LIGHT");
-  expect(said).toHaveLength(12);
-  for (const [i, text] of said.entries())
-    expect(text).toMatch(i % 2 ? /^\d\d% like what it was given, reads LIGHT$/ : /\d/);
+  expect(said).toHaveLength(18);
+  const like = (text: string) => Number(/(\d+)% like what it was given/.exec(text)![1]);
+  for (let i = 0; i < said.length; i += 3) {
+    const [cause, came] = said.slice(i);
+    expect(cause).toMatch(/\d/);
+    expect(came).toMatch(/^\d\d% like what it was given, reads LIGHT$/);
+  }
+  // What comes of the picture itself is something else, each time.
+  const taken = page.locator(".line .taken figcaption");
+  await expect(taken.last()).toContainText("like what it was given", { timeout: 90_000 });
+  for (const [i, text] of (await taken.allInnerTexts()).entries()) {
+    expect(like(text)).toBeLessThan(like(said[3 * i + 1]) - 15);
+    expect(text).not.toContain("reads LIGHT");
+  }
   expect(new Set(await inks(page)).size).toBe(6);
 
   // Once more round, from what is left of it.
@@ -86,7 +97,7 @@ test("a wipe spoils it for all that follow", async ({ page }) => {
   await open(page, "HE");
   const before = await inks(page);
   await row(page, "Light").getByRole("button", { name: "Wipe what Light passed on" }).click();
-  await expect(row(page, "Light").locator("figcaption").last()).toHaveText(
+  await expect(row(page, "Light").locator(".came figcaption")).toHaveText(
     /^Wiped over by hand, reads /,
     {
       timeout: 60_000,
@@ -100,11 +111,10 @@ test("a wipe spoils it for all that follow", async ({ page }) => {
 
 test("a finger that scrolls wipes nothing, and one that goes sideways does", async ({ page }) => {
   await open(page, "I");
-  const caption = row(page, "Shadow").locator("figcaption").last();
+  const caption = row(page, "Shadow").locator(".came figcaption");
   const touch = (moves: [string, number, number][]) =>
     row(page, "Shadow")
-      .locator("canvas")
-      .last()
+      .locator(".came canvas")
       .evaluate((canvas, moves) => {
         const box = canvas.getBoundingClientRect();
         canvas.setPointerCapture = () => {};
@@ -140,7 +150,7 @@ test("a finger that scrolls wipes nothing, and one that goes sideways does", asy
 
 test("a mouse wipes too, and the last picture is read again", async ({ page }) => {
   await open(page, "I");
-  const last = row(page, "Shadow").locator("canvas").last();
+  const last = row(page, "Shadow").locator(".came canvas");
   await last.scrollIntoViewIfNeeded();
   const box = (await last.boundingBox())!;
   for (const side of [0.44, 0.5, 0.56]) {
@@ -158,7 +168,7 @@ test("a word that the reader does not know is passed on all the same", async ({ 
   await expect(verdict(page)).toHaveText(
     "“빛” has been passed on. What is left of it is for you to say.",
   );
-  await expect(row(page, "Shadow").locator("figcaption").last()).toHaveText(
+  await expect(row(page, "Shadow").locator(".came figcaption")).toHaveText(
     /^\d+% like what it was given$/,
   );
   await page.getByLabel("Word", { exact: true }).fill("");

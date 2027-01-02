@@ -47,7 +47,11 @@ const warnings = ({ kind, room, longest }: Form) => [
   ...(kind === "rockers"
     ? ["No arm of this machine goes all the way round: no motor can drive it."]
     : []),
-  ...(room < AIR ? ["Its parts would run into each other."] : []),
+  ...(room < 0
+    ? ["Its parts would run into each other."]
+    : room < AIR
+      ? [`Its parts would come as near to each other as ${room.toFixed(2)}, and that is too near.`]
+      : []),
   ...(longest > LONGEST ? [`Its longest part is over ${LONGEST} long.`] : []),
 ];
 

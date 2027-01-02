@@ -173,7 +173,7 @@ def hero(theme, narrow=False):
     t = THEMES[theme]
     w, h = (640, 540) if narrow else (W, H)
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
-         f'aria-labelledby="title"><title id="title">MK.01 · Digital matter, engineered. Nine labs. Every engine '
+         f'aria-labelledby="title"><title id="title">MK.01 · Digital matter, engineered. Eleven labs. Every engine '
          f'hand-written. Zero runtime dependencies.</title>']
     o.append(f"""<style>
 .rise {{ animation: rise .9s cubic-bezier(.2,.7,.2,1) backwards; }}
@@ -206,7 +206,7 @@ def hero(theme, narrow=False):
         eng = "engineered"
         o.append(rise(.3, text(SANS_BOLD, eng, margin - 3, 386, 92, t["fg"], -3.6)
                       + text(SANS_BOLD, ".", margin - 3 + SANS_BOLD.width(eng, 92, -3.6) - 3.6, 386, 92, t["accent"])))
-        o.append(rise(.5, text(SANS, "Nine labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
+        o.append(rise(.5, text(SANS, "Eleven labs. Every engine hand-written.", margin, 448, 30, t["fg2"])
                       + text(SANS, "Zero runtime dependencies.", margin, 490, 30, t["fg2"])))
         # The score sits beside the short first lines of the headline.
         o += score(t, 506, 196, 0.5)
@@ -225,7 +225,7 @@ def hero(theme, narrow=False):
     eng = "engineered"
     o.append(rise(.3, text(SANS_BOLD, eng, margin - 4, 296, 104, t["fg"], -4.2)
                   + text(SANS_BOLD, ".", margin - 4 + SANS_BOLD.width(eng, 104, -4.2) - 4.2, 296, 104, t["accent"])))
-    sub = "Nine labs. Every engine hand-written. Zero runtime dependencies."
+    sub = "Eleven labs. Every engine hand-written. Zero runtime dependencies."
     sw = SANS.width(sub, 22)
     # The stack is listed in text right under the banner, so the banner doesn't repeat it.
     o.append(rise(.5, text(SANS, sub, margin, 360, 22, t["fg2"])

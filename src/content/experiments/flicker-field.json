@@ -1,8 +1,14 @@
 {
   "slug": "flicker-field",
   "title": "Flicker Field",
-  "summary": "Type a word, and it grows from one cell for each letter. Cut it and it heals. Or let the page find what it came from in the Game of Life: patterns that become the word, generations before it.",
-  "tech": ["Neural cellular automaton", "Backpropagation in GLSL", "SAT solver", "WebGL2"],
+  "summary": "Type a word, and it grows from one cell for each letter. Cut it and it heals. Or let the page find what it came from: patterns in the Game of Life, or a few seeds on a dish that grow together into it.",
+  "tech": [
+    "Neural cellular automaton",
+    "Backpropagation in GLSL",
+    "SAT solver",
+    "Adjoint of a reaction",
+    "WebGL2"
+  ],
   "status": "production",
   "links": {
     "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/tissue"

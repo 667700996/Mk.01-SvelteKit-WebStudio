@@ -3,9 +3,7 @@ import type { PageLoad } from "./$types";
 
 import { error } from "@sveltejs/kit";
 
-// Lazily resolve the rendered body from either collection. The server load
-// supplies metadata; this universal load adds the component, which cannot be
-// serialised across the server boundary.
+// The server load supplies metadata; this one adds the component, which cannot be serialised.
 const bodies = {
   ...import.meta.glob<{ default: Component }>("/src/posts/*.md"),
   ...import.meta.glob<{ default: Component }>("/src/content/articles/*.mdx"),

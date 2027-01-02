@@ -1,16 +1,37 @@
 /**
  * Life backwards. Many patterns, or none, become a given one, and no formula names them: each cell
- * asks something of the nine that made it, and a solver looks for a pattern that suits all.
+ * asks something of the nine that made it, and a pattern is looked for that suits all.
+ *
+ * There are two ways to look. Where a pattern is narrow, all its pasts are gone through at once,
+ * column by column: see columns.ts. What that costs quadruples with every row, and pasts grow. So
+ * for anything higher a solver looks for one of them. The first says no for certain, the second only that it
+ * has found none yet.
  */
-import { mulberry32, type Random } from "../random";
-import { AROUND, clausesFor, type Field } from "./rule";
 import { createSolver, type Solver } from "../ground/logic";
+import { mulberry32, type Random } from "../random";
+import { columns, rowsIn, type Room } from "./columns";
+import { AROUND, clausesFor, EITHER, type Field } from "./rule";
+
+export { EITHER };
 
 const CLAUSES = [clausesFor(0), clausesFor(1)];
 /** Cells a pattern may be larger than what it becomes, at most: sideways, and up and down. */
 export const ROOM = { x: 3, y: 5 };
-/** For a cell of the goal that may come out alive or dead. */
-export const EITHER = 2;
+/** A past spreads one cell further with every generation, as far as there is room. */
+export const roomFor = (back: number): Room => ({
+  side: Math.max(0, ROOM.x - back),
+  end: Math.max(0, ROOM.y - back),
+});
+/**
+ * Up to so many rows all pasts at once take hardly longer than the solver takes to find one, and the
+ * emptiest of many is smaller than that one: docs/tools/life-proof.mjs has both.
+ */
+export const NARROW = 7;
+/** Whether the pasts of this, so many generations back, can be gone through in no time. */
+export const within = (field: Field, back: number, narrow = NARROW) =>
+  rowsIn(field, roomFor(back)) <= narrow;
+/** Of so many pasts drawn by lot the emptiest is taken: it is more likely to have one of its own. */
+const DRAWN = 32;
 /** Conflicts before a generation is given up, and how many of its siblings are tried. */
 const PATIENCE = 6000;
 const SIBLINGS = 4;
@@ -85,7 +106,7 @@ export function plotsOf({ width, height, cells }: Field): Plot[] {
 /** Asks for a pattern that becomes this one, within the same plot, this many generations back. */
 function ask({ width, height, cells }: Field, back: number, random: Random): Solver {
   const solver = createSolver(width * height);
-  const [side, end] = [Math.max(0, ROOM.x - back), Math.max(0, ROOM.y - back)];
+  const { side, end } = roomFor(back);
   for (let v = 0; v < width * height; v++) {
     solver.lean(v, 0, 1e-3 * random());
     const [x, y] = [v % width, Math.floor(v / width)];
@@ -111,11 +132,83 @@ function ask({ width, height, cells }: Field, back: number, random: Random): Sol
   return solver;
 }
 
+/** One way to look for the pasts of a pattern, one after another. */
+interface Search {
+  /** Another past; null if there is none, for certain; or "open" if it was given up. */
+  another(): Generator<void, Field | null | "open">;
+  readonly conflicts: number;
+}
+
+const alive = ({ cells }: Field) => cells.reduce((sum, on) => sum + on, 0);
+
+/** All pasts at once. What was worked out for the first serves for every other. */
+function byColumns(goal: Field, back: number, random: Random): Search {
+  let draw: ((random: Random) => Field) | null | undefined;
+  return {
+    conflicts: 0,
+    *another() {
+      if (draw === undefined) draw = yield* columns(goal, roomFor(back));
+      if (!draw) return null;
+      let best = draw(random);
+      for (let i = 1; i < DRAWN; i++) {
+        const other = draw(random);
+        if (alive(other) < alive(best)) best = other;
+      }
+      return best;
+    },
+  };
+}
+
+/** One after another, each found by trial. The asking takes a while too, so it waits for the first. */
+function bySolver(goal: Field, back: number, random: Random): Search {
+  let solver: Solver | undefined;
+  return {
+    get conflicts() {
+      return solver?.conflicts ?? 0;
+    },
+    *another() {
+      solver ??= ask(goal, back, random);
+      for (let spent = 0; spent < PATIENCE; spent += 500) {
+        const answer = solver.search(500);
+        if (answer === "no") return null;
+        if (answer === "yes") {
+          const field = { ...goal, cells: solver.values.slice() };
+          // The next one from here has to be another, and starts elsewhere.
+          solver.add(
+            Array.from(field.cells, (on, v) => (on ? 2 * v + 1 : -1)).filter((l) => l >= 0),
+          );
+          for (let v = 0; v < field.cells.length; v++)
+            solver.lean(v, random() < 0.1 ? 1 : 0, random());
+          return field;
+        }
+        yield;
+      }
+      return "open";
+    },
+  };
+}
+
 export interface Past {
   /** The goal, what became it, what became that, and so on. */
   line: Field[];
   conflicts: number;
-  steps: number;
+  /** All there could be was gone through, and nothing within the room becomes the goal. */
+  none: boolean;
+}
+
+/** What is known on the way: the line comes whenever it has grown. */
+export interface Sofar {
+  conflicts: number;
+  line?: Field[];
+}
+
+export interface Errand {
+  far: number;
+  /** Conflicts it may cost, and patterns whose pasts are asked for. */
+  effort: number;
+  seed: number;
+  /** Up to so many rows are gone through column by column: another number is for comparing. */
+  narrow?: number;
 }
 
 /**
@@ -124,37 +217,43 @@ export interface Past {
  */
 export function* past(
   goal: Field,
-  { far, effort, seed }: { far: number; effort: number; seed: number },
-): Generator<{ far: number; conflicts: number }, Past> {
+  { far, effort, seed, narrow = NARROW }: Errand,
+): Generator<Sofar, Past> {
   const random = mulberry32(seed);
-  const line = [{ field: goal, solver: ask(goal, 1, random), tries: 0 }];
+  const search = (field: Field, back: number) =>
+    (within(field, back, narrow) ? byColumns : bySolver)(field, back, random);
+  const line = [{ field: goal, search: search(goal, 1), tries: 0 }];
   let best = [goal];
-  let [conflicts, steps] = [0, 0];
-  while (line.length && best.length <= far && conflicts < effort) {
+  let [conflicts, asked] = [0, 1];
+  let none = false;
+  while (line.length && best.length <= far && conflicts < effort && asked < effort / 1000) {
     const top = line[line.length - 1];
-    const [had, walked] = [top.solver.conflicts, top.solver.steps];
-    let answer: ReturnType<Solver["search"]> = "open";
-    if (top.tries < SIBLINGS || line.length === 1)
-      for (let spent = 0; spent < PATIENCE && answer === "open"; spent += 500) {
-        answer = top.solver.search(500);
-        yield { far: best.length - 1, conflicts: conflicts + top.solver.conflicts - had };
-      }
+    const had = top.search.conflicts;
+    let answer: Field | null | "open" = "open";
+    if (top.tries < SIBLINGS || line.length === 1) {
+      const work = top.search.another();
+      let step = work.next();
+      for (; !step.done; step = work.next())
+        yield { conflicts: conflicts + top.search.conflicts - had };
+      answer = step.value;
+    }
     top.tries += 1;
-    conflicts += top.solver.conflicts - had;
-    steps += top.solver.steps - walked;
-    if (answer !== "yes") {
+    conflicts += top.search.conflicts - had;
+    if (answer === null || answer === "open") {
       // The word itself is never given up, unless it has no past at all.
       if (line.length > 1) line.pop();
-      else if (answer === "no") break;
+      else if (answer === null) {
+        none = best.length === 1;
+        break;
+      }
       continue;
     }
-    const field = { ...goal, cells: top.solver.values.slice() };
-    // The next one from here has to be another, and starts elsewhere.
-    top.solver.add(Array.from(field.cells, (on, v) => (on ? 2 * v + 1 : -1)).filter((l) => l >= 0));
-    for (let v = 0; v < field.cells.length; v++)
-      top.solver.lean(v, random() < 0.1 ? 1 : 0, random());
-    line.push({ field, solver: ask(field, line.length + 1, random), tries: 0 });
-    if (line.length > best.length) best = line.map((one) => one.field);
+    line.push({ field: answer, search: search(answer, line.length + 1), tries: 0 });
+    asked += 1;
+    if (line.length > best.length) {
+      best = line.map((one) => one.field);
+      yield { conflicts, line: best };
+    }
   }
-  return { line: best, conflicts, steps };
+  return { line: best, conflicts, none };
 }

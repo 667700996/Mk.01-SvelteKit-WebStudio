@@ -11,9 +11,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { bundle } from "./bundle.mjs";
 
+const SITE = process.env.SITE ?? "http://localhost:4173";
 const LESSONS = Number(process.argv[2] ?? 20_000);
 const OUT = process.env.OUT ?? "src/lib/engine/tissue/alphabet.rule";
 const RATE = Number(process.env.RATE ?? 0.003);
+/** So much is added to the mark of a letter that is not that letter: an opening closed, a piece lost. */
+const ASTRAY = 0.2;
+/** Paper in the narrowest gaps counts this much more, twice what it does in the page: there is time. */
+const CARE = 8;
 const from = process.argv[3] && existsSync(process.argv[3]) ? readFileSync(process.argv[3]) : null;
 
 const teach = await bundle(["tissue/teach"], "teach");
@@ -27,12 +32,26 @@ page.on("pageerror", (error) => console.error(error.message));
 await page.exposeFunction("report", (line) => console.log(line));
 await page.exposeFunction("save", (numbers) => writeFileSync(OUT, Uint8Array.from(numbers)));
 // Any page of the site will do: what is needed of it is its type.
-await page.goto("http://localhost:4173/labs");
+// Its scripts stay out: nothing but the lessons may use the GPU, or load the page again.
+await page.route("**/*", (route) =>
+  route.request().resourceType() === "script" ? route.abort() : route.continue(),
+);
+await page.goto(`${SITE}/labs`);
 await page.addScriptTag({ content: teach });
 await page.evaluate(
-  async ({ LESSONS, RATE, from }) => {
-    const { createGL, createCells, planWord, mulberry32, blankRule, pack, unpack, ALPHABET } =
-      window.teach;
+  async ({ LESSONS, RATE, ASTRAY, CARE, from }) => {
+    const {
+      createGL,
+      createCells,
+      planWord,
+      careOf,
+      judge,
+      mulberry32,
+      blankRule,
+      pack,
+      unpack,
+      ALPHABET,
+    } = window.teach;
     const { fontFamily } = getComputedStyle(document.body);
     await document.fonts.load(`800 26px ${fontFamily}`);
     const cells = createCells(createGL(document.createElement("canvas")));
@@ -49,8 +68,12 @@ await page.evaluate(
       });
       const grade = async () => {
         for (const { dish } of dishes) for (let i = 0; i < 96; i++) dish.step();
-        const off = await Promise.all(dishes.map(({ dish }) => dish.miss()));
-        return off.map((v) => (Number.isFinite(v) ? Math.min(1, v) : 1));
+        const all = [];
+        for (const { dish, plan } of dishes) all.push(judge(await dish.solid(), plan));
+        return all.map(({ off, right }) => ({
+          off: Number.isFinite(off) ? Math.min(1, off) : 1,
+          right,
+        }));
       };
       const grown = await grade();
       dishes.forEach(({ plan, dish }) => {
@@ -65,11 +88,13 @@ await page.evaluate(
       });
       const healed = await grade();
       for (const { dish } of dishes) dish.release();
-      marks = grown.map((off, i) => (off + healed[i]) / 2);
-      const middle = (of) => [...of].sort((a, b) => a - b)[of.length >> 1];
+      // A letter that came out as another one needs more than its error says.
+      marks = grown.map(({ off, right }, i) => (off + healed[i].off) / 2 + (right ? 0 : ASTRAY));
+      const middle = (of) => of.map(({ off }) => off).sort((a, b) => a - b)[of.length >> 1];
       return {
         grown: middle(grown),
         healed: middle(healed),
+        astray: [...ALPHABET].filter((_, i) => !grown[i].right),
         worst: [...ALPHABET].map((letter, i) => [letter, marks[i]]).sort((a, b) => b[1] - a[1]),
       };
     };
@@ -77,14 +102,17 @@ await page.evaluate(
       let at = random() * marks.reduce((sum, off) => sum + off + 0.05, 0);
       return [...ALPHABET].find((_, i) => (at -= marks[i] + 0.05) <= 0) ?? "A";
     };
-    const next = () => planWord(Array.from({ length: 3 }, letter).join(""), fontFamily, 72);
+    const next = () => {
+      const plan = planWord(Array.from({ length: 3 }, letter).join(""), fontFamily, 72);
+      return { ...plan, care: careOf(plan.target, plan.width, plan.height, CARE) };
+    };
     const school = cells.school(next, random);
     let [sum, count] = [0, 0];
     const began = performance.now();
     for (let i = 1; i <= LESSONS; i++) {
       const done = i / LESSONS;
       const rate = RATE * Math.min(1, i / 100) * (done < 0.5 ? 1 : Math.max(0.03, 2 * (1 - done)));
-      for (const _ of school.lesson(rate));
+      Array.from(school.lesson(rate));
       if (i % 5 === 0) {
         sum += await school.miss();
         count++;
@@ -98,13 +126,13 @@ await page.evaluate(
           .slice(0, 5)
           .map(([sign, mark]) => `${sign} ${(100 * mark).toFixed(0)}`);
         await window.report(
-          `${i} lessons, ${off}% off, ${each} ms each; exam ${grown}%, healed ${healed}%, worst ${worst.join(", ")}`,
+          `${i} lessons, ${off}% off, ${each} ms each; exam ${grown}%, healed ${healed}%, worst ${worst.join(", ")}; not that sign: ${results.astray.join(" ") || "none"}`,
         );
         await window.save([...new Uint8Array(pack(await cells.rule()))]);
         [sum, count] = [0, 0];
       }
     }
   },
-  { LESSONS, RATE, from: from && [...from] },
+  { LESSONS, RATE, ASTRAY, CARE, from: from && [...from] },
 );
 await browser.close();

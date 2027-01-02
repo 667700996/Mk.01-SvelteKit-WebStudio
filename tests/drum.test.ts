@@ -1,20 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { moved } from "./still";
+import { entry, savedBy, watch } from "./page";
+import { moved, shoot } from "./still";
 
 // Glyph Suite's Drum mode: every letter is a skin, and the page works out what its shape can sound.
 test.describe.configure({ timeout: 120_000 });
 
 const SOLVED = { timeout: 60_000 };
 const said = (page: Page, text: string | RegExp) => page.getByText(text).first();
-const reading = (page: Page, name: string) =>
-  page.locator(".telemetry div").filter({ hasText: name }).locator("dd");
 
 async function open(page: Page) {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
+  const problems = watch(page);
   // Counts what the page sends to the speakers, and when it starts to.
   await page.addInitScript(() => {
     const heard = { contexts: 0, sounds: 0 };
@@ -32,7 +27,13 @@ async function open(page: Page) {
     };
   });
   await page.goto("/labs/glyph-suite");
-  await page.getByRole("radio", { name: "Drum" }).check();
+  // A press before the lab is alive is lost, so it is pressed until the drums bring their own
+  // canvas.
+  await expect(async () => {
+    await page.getByRole("radio", { name: "Swarm" }).check();
+    await page.getByRole("radio", { name: "Drum" }).check();
+    await expect(page.getByRole("group", { name: "Strike" })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await page.locator("canvas").scrollIntoViewIfNeeded();
   return problems;
 }
@@ -44,8 +45,8 @@ const sounds = (page: Page) => expect.poll(async () => (await heard(page)).sound
 test("works out every pitch of a word, and sounds only when struck", async ({ page }) => {
   const problems = await open(page);
   await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
-  await expect(reading(page, "Missed")).toHaveText(/^0 of 1[6-9]\d$/);
-  await expect(reading(page, "Thread")).toHaveText("worker");
+  await expect(entry(page, "Missed")).toHaveText(/^0 of 1[6-9]\d$/);
+  await expect(entry(page, "Thread")).toHaveText("worker");
   expect(await heard(page)).toEqual({ contexts: 0, sounds: 0 });
 
   await page.getByRole("button", { name: "Strike R" }).click();
@@ -68,9 +69,9 @@ test("bends every letter until its shape has the chord", async ({ page }) => {
   await page.getByRole("radio", { name: "Song" }).check();
   await expect(said(page, "Bending the letters of “Lo” into tune.")).toBeAttached(SOLVED);
   await expect(said(page, "“Lo” is in tune, ready to strike.")).toBeAttached(SOLVED);
-  const cents = async (name: string) => parseFloat(await reading(page, name).innerText());
+  const cents = async (name: string) => parseFloat(await entry(page, name).innerText());
   expect(await cents("Out of tune")).toBeLessThan(5);
-  await expect(reading(page, "Missed")).toHaveText("0 of 80");
+  await expect(entry(page, "Missed")).toHaveText("0 of 80");
 
   // A major chord on the lowest pitch, then a minor one on the sixth above it, a mallet to a note.
   const chord = async (letter: string) => {
@@ -85,14 +86,7 @@ test("bends every letter until its shape has the chord", async ({ page }) => {
   await sounds(page).toBe(2);
 
   // The bent word can be cut out: one path, with the hole of the o.
-  await page.evaluate(() => {
-    const create = URL.createObjectURL;
-    URL.createObjectURL = (file: Blob) => create(Object.assign(window, { file }).file);
-  });
-  const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save outline as SVG" }).click();
-  expect((await saved).suggestedFilename()).toBe("mk01-drum.svg");
-  const svg = await page.evaluate(() => (window as unknown as { file: Blob }).file.text());
+  const svg = await savedBy(page, "Save outline as SVG", "mk01-drum.svg");
   expect(svg).toMatch(/^<svg [^>]+><path fill-rule="evenodd" d="[MLZ\d. -]+"\/><\/svg>\n$/);
   expect(svg.split("M")).toHaveLength(4);
 
@@ -140,8 +134,8 @@ test("two shapes have one spectrum", async ({ page }) => {
   const problems = await open(page);
   await page.getByRole("button", { name: "Twins" }).click();
   await expect(said(page, "Two drums, ready to strike.")).toBeAttached(SOLVED);
-  await expect(reading(page, "Twins apart")).toHaveText(/^0\.0\d%$/);
-  await expect(reading(page, "Missed")).toHaveText("0 of 80");
+  await expect(entry(page, "Twins apart")).toHaveText(/^0\.0\d%$/);
+  await expect(entry(page, "Missed")).toHaveText("0 of 80");
   await page.getByRole("button", { name: "Roll" }).click();
   await expect(said(page, /^B rings, lowest at 82\.0 Hz\.$/)).toBeAttached();
   await sounds(page).toBe(2);
@@ -160,7 +154,7 @@ test("any text is fair game, and none", async ({ page }) => {
   for (const text of ["i", "북소리", "a&@é", "WWWWWWWW"]) {
     await word.fill(text);
     await expect(said(page, `“${text}” is ready to strike.`)).toBeAttached(SOLVED);
-    await expect(reading(page, "Missed")).toHaveText(/^0 of /);
+    await expect(entry(page, "Missed")).toHaveText(/^0 of /);
   }
   await word.fill("  ");
   await expect(said(page, "Type a word to string.")).toBeAttached();
@@ -170,16 +164,30 @@ test("any text is fair game, and none", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("letters that are written as one have one key", async ({ page }) => {
+  const problems = await open(page);
+  const word = page.getByLabel("Word", { exact: true });
+  const keys = () => page.locator(".keys .key:not(.all)").allInnerTexts();
+  const text = "مرحبا";
+  await word.fill(text);
+  await expect(said(page, `“${text}” is ready to strike.`)).toBeAttached(SOLVED);
+  // Two strokes, and a dot that belongs to the second.
+  expect(await keys()).toEqual(["مر", "حبا"]);
+  for (const name of await keys()) {
+    await page.getByRole("button", { name: `Strike ${name}` }).click();
+    await expect(said(page, new RegExp(`^${name} rings, lowest at`))).toBeAttached();
+  }
+  await word.fill("북i");
+  await expect(said(page, "“북i” is ready to strike.")).toBeAttached(SOLVED);
+  expect(await keys()).toEqual(["북", "i"]);
+  expect(problems).toEqual([]);
+});
+
 test("stands still for visitors who ask for less motion, and still sounds", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const problems = await open(page);
   await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
-  const picture = async () =>
-    (
-      await page
-        .locator("canvas")
-        .screenshot({ style: ".hud, .spectrum { visibility: hidden !important }" })
-    ).toString("base64");
+  const picture = () => shoot(page);
   const before = await picture();
   await page.getByRole("button", { name: "Strike U" }).click();
   await expect.poll(picture).not.toBe(before);
@@ -195,8 +203,8 @@ test("solves on the page where there are no workers", async ({ page }) => {
   });
   const problems = await open(page);
   await expect(said(page, "“DRUM” is ready to strike.")).toBeAttached(SOLVED);
-  await expect(reading(page, "Thread")).toHaveText("main");
-  await expect(reading(page, "Missed")).toHaveText(/^0 of 1[6-9]\d$/);
+  await expect(entry(page, "Thread")).toHaveText("main");
+  await expect(entry(page, "Missed")).toHaveText(/^0 of 1[6-9]\d$/);
   expect(problems).toEqual([]);
 });
 

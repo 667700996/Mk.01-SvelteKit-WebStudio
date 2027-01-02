@@ -25,8 +25,7 @@ export const actions: Actions = {
       return fail(400, { values, errors });
     }
 
-    // There is no mail service behind this site. Rather than pretend, hand the
-    // visitor a fully composed message to send from their own mail client.
+    // There is no mail service behind this site: hand the visitor a fully composed message to send.
     return {
       ready: true as const,
       values,

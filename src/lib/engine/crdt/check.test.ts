@@ -1,23 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  check,
-  DIFFER,
-  type Move,
-  NAMES,
-  origin,
-  play,
-  type Question,
-  type Ring,
-  schedule,
-  States,
-  step,
-  type Verdict,
-  visible,
-  type World,
-  WRONG,
-} from "./check";
+import { check, DIFFER, type Question, type Ring, type Verdict, WRONG } from "./check";
 import { RULES } from "./hlc";
-import { edges, place } from "./tree";
+import { play, schedule } from "./schedule";
+import { States } from "./states";
+import { edges, layers, place } from "./tree";
+import { type Move, NAMES, origin, step, visible, type World } from "./world";
 
 const ask = (question: Partial<Question>) => {
   const whole = { replicas: 2, writes: 2, times: 2, copies: 1, rules: RULES, ...question };
@@ -40,17 +27,16 @@ const padded = ({ replicas, writes }: World) => ({
   ]),
 });
 
-/**
- * The same question answered the slow way: every schedule, one by one, on live
- * replicas, with no state ever put away or recognised. It shares nothing with
- * check() but the replicas, and keeps its own account of who has seen what.
- */
+/** The same question answered the slow way: every schedule, one by one, on live replicas, with no
+ * state ever recognised. It shares nothing with check() but the replicas. */
 function slowly({ replicas, writes, times, copies, rules }: Question) {
   let shortest = Infinity;
   let longest = 0;
+  let schedules = 0;
   const follow = (moves: Move[]) => {
     longest = Math.max(longest, moves.length);
     if (moves.length) {
+      schedules += 1;
       const { shows } = play(moves, replicas, rules);
       const seen = NAMES.slice(0, replicas).map(() => new Set<number>());
       const past: Set<number>[] = [];
@@ -91,13 +77,19 @@ function slowly({ replicas, writes, times, copies, rules }: Question) {
       }
   };
   follow([]);
-  return { shortest, longest };
+  return { shortest, longest, schedules };
 }
 
 describe("every order", () => {
   it("finds nothing wrong with the three rules in place, and says that it saw everything", () => {
     const { rings, verdict } = ask({ writes: 3, times: 3 });
-    expect(verdict).toMatchObject({ complete: true, failure: null, states: 130_169 });
+    expect(verdict).toMatchObject({
+      complete: true,
+      failure: null,
+      states: 130_169,
+      tried: 548_640,
+      schedules: 165_399_432,
+    });
     // Three writes, and each of them once at the other replica and once back at its own.
     expect(rings.length).toBe(9);
     expect(ask({ replicas: 3, times: 3 }).verdict).toMatchObject({
@@ -131,9 +123,12 @@ describe("every order", () => {
   it("agrees with a search that remembers nothing and tries every schedule in full", () => {
     for (const rules of [RULES, ...Object.values(broken)]) {
       const { question, rings, verdict } = ask({ rules });
-      const { shortest, longest } = slowly(question);
+      const { shortest, longest, schedules } = slowly(question);
       expect(verdict.failure ? rings.length : Infinity).toBe(shortest);
-      if (!verdict.failure) expect(rings.length).toBe(longest);
+      if (verdict.failure) continue;
+      expect(rings.length).toBe(longest);
+      expect(verdict.schedules).toBe(schedules);
+      expect(schedules).toBeGreaterThan(verdict.tried);
     }
   });
 
@@ -184,7 +179,8 @@ describe("every order", () => {
       world = step(world, move, RULES);
       const number = states.add(world);
       expect(number).toBe(states.count - 1);
-      expect(states.add(world)).toBe(-1);
+      expect(states.add(world)).toBe(number);
+      expect(states.count).toBe(number + 1);
       const back = states.world(number, 3);
       expect(back.writes).toEqual(world.writes);
       back.replicas.forEach((local, r) => {
@@ -216,5 +212,18 @@ describe("the tree", () => {
     // Half of the area lies within the root of (9 + 25) / 2.
     const inside = far.filter((r) => r < Math.sqrt(17)).length;
     expect(Math.abs(inside - 2_500)).toBeLessThan(120);
+  });
+
+  it("gives all that show one thing a layer of their own, as wide as they are many", () => {
+    // Two that differ, one of them wrong, one that shows nothing, and five that show the first write.
+    const shows = Uint8Array.from([DIFFER, 1, 1, DIFFER + WRONG, 0, 1, 1, 1]);
+    const at = layers(shows);
+    expect(at.slice(2 * DIFFER)).toEqual([0, 0.25]);
+    expect(at.slice(0, 2)).toEqual([0.25, 0.125]);
+    expect(at.slice(2, 4)).toEqual([0.375, 0.625]);
+    for (let i = 0; i < 500; i++) {
+      const far = (layer: number[]) => Math.hypot(...place(i, 500, 3, 5, [layer[0], layer[1]]));
+      expect(far(at.slice(2 * DIFFER))).toBeLessThan(far(at.slice(2, 4)));
+    }
   });
 });

@@ -1,13 +1,10 @@
 /**
- * From a map of where light should land to a piece of glass that sends it
- * there, and back again to check.
+ * From a map of where light should land to a piece of glass that sends it there, and back again.
  *
- * The pane is flat on top, where the light comes in, and shaped underneath.
- * Each point of the underside must turn its ray towards a known spot on the
- * table. Snell's law, solved for the surface instead of the ray, gives the
- * slope that does it; the surface with those slopes is one Poisson equation
- * away. Nothing here is a thin-lens approximation. The idea of shaping a pane
- * by optimal transport is Schwartzburg et al.'s (2014).
+ * The pane is flat on top, where the light comes in, and shaped underneath. Snell's law, solved for
+ * the surface instead of the ray, gives the slope that turns each ray to its spot; the surface with
+ * those slopes is one Poisson equation away. Nothing is a thin-lens approximation. Shaping a pane
+ * by optimal transport is from Schwartzburg et al. (2014).
  *
  * Lengths are millimetres. The table is z = 0 and light falls along −z.
  */
@@ -18,10 +15,8 @@ import type { Glass } from "./glass";
 /** Rounds of "shape it, then aim again from where the surface now is". */
 const AIMS = 4;
 
-/**
- * The height of the underside above its mean, one number per cell, for light
- * that should leave the cell at x and land at x − ∇ψ(x).
- */
+/** The height of the underside above its mean, one number per cell, for light
+ * that should leave the cell at x and land at x − ∇ψ(x). */
 export function shapeLens(psi: Float64Array, grid: Grid, glass: Glass): Float64Array {
   const { width, height } = grid;
   const cell = glass.across / width;
@@ -74,7 +69,7 @@ export function shapeLens(psi: Float64Array, grid: Grid, glass: Glass): Float64A
   return relief;
 }
 
-export interface TraceOptions {
+interface TraceOptions {
   rays: number;
   /** From the underside to the table. The glass is made for `focus`. */
   distance?: number;
@@ -137,10 +132,8 @@ function surfaceOf(relief: ArrayLike<number>, { width, height }: Grid, cell: num
 /** A direction, or a normal. */
 type Vector = [number, number, number];
 
-/**
- * Snell's law for unit vectors, written into `out`: `n` points against the
- * ray, `ratio` is n₁ / n₂. False when the light is reflected inside instead.
- */
+/** Snell's law for unit vectors, written into `out`: `n` points against the
+ * ray, `ratio` is n₁ / n₂. False when the light is reflected inside instead. */
 export function refract(d: Vector, n: Vector, ratio: number, out: Vector) {
   const cos = -(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]);
   const k = 1 - ratio * ratio * (1 - cos * cos);
@@ -150,11 +143,8 @@ export function refract(d: Vector, n: Vector, ratio: number, out: Vector) {
   return true;
 }
 
-/**
- * Drops rays on the pane at random and follows each through both surfaces to
- * the table. It shares no step with `shapeLens`: it is given heights, and
- * refracts vectors. Returns the light per cell of the table, 1 on average.
- */
+/** Drops rays on the pane at random and follows each through both surfaces. It shares no step with
+ * `shapeLens`. Returns the light per cell of the table, 1 on average. */
 export function trace(
   relief: ArrayLike<number>,
   grid: Grid,

@@ -3,7 +3,7 @@ import { LINE, type Alphabet } from "./reader";
 import { blank, HIGH, soften, WIDE, type Picture } from "./picture";
 
 /** Sizes that a word may have, largest first. The reader tries them all. */
-export const SIZES = [128, 112, 98, 86, 75, 66, 57, 50, 44];
+const SIZES = [128, 112, 98, 86, 75, 66, 57, 50, 44];
 const WEIGHT = 680;
 /** The room between two letters, in ems: marbles and glass need some. */
 const TRACKING = 0.07;
@@ -43,10 +43,8 @@ export function printed(word: string, family: string): Picture {
   return { ...blank(), ink: inkOf(g) };
 }
 
-/**
- * Every sign that the reader knows, in every size, as it looks at half the scale. The page gets a
- * turn between two sizes.
- */
+/** Every sign that the reader knows, in every size, as it looks at half the scale. The page gets a
+ * turn between two sizes. */
 export async function alphabets(family: string): Promise<Alphabet[]> {
   const all: Alphabet[] = [];
   for (const size of SIZES) {

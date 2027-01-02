@@ -1,7 +1,4 @@
-<!--
-	Pieces: six posters of one word. None of them shows it, and in the file of each there is nothing but
-	the cause. Press one, and it happens.
--->
+<!-- Six posters of one word. None shows it: the file of each holds nothing but the cause. -->
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { createCrew, createDesk, type Crew, type Desk } from '$lib/engine/desk';

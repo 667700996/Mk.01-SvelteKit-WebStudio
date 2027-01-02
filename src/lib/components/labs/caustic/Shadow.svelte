@@ -1,10 +1,6 @@
 <!--
-	Light around a solid: one thing on a turntable, and up to three words in its
-	shadow, one from each side.
-
-	Every word forbids the solid to stand in part of its light. What all of them
-	leave is the largest solid there can be; the page takes away from it whatever
-	the shadows can spare, and saves what remains for a printer.
+	Light around a solid: one thing on a turntable, and up to three words in its shadow. It is the
+	largest solid that no word forbids, less whatever the shadows can spare.
 -->
 <script module lang="ts">
 	/** The words that were last on the table. They wait while the light goes through glass. */
@@ -50,7 +46,6 @@
 	let status = $state<ShadowStatus | null>(null);
 
 	const lab = new Stage<ShadowScene>({
-		// Not at once: the address may have other words.
 		start: () => later(),
 		lost: () => (status = null)
 	});
@@ -66,7 +61,6 @@
 		untrack(() => lab.scene?.wake());
 	});
 
-	// Debounced: every new word is a new solid.
 	const later = (delay = 0) => lab.later(() => lab.scene?.carve(), delay);
 	function take(word: string, delay: number) {
 		params.words[0] = word;
@@ -104,9 +98,27 @@
 		if (status.phase === 'failed') return 'Shadow / not found';
 		if (status.phase === 'moving') return `Moving letters / ${status.tried} of ${status.tries}`;
 		if (status.phase === 'carving') return 'Carving';
-		return facing < 0 ? 'Shadow / between words' : `Word ${facing + 1} of ${cast.length} / ${cast[facing]}`;
+		if (facing < 0) return 'Shadow / between words';
+		const lit = lost.find(({ k }) => k === facing)?.lit;
+		return `Word ${facing + 1} of ${cast.length} / ${cast[facing]}${lit ? ` / ${whole(lit)} lost` : ''}`;
 	});
 	const percent = (v: number) => `${(100 * v).toFixed(1)}%`;
+	const whole = (v: number) => `${(100 * v).toFixed(0)}%`;
+	/** A hole that is a larger share of a word than this can be seen on the wall. */
+	const SEEN = 0.04;
+	/** The words that are not all there, and how much of each stays lit. */
+	const lost = $derived(
+		(ready && status?.shadows ? status.shadows : []).flatMap(({ lit }, k) =>
+			lit > SEEN ? [{ k, lit }] : []
+		)
+	);
+	const losses = $derived(
+		lost.length
+			? `${lost.map(({ k, lit }) => `${whole(lit)} of “${cast[k]}”`).join(', ')} stays lit: the words forbid each other that much.`
+			: ''
+	);
+	/** The words that stand between posts. */
+	const held = $derived(cast.filter((_, k) => status?.facts?.posts[k]));
 	const cells = (v?: number) => (v === undefined ? '--' : `${v.toLocaleString('en')} cells`);
 	const spoken = $derived.by(() => {
 		if (lab.unsupported || !status) return '';
@@ -115,7 +127,7 @@
 		if (status.phase === 'failed') return `No solid was found for ${named}.`;
 		if (status.phase === 'moving') return `Moving the letters of ${named} until they agree.`;
 		if (status.phase === 'carving') return `Carving a solid for ${named}.`;
-		return `The solid for ${named} is ready.`;
+		return `The solid for ${named} is ready.${losses && ` ${losses}`}`;
 	});
 	$effect(() => {
 		const shadow = ready && status?.shadows?.[0];
@@ -226,6 +238,15 @@
 				One piece, {ACROSS} mm wide, made for level light from far off: a low sun, or a small lamp a
 				few metres away.
 			</p>
+			{#if losses || held.length}
+				<p class="note">
+					{#if losses}<strong>{losses}</strong>{/if}
+					{#if held.length}
+						Two posts stand beside {held.map((word) => `“${word}”`).join(', ')}, which leaves
+						heights empty where the others need something to stand on.
+					{/if}
+				</p>
+			{/if}
 			<p class="note check">
 				{#if status?.shadows}
 					Its triangles were laid over the words. Dark: {status.shadows
@@ -239,6 +260,13 @@
 						)} of a word.
 					{:else}
 						The words do not get in each other’s way.
+					{/if}
+					{#if status.plain}
+						{@const { cells: weight, loose, fallen } = status.plain}
+						The plain way, cutting the words out of one block as they are, leaves {weight.toLocaleString(
+							'en'
+						)} cells{loose ? ` and ${loose} loose pieces in the air. Once those have fallen,` : ':'}
+						{fallen.map(({ lit }) => percent(1 - lit)).join(', ')} are dark.
 					{/if}
 				{:else}
 					Every finished solid is checked by casting its shadows once more.
@@ -262,7 +290,6 @@
 </Instrument>
 
 <style>
-	/* A finger that moves up or down is on its way through the page. */
 	canvas {
 		touch-action: pan-y;
 	}
@@ -299,8 +326,12 @@
 		gap: var(--space-2);
 	}
 
-	/* The page keeps its height whichever sentence stands here. */
 	.check {
-		min-height: 7lh;
+		min-height: 10lh;
+	}
+
+	strong {
+		color: var(--fg);
+		font-weight: 560;
 	}
 </style>

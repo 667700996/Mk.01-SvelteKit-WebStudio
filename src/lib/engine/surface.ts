@@ -8,11 +8,11 @@
  *   · measurement — a frame-rate sample every half second
  *   · teardown — every observer and listener is released by `destroy()`
  *
- * Scenes stay pure: they receive a FrameTime and draw. Returning `false` from
- * `frame` puts the loop to sleep until something calls `wake()`.
+ * Scenes only receive a FrameTime and draw. Returning `false` from `frame` puts the loop to sleep
+ * until something calls `wake()`.
  */
 
-export interface SurfaceSize {
+interface SurfaceSize {
   /** CSS pixels. */
   width: number;
   height: number;
@@ -20,7 +20,7 @@ export interface SurfaceSize {
   dpr: number;
 }
 
-export interface FrameTime {
+interface FrameTime {
   /** rAF timestamp, ms. */
   now: number;
   /** Seconds since the previous frame, clamped so a stalled tab can't explode a simulation. */
@@ -30,15 +30,13 @@ export interface FrameTime {
   reduced: boolean;
 }
 
-export interface SurfaceOptions {
-  /** Draw one frame. Return `false` to sleep until the next `wake()`. */
+interface SurfaceOptions {
   frame(time: FrameTime): boolean | void;
   resize?(size: SurfaceSize): void;
   /** Colour tokens changed (theme switch, OS scheme change). */
   theme?(): void;
   /** Frames per second, sampled twice a second while running. */
   stats?(fps: number): void;
-  /** Reduced-motion preference changed. */
   motion?(reduced: boolean): void;
   maxDpr?: number;
   /** Fraction of the device resolution to render at, for fill-rate-bound scenes. */
@@ -121,8 +119,9 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   };
 
   const resizeObserver = new ResizeObserver(measure);
-  const viewObserver = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  const viewObserver = new IntersectionObserver((entries) => {
+    // Where several changes come together, only the last one is still true.
+    visible = entries[entries.length - 1].isIntersecting;
     wake();
   });
   const themeObserver = new MutationObserver(onTheme);

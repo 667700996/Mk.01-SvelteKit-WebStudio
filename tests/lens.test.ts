@@ -1,19 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import { entry, watch } from "./page";
 
 // Caustic Lens: the page shapes a pane of glass whose focused light is the word that was typed.
 test.describe.configure({ timeout: 120_000 });
 
 const SHAPED = { timeout: 60_000 };
 const said = (page: Page, text: string | RegExp) => page.getByText(text).first();
-const reading = (page: Page, name: string) =>
-  page.locator(".telemetry div").filter({ hasText: name }).locator("dd");
 
 async function open(page: Page) {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
-  });
+  const problems = watch(page);
   await page.goto("/labs/caustic-lens");
   await page.locator("canvas").scrollIntoViewIfNeeded();
   await expect(said(page, "The glass for “LIGHT” is ready.")).toBeAttached(SHAPED);
@@ -23,16 +18,17 @@ async function open(page: Page) {
 test("shapes a glass for a word, and checks it by dropping rays through it", async ({ page }) => {
   const problems = await open(page);
   await expect(said(page, /^Checked with 2,000,000 rays/)).toBeVisible(SHAPED);
-  expect(Number(await reading(page, "Correlation").textContent())).toBeGreaterThan(0.98);
+  await expect(said(page, /The plain way,[\s\S]* brings \d+\.\d%/)).toBeVisible(SHAPED);
+  expect(Number(await entry(page, "Correlation").textContent())).toBeGreaterThan(0.98);
 
   await page.getByLabel("Word", { exact: true }).fill("빛");
   await expect(said(page, "The glass for “빛” is ready.")).toBeAttached(SHAPED);
   await expect(said(page, /^Checked with/)).toBeVisible(SHAPED);
-  expect(Number(await reading(page, "Correlation").textContent())).toBeGreaterThan(0.98);
+  expect(Number(await entry(page, "Correlation").textContent())).toBeGreaterThan(0.98);
 
   await page.getByLabel("Word", { exact: true }).fill(" ");
   await expect(said(page, "Type a word for the glass to throw.")).toBeAttached();
-  await expect(reading(page, "Relief")).toHaveText("--", SHAPED);
+  await expect(entry(page, "Relief")).toHaveText("--", SHAPED);
   expect(problems).toEqual([]);
 });
 

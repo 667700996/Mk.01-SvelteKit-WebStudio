@@ -15,6 +15,11 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
     lab: "caustic-lens",
     technique: "Voxel carving, simulated annealing",
   },
+  hologram: {
+    name: "Hologram",
+    lab: "caustic-lens",
+    technique: "Fourier optics, and the same sum in full",
+  },
   bone: {
     name: "Bone",
     lab: "bone-script",
@@ -30,6 +35,11 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
     lab: "holo-cascade",
     technique: "Stable Fluids and their discrete adjoint",
   },
+  soft: {
+    name: "Soft",
+    lab: "hang-true",
+    technique: "Inverse elasticity, implicit dynamics",
+  },
   fold: { name: "Fold", lab: "one-cut", technique: "Straight skeleton, layers by proof" },
   linkage: {
     name: "Linkage",
@@ -38,10 +48,15 @@ const ENGINES: Record<string, { name: string; lab: string; technique: string }> 
   },
   tissue: { name: "Tissue", lab: "flicker-field", technique: "Neural cellular automaton, taught" },
   life: { name: "Life", lab: "flicker-field", technique: "SAT solver, checked proofs" },
-  reaction: { name: "Reaction", lab: "flicker-field", technique: "Gray–Scott, 9-point Laplacian" },
+  reaction: {
+    name: "Reaction",
+    lab: "flicker-field",
+    technique: "Gray–Scott, and its adjoint to find the seeds",
+  },
   audio: { name: "Audio", lab: "sonic-orbit", technique: "Phase retrieval, look-ahead scheduler" },
   gas: { name: "Gas", lab: "glyph-suite", technique: "Reversible dynamics in whole numbers" },
-  glyph: { name: "Glyph", lab: "glyph-suite", technique: "Drum equation, Hilbert pairing" },
+  glyph: { name: "Glyph", lab: "glyph-suite", technique: "Drum equation" },
+  swarm: { name: "Swarm", lab: "glyph-suite", technique: "Assignment by auction, with a proof" },
   relay: { name: "Relay", lab: "relay", technique: "Six engines in a row, and a blind reader" },
   commission: {
     name: "Commission",

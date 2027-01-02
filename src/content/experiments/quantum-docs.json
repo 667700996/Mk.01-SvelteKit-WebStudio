@@ -3,7 +3,7 @@
   "title": "Quantum Docs",
   "summary": "A living document whose numbers are formulas. Drag an input and the answers follow; drag an answer and the inputs move, by as little as will do.",
   "tech": ["Pratt parser", "Topological recompute", "Reverse-mode slopes", "Interval proofs"],
-  "status": "prototype",
+  "status": "production",
   "links": {
     "source": "https://github.com/667700996/Mk.01-SvelteKit-WebStudio/tree/main/src/lib/engine/calc"
   }

@@ -1,218 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { mulberry32 } from "../random";
-import {
-  armFor,
-  build,
-  jointAt,
-  machineOf,
-  misses,
-  penFor,
-  pushed,
-  restOf,
-  rollerAt,
-  run,
-  sawn,
-  SIDES,
-  STEEP,
-  type Works,
-} from "./machine";
-import { arm, BRACKET, PIN, plates, SHAFT, sheet } from "./parts";
-import { lengthOf, route, thin, trace, write, type Line } from "./strokes";
-import type { Point } from "../ground/planar";
-import { machinist } from "./work";
 import { finish } from "../../../unit";
-
-/** Thick lines on a sheet of pixels. */
-function inked(width: number, height: number, lines: Line[], half = 4) {
-  const shape = new Uint8Array(width * height);
-  for (const line of lines)
-    for (let i = 1; i < line.length; i++) {
-      const [[ax, ay], [bx, by]] = [line[i - 1], line[i]];
-      for (let y = 0; y < height; y++)
-        for (let x = 0; x < width; x++) {
-          const [dx, dy] = [bx - ax, by - ay];
-          const part = Math.min(
-            1,
-            Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)),
-          );
-          if (Math.hypot(x - ax - part * dx, y - ay - part * dy) <= half) shape[y * width + x] = 1;
-        }
-    }
-  return shape;
-}
-const T: Line[] = [
-  [
-    [20, 20],
-    [80, 20],
-  ],
-  [
-    [50, 20],
-    [50, 90],
-  ],
-];
-const H: Line[] = [
-  [
-    [20, 15],
-    [20, 85],
-  ],
-  [
-    [70, 15],
-    [70, 85],
-  ],
-  [
-    [20, 50],
-    [70, 50],
-  ],
-];
-const O: Line[] = [
-  Array.from(
-    { length: 41 },
-    (_, i): Point => [
-      50 + 30 * Math.cos((2 * Math.PI * i) / 40),
-      50 + 30 * Math.sin((2 * Math.PI * i) / 40),
-    ],
-  ),
-];
-
-describe("the strokes of a word", () => {
-  it("are one pixel wide and in one piece where the word is", () => {
-    const shape = inked(100, 100, T);
-    const thinned = thin(shape, 100, 100);
-    const count = (all: Uint8Array) => all.reduce((sum, on) => sum + on, 0);
-    expect(count(thinned)).toBeLessThan(150);
-    // No block of four is left, and nothing was added.
-    for (let i = 0; i < 99 * 100; i++)
-      if (i % 100 < 99)
-        expect(thinned[i] + thinned[i + 1] + thinned[i + 100] + thinned[i + 101]).toBeLessThan(4);
-    thinned.forEach((on, i) => on && expect(shape[i]).toBe(1));
-  });
-
-  it("leave a point of every dot, round or square, odd or even", () => {
-    for (const size of [1, 2, 3, 7, 8, 20]) {
-      const dots = Uint8Array.from({ length: 100 * 40 }, (_, i) => {
-        const [x, y] = [(i % 100) - 25, Math.floor(i / 100) - 20];
-        const round = Math.hypot(x + 0.5, y + 0.5) < size / 2 + 0.3;
-        const square = x >= 40 && x < 40 + size && y >= 0 && y < size && y < 20;
-        return round || square ? 1 : 0;
-      });
-      const left = thin(dots, 100, 40);
-      const on = [...left.keys()].filter((i) => left[i]);
-      expect(on.some((i) => i % 100 < 50)).toBe(true);
-      expect(on.some((i) => i % 100 >= 50)).toBe(true);
-    }
-  });
-
-  it("have the ends and crossings of the letter", () => {
-    const web = (lines: Line[]) => trace(thin(inked(100, 100, lines), 100, 100), 100, 100, 8);
-    const shapeOf = ({ nodes, edges }: ReturnType<typeof web>) => {
-      const ends = nodes.map(
-        (_, n) =>
-          edges.filter(({ from }) => from === n).length + edges.filter(({ to }) => to === n).length,
-      );
-      return ends.filter(Boolean).sort().join("");
-    };
-    expect(shapeOf(web(T))).toBe("1113");
-    expect(shapeOf(web(H))).toBe("111133");
-    expect(web(O).edges).toHaveLength(1);
-    // A ring comes back to where it began.
-    expect(web(O).edges[0].from).toBe(web(O).edges[0].to);
-    expect(web(O).edges[0].length).toBeGreaterThan(180);
-  });
-
-  it("are gone over in one go, with as little as possible twice", () => {
-    const square: Point[] = [
-      [0, 0],
-      [10, 0],
-      [10, 10],
-      [0, 10],
-    ];
-    const edge = (from: number, to: number) => ({
-      from,
-      to,
-      line: [square[from], square[to]],
-      length: lengthOf([square[from], square[to]]),
-    });
-    // All four corners of a square with both diagonals have three lines: one side goes twice.
-    const crossed = {
-      nodes: square,
-      edges: [
-        [0, 1],
-        [1, 2],
-        [2, 3],
-        [3, 0],
-        [0, 2],
-        [1, 3],
-      ].map(([a, b]) => edge(a, b)),
-    };
-    const [best] = route(crossed);
-    expect(best.twice).toBeCloseTo(10);
-    expect(lengthOf(best.line)).toBeCloseTo(40 + 2 * Math.hypot(10, 10) + 10);
-    // With one diagonal there are two such corners, and the pen begins at one and ends at the other.
-    const [once] = route({ nodes: square, edges: crossed.edges.slice(0, 5) });
-    expect(once.twice).toBe(0);
-    expect(lengthOf(once.line)).toBeCloseTo(40 + Math.hypot(10, 10));
-  });
-
-  it("cover the whole letter, and nothing else", () => {
-    const { lines, twice } = write(inked(100, 100, H), 100, 100, 8);
-    expect(lines).toHaveLength(1);
-    // From one foot to the other foot, half of each upright is gone over twice.
-    expect(twice).toBeGreaterThan(25);
-    expect(twice).toBeLessThan(80);
-    const near = (p: Point, line: Line) =>
-      Math.min(...line.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
-    for (const line of H)
-      for (let k = 1; k < 10; k++) {
-        const [a, b] = line;
-        const p: Point = [a[0] + (k / 10) * (b[0] - a[0]), a[1] + (k / 10) * (b[1] - a[1])];
-        expect(near(p, lines[0])).toBeLessThan(2);
-      }
-  });
-
-  it("are one for each loose piece, from left to right", () => {
-    const apart: Line[] = [
-      [
-        [70, 20],
-        [70, 80],
-      ],
-      [
-        [20, 20],
-        [20, 80],
-      ],
-    ];
-    const { lines } = write(inked(100, 100, apart), 100, 100, 8);
-    expect(lines).toHaveLength(2);
-    expect(lines[0][0][0]).toBeLessThan(lines[1][0][0]);
-  });
-});
-
-describe("a sign without strokes", () => {
-  it("is drawn round its edge, holes and all, and strokes beside it stay strokes", () => {
-    const shape = inked(160, 100, [
-      [
-        [140, 20],
-        [140, 80],
-      ],
-    ]);
-    // A disc with a hole.
-    for (let y = 0; y < 100; y++)
-      for (let x = 0; x < 100; x++) {
-        const far = Math.hypot(x - 50, y - 50);
-        if (far < 40 && far > 14) shape[y * 160 + x] = 1;
-      }
-    const { lines } = write(shape, 160, 100, 8);
-    expect(lines).toHaveLength(3);
-    const far = (line: Line) => line.map(([x, y]) => Math.hypot(x - 50, y - 50));
-    const rings = lines.filter((line) => line[0][0] < 100);
-    expect(rings).toHaveLength(2);
-    for (const ring of rings) {
-      const [least, most] = [Math.min(...far(ring)), Math.max(...far(ring))];
-      expect(most - least).toBeLessThan(2.5);
-      expect(ring[0]).toEqual(ring[ring.length - 1]);
-    }
-    expect(lines.find((line) => line[0][0] > 100)!.length).toBeGreaterThan(20);
-  });
-});
+import type { Point } from "../ground/planar";
+import { mulberry32 } from "../random";
+import type { Line } from "./lines";
+import { armFor, jointAt, machineOf, penFor, restOf, rollerAt, SIDES } from "./linkage";
+import { build, unplaced, wholeOf, type Works } from "./machine";
+import { strips } from "./model";
+import { STEEP } from "./pace";
+import { arm, BRACKET, PIN, plates, SHAFT, sheet } from "./parts";
+import { fromAny, inked, T } from "./sketch";
+import { misses, pushed, run, sawn, writtenBy } from "./turn";
+import { machinist, type WriterNews } from "./work";
 
 describe("the linkage", () => {
   it("goes back from the pen to the arms, and forwards to the same place", () => {
@@ -228,7 +26,7 @@ describe("the linkage", () => {
         [0, 0],
       ].map(([u, v]): Point => [x + u, y + v])) {
         const [left, right] = SIDES.map((hand) => armFor(machine, hand, pen)!);
-        const back = penFor(machine, left, right)!;
+        const back = penFor(machine, left, right);
         expect(Math.hypot(back[0] - pen[0], back[1] - pen[1])).toBeLessThan(1e-9);
         SIDES.forEach((hand, k) => {
           const joint = jointAt(machine, hand, [left, right][k]);
@@ -237,6 +35,20 @@ describe("the linkage", () => {
       }
     }
   });
+});
+
+it("keeps its pen in one piece, even with arms that would tear it apart", () => {
+  const machine = machineOf(40);
+  // Little by little: where the rods are stretched out, the pen does not jump.
+  let before = penFor(machine, 0, 0);
+  for (let turn = 0; turn > -2; turn -= 0.01) {
+    const pen = penFor(machine, turn, turn);
+    expect(pen.every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(pen[0] - before[0], pen[1] - before[1])).toBeLessThan(20);
+    before = pen;
+  }
+  const [a, b] = [jointAt(machine, -1, -1.2), jointAt(machine, 1, -1.2)];
+  expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(2 * machine.rod);
 });
 
 describe("the machine", () => {
@@ -320,9 +132,8 @@ describe("the machine", () => {
     });
     expect(most).toBeLessThan(STEEP + 0.01);
     expect(most).toBeGreaterThan(STEEP - 0.05);
-    const whole = (way: Works["way"]) => way.angles[way.points.length];
-    expect(whole(made.way)).toBeLessThanOrEqual(2 * Math.PI);
-    expect(whole(made.way)).toBeGreaterThan(2 * Math.PI * 0.99);
+    expect(wholeOf(made.way)).toBeLessThanOrEqual(2 * Math.PI);
+    expect(wholeOf(made.way)).toBeGreaterThan(2 * Math.PI * 0.99);
   });
 
   it("is only as good as its cams: every roller stands on the edge, not in it", () => {
@@ -426,23 +237,60 @@ describe("the machine", () => {
   });
 });
 
-it("a worker makes the machine from ink, and cuts it again with another saw", () => {
-  const job = {
-    type: "make",
-    shape: inked(100, 100, T),
-    width: 100,
-    height: 100,
-    stroke: 8,
-    off: 0,
-  } as const;
-  const news = [...machinist(job)].filter((one) => one !== null);
-  const made = news.find((one) => one.type === "made")!;
-  const turned = news[news.length - 1];
-  if (made.type !== "made" || turned.type !== "turned") throw new Error("no machine");
-  expect(made.facts.strokes).toBe(1);
-  expect(turned.miss).toBeLessThan(0.05);
-  const again = [...machinist({ type: "turn", works: made.works, off: 0.3 })].pop()!;
-  if (again.type !== "turned") throw new Error("not turned");
-  expect(again.miss).toBeGreaterThan(0.1);
-  expect(again.cams[0]).not.toEqual(made.works.cams[0]);
+describe("the worker", () => {
+  const inkOf = (lines: Line[]) => ({ ink: inked(100, 100, lines), width: 100, height: 100 });
+  const all = (job: Parameters<typeof machinist>[0]) =>
+    [...machinist(job)].filter((news): news is WriterNews => news !== null);
+  const one = <Type extends WriterNews["type"]>(news: WriterNews[], type: Type) =>
+    news.find((one) => one.type === type) as Extract<WriterNews, { type: Type }>;
+
+  it("makes the machine from ink, and cuts it again with another saw", () => {
+    const news = all({ type: "make", ...inkOf(T), thick: 8, off: 0 });
+    const { works, task, facts } = one(news, "made");
+    expect(facts.strokes).toBe(1);
+    expect(facts.pen).toBeCloseTo(task.scale * 8, 0);
+    const { result } = one(news, "judged");
+    expect(result.plan).toBeLessThan(0.05);
+    // The word itself was drawn with a round pen, so nothing of it has to stay bare.
+    expect(result.bare).toBeLessThan(0.02);
+    expect(result.over).toBeLessThan(0.03);
+    expect(result.usual).toBeLessThan(0.02);
+    const again = all({ type: "turn", works, task, off: 0.3 });
+    expect(one(again, "judged").result.plan).toBeGreaterThan(0.1);
+    expect(one(again, "judged").result.bare).toBeGreaterThan(result.bare);
+    expect(one(again, "turned").cams[0]).not.toEqual(works.cams[0]);
+  });
+
+  it("finds its way back from the paper to the drawing", () => {
+    const { works, task } = one(all({ type: "make", ...inkOf(T), thick: 8, off: 0 }), "made");
+    const written = writtenBy(finish(run(works.machine, works.cams, 1800))).flat();
+    for (const point of written) {
+      const [x, y] = unplaced(works, point);
+      expect(fromAny([x / task.scale, y / task.scale], T)).toBeLessThan(1);
+    }
+  });
+
+  it("says how many turns a word would take that is too much for one", () => {
+    const comb = (y: number): Line[] =>
+      Array.from({ length: 25 }, (_, i) => [[8 + 10 * i, y], [8 + 10 * i, y + 8]]); // prettier-ignore
+    const [width, height] = [260, 130];
+    const ink = inked(width, height, [4, 18, 32, 46, 60, 74, 88, 102, 116].flatMap(comb), 2);
+    const news = all({ type: "make", ink, width, height, thick: 4, off: 0 });
+    expect(one(news, "planned").lines.length).toBeGreaterThan(200);
+    expect(one(news, "refused").turns).toBeGreaterThan(1);
+    expect(news.some(({ type }) => type === "made" || type === "turned")).toBe(false);
+  });
+});
+
+it("ink lies as wide as the pen along the line, and grows with every step", () => {
+  const line = Array.from(
+    { length: 200 },
+    (_, i): Point => [0.1 * i, i < 100 ? 0 : 0.1 * (i - 99)],
+  );
+  const { points, reach } = strips([line, [[30, 0]]], [0, 0], 2);
+  expect(reach).toHaveLength(201);
+  reach.forEach((much, i) => i && expect(much).toBeGreaterThanOrEqual(reach[i - 1]));
+  expect(reach[200]).toBe(points.length / 6);
+  for (let i = 0; i < points.length; i += 6)
+    expect(fromAny([points[i], points[i + 1]], [line, [[30, 0]]])).toBeLessThan(1.1);
 });

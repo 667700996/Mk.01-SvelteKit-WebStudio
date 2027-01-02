@@ -2,7 +2,7 @@ import { absoluteUrl, siteConfig } from "$lib/config/site";
 
 type SeoType = "website" | "article";
 
-export type SeoInput = {
+type SeoInput = {
   title?: string;
   description?: string;
   path?: string;

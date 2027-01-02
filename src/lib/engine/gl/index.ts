@@ -1,6 +1,5 @@
 /**
- * A deliberately small WebGL2 toolkit: the handful of abstractions every GPU
- * scene on this site shares, and nothing it doesn't.
+ * A small WebGL2 toolkit: what every GPU scene on this site shares, and nothing it doesn't.
  *
  *   createGL       context + capability probe, with a typed failure
  *   createProgram  compile, link, reflect uniforms; errors quote the GLSL line
@@ -9,8 +8,6 @@
  *   createStack    a pile of layers a pass writes several of at once
  *   createPass     a full-screen triangle pass: bind inputs, set uniforms, draw
  *   mountScene     run a scene for its canvas's lifetime, across context losses
- *
- * Every resource is tracked by its owning context and released by `dispose()`.
  */
 
 export class GLUnsupportedError extends Error {
@@ -83,7 +80,7 @@ export function createGL(
 
 // Scenes ---------------------------------------------------------------------
 
-export interface SceneEvents<S> {
+interface SceneEvents<S> {
   /** A scene is running: at mount, and again whenever a lost context comes back. */
   start(scene: S): void;
   /** The context was lost and the scene destroyed. `start` follows if it comes back. */
@@ -92,15 +89,11 @@ export interface SceneEvents<S> {
   fail(reason: string): void;
 }
 
-/**
- * Runs a scene on `canvas` until the returned function is called.
+/** Runs a scene on `canvas` until the returned function is called.
  *
- * The browser may take a context away at any time (a driver reset, a laptop
- * switching GPUs, too many contexts), and every texture and program goes with
- * it. So nothing is repaired in place: the scene is destroyed on loss and
- * created again on return. Parameters live outside it and survive; the
- * simulation's state lived on the GPU and starts over.
- */
+ * The browser may take a context away at any time (a driver reset, a laptop switching GPUs, too
+ * many contexts), and every texture and program with it. So the scene is destroyed on loss and
+ * created again on return. Parameters live outside it and survive; the simulation starts over. */
 export function mountScene<S extends { destroy(): void }>(
   canvas: HTMLCanvasElement,
   create: () => S,
@@ -145,10 +138,7 @@ export interface Program {
   use(): void;
 }
 
-/**
- * Turns a driver log like `ERROR: 0:14: 'foo' : undeclared identifier` into
- * the offending line of source with a gutter, so a broken shader explains itself.
- */
+/** Turns a driver log like `ERROR: 0:14: 'foo' : undeclared identifier` into the line of source. */
 export function annotateShaderLog(source: string, log: string): string {
   const lines = source.split("\n");
   const notes = [...log.matchAll(/ERROR:\s*\d+:(\d+):\s*(.*)/g)].map(([, line, message]) => {
@@ -237,6 +227,21 @@ export function formats(gl: WebGL2RenderingContext) {
   } satisfies Record<string, TargetFormat>;
 }
 
+/** A new texture, bound, that is read no further than its edge. */
+export function newTexture(
+  gl: WebGL2RenderingContext,
+  filter: number = gl.LINEAR,
+  wrap: number = gl.CLAMP_TO_EDGE,
+) {
+  const texture = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  return texture;
+}
+
 export function createTarget(
   ctx: GLContext,
   width: number,
@@ -244,14 +249,7 @@ export function createTarget(
   format: TargetFormat,
 ): Target {
   const { gl } = ctx;
-  const texture = gl.createTexture()!;
-  const filter = format.filter ?? gl.LINEAR;
-  const wrap = format.wrap ?? gl.CLAMP_TO_EDGE;
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  const texture = newTexture(gl, format.filter, format.wrap);
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
@@ -288,18 +286,33 @@ export function createTarget(
   return { texture, framebuffer, width, height, texel: [1 / width, 1 / height], release };
 }
 
-/**
- * Uploads an image-like source (a 2D canvas, an ImageBitmap) as a sampler-only
- * texture. Short-lived by design: call `release()` once it has been consumed.
- */
+/** Numbers of which every instance has its own, or with `each` 0 every corner: `sizes` says how many
+ * each attribute takes, in order. */
+export function createInstances(ctx: GLContext, sizes: readonly number[], each = 1) {
+  const { gl } = ctx;
+  const [vao, buffer] = [gl.createVertexArray()!, gl.createBuffer()!];
+  const stride = 4 * sizes.reduce((sum, size) => sum + size, 0);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  let from = 0;
+  for (const [at, size] of sizes.entries()) {
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride, from);
+    gl.vertexAttribDivisor(at, each);
+    from += 4 * size;
+  }
+  gl.bindVertexArray(null);
+  ctx.track(() => {
+    gl.deleteVertexArray(vao);
+    gl.deleteBuffer(buffer);
+  });
+  return { vao, buffer };
+}
+
+/** Uploads an image-like source as a sampler-only texture. Call `release()` once it is consumed. */
 export function uploadTexture(ctx: GLContext, source: TexImageSource) {
   const { gl } = ctx;
-  const texture = gl.createTexture()!;
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const texture = newTexture(gl);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
   return { texture, release: () => gl.deleteTexture(texture) };
 }
@@ -332,8 +345,7 @@ export function createSwap(
   return pair;
 }
 
-/** What a pass can draw into. */
-export type Drawable = Pick<Target, "framebuffer" | "width" | "height">;
+type Drawable = Pick<Target, "framebuffer" | "width" | "height">;
 
 /** Layers of one size, for shaders that need more than four numbers per pixel. */
 export interface Stack {
@@ -428,7 +440,7 @@ export async function download(ctx: GLContext, from: Drawable) {
 
 // Passes ---------------------------------------------------------------------
 
-export const FULLSCREEN_VERTEX = /* glsl */ `#version 300 es
+const FULLSCREEN_VERTEX = /* glsl */ `#version 300 es
 // One oversized triangle covers the viewport with no diagonal seam.
 out vec2 vUv;
 void main() {
@@ -448,10 +460,8 @@ export type Region = readonly [x: number, y: number, width: number, height: numb
 
 export interface Pass {
   program: Program;
-  /**
-   * Draws into `target` (or the canvas when null), or only into one region of
-   * it, binding Target uniforms to texture units.
-   */
+  /** Draws into `target` (or the canvas when null), or only into one region of
+   * it, binding Target uniforms to texture units. */
   run(target: Drawable | null, uniforms?: Record<string, UniformValue>, region?: Region): void;
 }
 

@@ -1,8 +1,6 @@
 /**
- * A machine of four bars as it stands on the table, and how it moves.
- *
- * Nothing here knows how it was found. Given are five places: two pivots, the two ends of the arms,
- * and the pen. Then the arms and the plate are turned, and held together by their lengths alone.
+ * A machine of four bars as it stands on the table, and how it moves. Given are five places: two
+ * pivots, the two ends of the arms, and the pen. Only their lengths hold the parts together.
  */
 import type { Point } from "../ground/planar";
 
@@ -14,13 +12,12 @@ export interface Machine {
 }
 
 export const far = ([a, b]: Point, [c, d]: Point) => Math.hypot(a - c, b - d);
-/** The point after everything has been turned about a pivot. */
 function turned([x, y]: Point, [px, py]: Point, angle: number): Point {
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   return [px + c * (x - px) - s * (y - py), py + s * (x - px) + c * (y - py)];
 }
 
-export interface Lengths {
+interface Lengths {
   ground: number;
   left: number;
   right: number;
@@ -33,11 +30,8 @@ export const lengthsOf = ({ pivots: [a, b], joints: [c, d] }: Machine): Lengths 
   plate: far(c, d),
 });
 
-/**
- * One whole run of a machine, until it is back where it began. Three angles say where everything
- * is: how far the first arm has turned, the plate, and the second arm. They are kept unwound, so that
- * an arm that goes all the way round ends a full turn further on.
- */
+/** One whole run of a machine, until it is back where it began: how far the first arm has turned,
+ * the plate, and the second arm. An arm that goes all the way round ends a full turn further on. */
 export interface Run {
   first: Float64Array;
   plate: Float64Array;
@@ -48,18 +42,14 @@ export interface Run {
   closed: boolean;
 }
 
-/**
- * The machine held by its first arm and its plate. The one thing left to hold is the length of the
- * second arm: `miss` says how far it is off, and `byArm` and `byPlate` how that changes. All three are
- * parts of the longest part, so that a step means the same for any machine.
- */
+/** The machine held by its first arm and its plate. The length of the second arm is left: `miss`
+ * says how far it is off, and `byArm` and `byPlate` how that changes, in longest parts. */
 export class Hinge {
   miss = 0;
   byArm = 0;
   byPlate = 0;
   /** How steep the miss is: none where both arms and the plate lie in one line. */
   steep = 0;
-  /** The second arm, as it lies now. */
   arm: Point = [0, 0];
   pen: Point = [0, 0];
   /** Where the pen goes when only the arm turns, and when only the plate does. */
@@ -115,10 +105,8 @@ export class Hinge {
   }
 }
 
-/**
- * The same parts, put together so that the pen is on another point. The end of the first arm can be
- * in two places then, and only in one of them does the plate reach the second arm as well.
- */
+/** The same parts, put together so that the pen is on another point. The end of the first arm can be
+ * in two places then, and only in one of them does the plate reach the second arm as well. */
 export function assembled({ pivots, joints: [c, d], pen }: Machine, at: Point): Machine {
   const [a, b] = pivots;
   const [arm, reach] = [far(a, c), far(c, pen)];
@@ -140,17 +128,13 @@ export function assembled({ pivots, joints: [c, d], pen }: Machine, at: Point): 
 const STRIDE = 0.012;
 const SWING = 0.05;
 const MOST = 8000;
-/**
- * The line may bend by about a quarter of a right angle in a step, and no more. Where the arms and the
- * plate come close to lying in one line, two ways to put the same parts together nearly meet. Whoever
- * steps across from one to the other goes on straight ahead, but with the slope turned about.
- */
+/** The line may bend by about a quarter of a right angle in a step. Where the parts nearly lie in
+ * one line, two ways to put them together nearly meet. Whoever steps across goes straight on, but
+ * with the slope turned about. */
 const STRAIGHT = 0.9;
 
-/**
- * Turns the machine until it is back. Its two angles go along a closed line, which is followed by its
- * direction and mended at every step. Where the first arm has to turn back, the line simply bends.
- */
+/** Turns the machine until it is back. Its two angles go along a closed line, which is followed by
+ * its direction and mended at every step. Where the first arm turns back, the line simply bends. */
 export function run(machine: Machine, size: number, stride = STRIDE): Run {
   const hinge = new Hinge(machine);
   const turns: Kept = {
@@ -184,7 +168,9 @@ export function run(machine: Machine, size: number, stride = STRIDE): Run {
       }
       if (step < 1e-9) return { ...kept(turns), closed: false };
     }
-    closed = n > 3 && Math.hypot(rest(arm), rest(plate)) < 2 * step && passes(hinge, arm, plate);
+    // Less than a step away from the beginning. It is farther on the way out, however short the first
+    // steps have been.
+    closed = n > 3 && Math.hypot(rest(arm), rest(plate)) < 1.05 * step && passes(hinge, arm, plate);
     hinge.look(arm, plate);
   }
   return { ...kept(turns), closed };
@@ -198,7 +184,6 @@ const kept = ({ first, plate, second, pen }: Kept) => ({
   pen: Float64Array.from(pen),
 });
 
-/** Gives the second arm its length again. */
 function settle(hinge: Hinge, arm: number, plate: number): [arm: number, plate: number] {
   for (let round = 0; round < 6; round++) {
     hinge.look(arm, plate);
@@ -211,10 +196,8 @@ function settle(hinge: Hinge, arm: number, plate: number): [arm: number, plate: 
   return [arm, plate];
 }
 
-/**
- * Whether the place where both angles are none lies on the step that ended here. From the end of the
- * step it goes along the line to where it is nearest to that place. It is there, or passes it by.
- */
+/** Whether the place where both angles are none lies on the step that ended here. From there it
+ * goes along the line to where it is nearest to that place, and is there, or passes it by. */
 function passes(hinge: Hinge, arm: number, plate: number) {
   for (let round = 0; round < 8; round++) {
     hinge.look(arm, plate);
@@ -245,10 +228,8 @@ export interface Three {
   by: readonly [keyof Run, keyof Run, keyof Run];
 }
 
-/**
- * The two others that draw the same path, and how they turn with the first. Nothing of them has to
- * be followed: a part that is parallel to another turns with it.
- */
+/** The two others that draw the same path, and how they turn with the first. Nothing of them has to
+ * be followed: a part that is parallel to another turns with it. */
 export function threeOf(machine: Machine): readonly [Three, Three, Three] {
   const {
     pivots: [a, b],
@@ -287,7 +268,7 @@ export function poseOf({ machine, by }: Three, turns: Run, at: number) {
     joints: [c, d],
     pen,
   } = machine;
-  const angle = (k: 0 | 1 | 2) => between(turns[by[k]] as Float64Array, at);
+  const angle = (k: 0 | 1 | 2) => between(turns[by[k]] as Float64Array, at, turns.closed);
   const left = turned(c, a, angle(0));
   const moved = turned(pen, c, angle(1));
   return {
@@ -296,14 +277,15 @@ export function poseOf({ machine, by }: Three, turns: Run, at: number) {
   };
 }
 
-/** A value between two entries. */
-export function between(values: Float64Array, at: number) {
-  const k = Math.min(values.length - 1, Math.max(0, Math.floor(at)));
-  const next = values[Math.min(values.length - 1, k + 1)];
-  return values[k] + (at - k) * (next - values[k]);
+/** An angle between two steps. Where the run is closed, its first step follows on the last one. */
+export function between(angles: Float64Array, at: number, closed: boolean) {
+  const last = angles.length - 1;
+  const k = Math.min(last, Math.max(0, Math.floor(at)));
+  const back = closed ? 2 * Math.PI * Math.round((angles[last] - angles[0]) / (2 * Math.PI)) : 0;
+  const next = k < last ? angles[k + 1] : closed ? angles[0] + back : angles[k];
+  return angles[k] + (at - k) * (next - angles[k]);
 }
 
-/** Which arms of a machine can go all the way round. */
 export function kindOf({ by }: Three, turns: Run): Kind {
   const round = [by[0], by[2]].filter((name) => turnsOf(turns[name] as Float64Array) !== 0);
   return round.length === 2 ? "two cranks" : round.length ? "crank" : "rockers";

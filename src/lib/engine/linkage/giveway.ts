@@ -1,22 +1,20 @@
 /**
- * Where no machine for the nine points has a crank, the points can give way a little. This looks for
- * the machine with a crank whose path comes nearest to all of them in their order, and then the
- * points are moved onto its path.
+ * Where no machine for the nine points can be built, the points can give way a little: this looks
+ * for the machine with a crank whose path comes nearest to all of them in their order.
  *
- * It is the plain way to design a machine: begin anywhere, and get better step by step as long as it
- * does get better. It ends wherever it happens to end, so it is begun very many times. It says
- * nothing about what it has not found, which is why the nine points themselves are not asked this way.
+ * It is the plain way to design a machine: get better step by step, from very many beginnings. It
+ * says nothing about what it has not found, so the nine points themselves are not asked this way.
  */
 import { solve } from "../ground/linear";
 import type { Point } from "../ground/planar";
 import type { Random } from "../random";
-import { BUILT, judge } from "./judge";
+import { bend } from "./find";
+import { answerOf, BUILT, EDGE, judge, machineOf } from "./judge";
 import { far, type Machine } from "./machine";
+import { givenBy } from "./points";
 
-/**
- * A machine with a crank, by what it is made of: both pivots, the crank, the plate, the second arm,
- * and the pen as seen from the end of the crank, along the plate and across it.
- */
+/** A machine with a crank, by what it is made of: both pivots, the crank, the plate, the second arm,
+ * and the pen as seen from the end of the crank, along the plate and across it. */
 type Made = [
   ax: number,
   ay: number,
@@ -93,11 +91,9 @@ function slack([ax, ay, bx, by, crank, plate, arm]: Made): { room: number; by: n
   ];
 }
 
-/** Where the pen is at even steps of the crank. */
 const pathOf = (made: Made, side: 1 | -1, steps: number) =>
   Array.from({ length: steps }, (_, i) => spotOf(made, (2 * Math.PI * i) / steps, side).pen);
 
-/** The machine at one moment. */
 function machineAt(made: Made, side: 1 | -1, angle: number): Machine {
   const { joints, pen } = spotOf(made, angle, side);
   const [ax, ay, bx, by] = made;
@@ -194,10 +190,8 @@ function begin(points: readonly Point[], random: Random): Try | null {
 const FREE = 0.06;
 const ROUNDS = 40;
 
-/**
- * Gauss and Newton's way, with Levenberg's brake. The angles are not among the unknowns: each is put
- * where the pen is nearest to its point, and what is left is the distance across the path.
- */
+/** Gauss and Newton's way, with Levenberg's brake. The angles are not among the unknowns: each is put
+ * where the pen is nearest to its point, and what is left is the distance across the path. */
 function improve({ made, side, angles }: Try, points: readonly Point[], size: number) {
   const look = (made: Made, from: readonly number[]) => {
     const now = [...from];
@@ -253,26 +247,39 @@ function improve({ made, side, angles }: Try, points: readonly Point[], size: nu
   return best;
 }
 
-export interface Given {
+/** To a hundredth of a millimetre, as an address can hold it. */
+const rounded = ([x, y]: Point): Point => [Math.round(100 * x) / 100, Math.round(100 * y) / 100];
+
+/** Points that an address can hold, and a machine that can be built and meets them there. */
+interface Fitted {
   points: Point[];
+  machine: Machine;
+}
+
+/** Puts points that a machine meets on hundredths of a millimetre, and takes the machine along.
+ * That may move a pivot by millimetres, so whether it can still be built is asked again. */
+function fitted(machine: Machine, onto: readonly Point[], size: number): Fitted | null {
+  const points = onto.map(rounded);
+  const given = (some: readonly Point[]) => givenBy(some.map(([x, y]) => [x / size, y / size]));
+  const bent = bend(answerOf(machine, size), given(onto), given(points));
+  if (!bent) return null;
+  const there = machineOf(bent, points, size);
+  return judge(there, points, size).stage === BUILT ? { points, machine: there } : null;
+}
+
+export interface Given extends Fitted {
   /** The farthest that a point had to move, in millimetres. */
   moved: number;
-  machine: Machine;
 }
 
 /** As many starts for one piece of news. */
 const BATCH = 50;
-/**
- * A path that stays farther away than this, in the square mean and as a part of the size of the points, is
- * not an answer to them any more.
- */
+/** A path that stays farther away than this, in the square mean and as a part of the size of the points, is
+ * not an answer to them any more. */
 const LIKE = 0.18;
 
-/**
- * The best that so many starts lead to. Only those count that could be built: with a crank that goes
- * round, past the points in their order, and with parts that get past each other. After every few
- * starts it says what is the best so far.
- */
+/** The best that so many starts lead to, of those that could be built: with a crank that goes
+ * round, past the points in their order, with parts that get past each other, all on the paper. */
 export function* giveWay(
   points: readonly Point[],
   size: number,
@@ -286,10 +293,11 @@ export function* giveWay(
       const { made, now, sum } = improve(first, points, size);
       if (Number.isFinite(sum) && sum < points.length * (LIKE * size) ** 2) {
         const onto = now.map((angle) => spotOf(made, angle, first.side).pen);
-        const moved = Math.max(...onto.map((p, k) => far(p, points[k])));
-        if (moved < (best?.moved ?? Infinity)) {
-          const machine = machineAt(made, first.side, now[0]);
-          if (judge(machine, onto, size).stage === BUILT) best = { points: onto, moved, machine };
+        const away = (from: readonly Point[]) => Math.max(...from.map((p, k) => far(p, points[k])));
+        const onPaper = onto.every((p) => p.every((v, k) => Math.abs(v) < EDGE[k]));
+        if (onPaper && away(onto) < (best?.moved ?? Infinity)) {
+          const found = fitted(machineAt(made, first.side, now[0]), onto, size);
+          if (found) best = { ...found, moved: away(found.points) };
         }
       }
     }
@@ -302,11 +310,9 @@ const LOT: Point = [64, 42];
 /** And how far its points stay away from each other. */
 const APART = 12;
 
-/**
- * Nine points by lot, taken from the path of a machine that is made up by lot. So there is a machine
- * that can be built for them, and whoever gets the points does not know which.
- */
-export function byLot(random: Random): { points: Point[]; machine: Machine } {
+/** Nine points by lot, taken from the path of a machine that is made up by lot. So there is a machine
+ * that can be built for them, and whoever gets the points does not know which. */
+export function byLot(random: Random): Fitted {
   for (;;) {
     const any = anyMade(random);
     if (!any) continue;
@@ -339,14 +345,7 @@ export function byLot(random: Random): { points: Point[]; machine: Machine } {
     );
     const points = steps.map((angle) => spotOf(made, angle, side).pen);
     if (points.some((p, i) => points.some((q, k) => k < i && far(p, q) < APART))) continue;
-    const machine = machineAt(made, side, steps[0]);
-    if (judge(machine, points, scale).stage === BUILT)
-      return { points: points.map(rounded), machine };
+    const found = fitted(machineAt(made, side, steps[0]), points, scale);
+    if (found) return found;
   }
 }
-
-/** To a hundredth of a millimetre, as an address can hold it. */
-export const rounded = ([x, y]: Point): Point => [
-  Math.round(100 * x) / 100,
-  Math.round(100 * y) / 100,
-];

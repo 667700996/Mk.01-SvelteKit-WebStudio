@@ -1,11 +1,9 @@
 /**
- * The fragment programs of the inverse solver (inverse.ts). Every texture holds
- * float32 and every read is a texelFetch, so what runs here is the algebra of
- * reference.ts and nothing the sampler hardware rounds on the way.
+ * The fragment programs of the inverse solver. Every texture holds float32 and every read is a
+ * texelFetch: the algebra of reference.ts, and nothing the sampler hardware rounds on the way.
  *
- * On Apple's Metal, changing render target costs about as much as thousands of
- * texture reads, so the passes are few and wide: a step forwards is three
- * (GATHER, PROJECT, SYNTHESISE) and a step backwards four, with the pull.
+ * On Apple's Metal, changing render target costs about as much as thousands of texture reads, so
+ * the passes are few and wide: three for a step forwards, four for one backwards.
  */
 const VERTEX_HEADER = /* glsl */ `#version 300 es
 precision highp float;
@@ -42,11 +40,9 @@ export const ADVECT = `${HEADER}${CARRIED}
 uniform sampler2D uFlow;
 void main() { outColor = carried(uFlow, ivec2(gl_FragCoord.xy)); }`;
 
-/**
- * A basis texture packs two samples to a texel, (cos, sin, cos, sin), in the
+/** A basis texture packs two samples to a texel, (cos, sin, cos, sin), in the
  * order a loop walks them, so every axis has an even number of cells and of
- * modes. Across the box u is a sine and v a cosine; up it, the other way round.
- */
+ * modes. Across the box u is a sine and v a cosine; up it, the other way round. */
 
 /** T along x: every row of cells becomes a row of modes, after advection if `uAdvect`. */
 export const GATHER = `${HEADER}${CARRIED}
@@ -78,12 +74,10 @@ float importance(float q2, vec4 scales) {
 float smoothing(vec2 q, float reach) { return exp(-0.5 * reach * reach * dot(q, q)); }
 `;
 
-/**
- * Tᵀ V P T along y, worked out once: for every mode across, the 2 × 2 block
+/** Tᵀ V P T along y, worked out once: for every mode across, the 2 × 2 block
  * that takes (u, v) at height y′ to its divergence-free, damped share at height
  * y. Tiles of y′ × y, one per mode. Swapping y and y′ transposes the block, so
- * the matrix is symmetric: the adjoint multiplies by the same texture.
- */
+ * the matrix is symmetric: the adjoint multiplies by the same texture. */
 export const KERNEL = `${HEADER}${MODES}
 uniform sampler2D uBasis; // [cell][mode]
 uniform float uModes;
@@ -108,11 +102,9 @@ void main() {
   outColor = sum;
 }`;
 
-/**
- * Multiplies by the kernel, with this step's push added first when there is one.
+/** Multiplies by the kernel, with this step's push added first when there is one.
  * The ink rode along through GATHER, so in the column of mode 0 its sum up the
- * box is the frame's total, but for the scale of the basis: no pass of its own.
- */
+ * box is the frame's total, but for the scale of the basis: no pass of its own. */
 export const PROJECT = `${HEADER}
 uniform sampler2D uSource;
 uniform sampler2D uKernel;
@@ -138,10 +130,8 @@ void main() {
   outColor = vec4(sum, ink, 1.0);
 }`;
 
-/**
- * Tᵀ along x: modes back to cells. The ink never went through the spectrum: it
- * is carried over, and the frame's total goes into every cell's alpha.
- */
+/** Tᵀ along x: modes back to cells. The ink never went through the spectrum: it
+ * is carried over, and the frame's total goes into every cell's alpha. */
 export const SYNTHESISE = `${HEADER}${CARRIED}
 uniform sampler2D uSource;
 uniform sampler2D uBasis;
@@ -161,10 +151,8 @@ void main() {
   outColor = vec4(sum, uAdvect ? carried(uInk, at).b : texelFetch(uInk, at, 0).b, total);
 }`;
 
-/**
- * Half of the pull: how the result would change if the flow read from a little
- * further along. The ink's share is the blame for a total that is not the word's.
- */
+/** Half of the pull: how the result would change if the flow read from a little
+ * further along. The ink's share is the blame for a total that is not the word's. */
 export const PULL = `${HEADER}${SOURCE}
 uniform sampler2D uFlow;
 uniform sampler2D uBlame;
@@ -342,11 +330,9 @@ void main() {
   outColor = vec4(texelFetch(uForce, at, 0).rg - uRate.x * move, 0.0, 1.0);
 }`;
 
-/**
- * Which way the gradient check goes: every step along its own gradient and the
- * next step's, each number scaled by a random weight in 0…1. With its own alone,
- * a step the adjoint left at zero would vanish from both sides of the comparison.
- */
+/** Which way the gradient check goes: every step along its own gradient and the next one's, each
+ * number scaled by a random weight in 0…1. With its own alone, a step the adjoint left at zero
+ * would vanish from both sides. */
 const DIRECTION = /* glsl */ `
 uniform float uSeed;
 float weight(ivec2 at, float seed) {
@@ -368,10 +354,11 @@ vec2 direction(sampler2D gradient, ivec2 at) {
 export const NUDGE = `${HEADER}${MODES}${REACH}${DIRECTION}
 uniform sampler2D uForce;
 uniform sampler2D uGradient;
+uniform float uShare; // of the force
 uniform float uStep;
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
-  outColor = vec4(texelFetch(uForce, at, 0).rg + uStep * direction(uGradient, at), 0.0, 1.0);
+  outColor = vec4(uShare * texelFetch(uForce, at, 0).rg + uStep * direction(uGradient, at), 0.0, 1.0);
 }`;
 
 /** A visitor's hand: a round push added to the velocity at one point. */

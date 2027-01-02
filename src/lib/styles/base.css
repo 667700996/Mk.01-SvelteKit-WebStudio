@@ -136,6 +136,23 @@ main > :last-child {
 	padding-bottom: var(--section);
 }
 
+/* Facts side by side, each under a line of its own. */
+.ledger {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: var(--gutter);
+	margin-top: var(--space-6);
+}
+
+.ledger > div {
+	padding-top: var(--space-4);
+	border-top: var(--hairline) solid var(--line);
+}
+
+.ledger dd {
+	margin-top: var(--space-2);
+}
+
 .rule {
 	border: 0;
 	border-top: var(--hairline) solid var(--line);
@@ -378,10 +395,8 @@ figure.plate {
 
 /* Motion ------------------------------------------------------------------- */
 
-/*
- * Scroll-linked reveal. Pure CSS: no observers, no main-thread work, and
- * browsers without scroll-driven animations simply show the content.
- */
+/* Scroll-linked reveal. Pure CSS: no observers, no main-thread work, and
+ * browsers without scroll-driven animations simply show the content. */
 @supports (animation-timeline: view()) {
 	@media (prefers-reduced-motion: no-preference) {
 		[data-reveal] {

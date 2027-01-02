@@ -1,16 +1,14 @@
 /**
- * Flat parts on a table in the sun. A machine is a pile of plates and pins: each is an outline with a
- * height, cut once, and then only moved and turned.
- *
- * Paper and wood take the light alike from everywhere. Metal is brushed: every scratch is a thin
- * mirror, which throws the light to all sides but along itself. So an arm flares up and goes dark
- * again as it turns, and on the end of a pin stands a cross of light that stays where it is.
+ * Flat parts on a table in the sun: each is an outline with a height, cut once, and then only moved
+ * and turned. Paper and wood take the light alike from everywhere. Metal is brushed: every scratch
+ * is a thin mirror, which throws the light to all sides but along itself. So an arm flares up as it
+ * turns, and on the end of a pin stands a cross of light that stays where it is.
  */
 import type { Point } from "../ground/planar";
 import type { RGB } from "../color";
 import type { Palette } from "../stage";
 import { type Camera, eyeOf, lensOf, SEEN } from "../view";
-import { createProgram, type GLContext, give } from "./index";
+import { createInstances, createProgram, type GLContext, give } from "./index";
 import { columns, createShade, SUNLIT, turned } from "./shade";
 
 const VERTEX = /* glsl */ `#version 300 es
@@ -36,11 +34,8 @@ void main() {
   gl_Position = uCast ? vec4(sun.xy, -sun.z, 1.0) : seen(p);
   if (uCast) vShade.z = 0.0;
 }`;
-/**
- * Farther out than the picture reaches, everything fades into the table. So a part that is a hundred
- * metres long goes off into the distance, and is not cut off.
- */
-export const MIST = /* glsl */ `
+/** Beyond the picture all fades into the table: a part a hundred metres long is not cut off. */
+const MIST = /* glsl */ `
 float misty(vec2 place, vec4 mist) {
   return smoothstep(mist.z, mist.w, distance(place, mist.xy));
 }`;
@@ -125,10 +120,8 @@ function leftwards(rim: readonly Point[]): readonly Point[] {
   return area > 0 ? rim : rim.slice().reverse();
 }
 
-/**
- * The sides of an outline that runs to the left around what is inside, with the upper edge taken off
- * as wide as `bevel`. Returns what is left of the outline at the top.
- */
+/** The sides of an outline that runs to the left around what is inside, with the upper edge taken off
+ * as wide as `bevel`. Returns what is left of the outline at the top. */
 function wall(
   into: number[],
   ring: readonly Point[],
@@ -223,7 +216,7 @@ export function frame(
 }
 
 /** Its middle, where it begins, and where nothing is left to be seen. */
-export type Mist = readonly [x: number, y: number, from: number, to: number];
+type Mist = readonly [x: number, y: number, from: number, to: number];
 const NO_MIST: Mist = [0, 0, 1e9, 2e9];
 
 export interface Block {
@@ -237,7 +230,6 @@ const mix = (a: RGB, b: RGB, part: number): RGB => [
   a[2] + part * (b[2] - a[2]),
 ];
 
-/** Woods and metals in the colours of the page. */
 export function tintsOf({ uPaper, uInk, uDark }: Palette) {
   const tint = (light: number, dark: number) => mix(uPaper, uInk, uDark ? dark : light);
   return {
@@ -269,18 +261,7 @@ export function createWorkshop(ctx: GLContext, sun = TURNED) {
 
   return {
     block(): Block {
-      const [vao, buffer] = [gl.createVertexArray()!, gl.createBuffer()];
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.enableVertexAttribArray(0);
-      gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-      gl.bindVertexArray(null);
-      ctx.track(() => {
-        gl.deleteVertexArray(vao);
-        gl.deleteBuffer(buffer);
-      });
+      const { vao, buffer } = createInstances(ctx, [3, 3], 0);
       return {
         cut(parts) {
           const points: number[] = [];
@@ -296,10 +277,8 @@ export function createWorkshop(ctx: GLContext, sun = TURNED) {
       };
     },
 
-    /**
-     * Draws the ground and the pieces on it. The sun's picture takes in all that is nearer to the
-     * middle than `reach`. Without mist, everything can be seen as far as the eye goes.
-     */
+    /** Draws the ground and the pieces on it. The sun's picture takes in all that is nearer to the
+     * middle than `reach`. Without mist, everything can be seen as far as the eye goes. */
     render(
       canvas: HTMLCanvasElement,
       camera: Camera,

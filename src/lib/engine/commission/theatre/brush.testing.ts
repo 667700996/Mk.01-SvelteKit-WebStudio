@@ -1,6 +1,6 @@
 /**
- * A canvas for tests, where there is no browser: shapes are filled point by point, by the rules of
- * the canvas standard. It knows what the plays use, is slow, and rounds no corners.
+ * A canvas for tests without a browser: shapes are filled point by point, by the canvas standard.
+ * It knows what the plays use, is slow, and rounds no corners.
  */
 type Point = [x: number, y: number];
 type Matrix = [number, number, number, number, number, number];

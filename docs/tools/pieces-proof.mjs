@@ -220,10 +220,8 @@ const times = await page.evaluate(
   },
   WORDS.slice(0, 5),
 );
-/**
- * The plain way to find a cause: take one of something else, change it a little at random, keep what
- * makes the picture more like the wish, and go on for five times as long as the engine took.
- */
+/** The plain way to find a cause: take one of something else, change it a little at random, keep what
+ * makes the picture more like the wish, and go on for five times as long as the engine took. */
 const trials = await page.evaluate(
   async (words) => {
     const { hands, through, harmed, eye, likeness, printed, mulberry32 } = window.engine;

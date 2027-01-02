@@ -18,8 +18,8 @@ const config: Config = {
       $content: "src/content",
     },
     prerender: {
-      // Every internal link is crawled at build time. A broken page link fails
-      // the build; media referenced by content but not yet added only warns.
+      // Every internal link is crawled at build time. A broken page link fails the build; missing
+      // media only warns.
       handleHttpError: ({ path, referrer, message }) => {
         if (/^\/images\//.test(path)) {
           console.warn(`Missing media ${path} (referenced by ${referrer})`);

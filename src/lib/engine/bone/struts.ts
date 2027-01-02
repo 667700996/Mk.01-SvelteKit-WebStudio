@@ -1,16 +1,15 @@
 /**
- * Bone drawn as struts: a line down the middle of each, and how thick it is along the way.
- *
- * What has grown is a field of cells, with ripples, necks and loose ends. Here it is thinned to the
- * lines it runs along, ends that lead nowhere are cut off, and the lines and their thickness are
- * smoothed. Painted again as thick as is asked, every strut is whole and none is a hair.
+ * Bone drawn as struts: a line down the middle of each, and how thick it is along the way. What has
+ * grown, a field of cells with ripples and necks, is thinned to lines, loose ends are cut off, and
+ * the rest is smoothed. Painted again, every strut is whole and none is a hair.
  */
 import { distances } from "../glyph/distance";
+import { thin } from "../ground/thin";
 import type { Bench } from "./grow";
 import { clamp } from "./sheet";
 
 /** Half the width of the thinnest strut, in millimetres. */
-export const SLIM = 2.1;
+const SLIM = 2.1;
 /** Rounds that pull the lines straight. */
 const STRAIGHT = 300;
 /** Cells over which the edge of what is painted falls from one to nought, either way. */
@@ -23,40 +22,8 @@ const SMALLEST = 40;
 /** The eight cells around a cell, in a ring. */
 const around = (nx: number) => [nx, nx + 1, 1, 1 - nx, -nx, -nx - 1, -1, nx - 1];
 
-/**
- * Wears a shape down to lines one cell wide, in one piece wherever it was in one piece. What must
- * stay is left as it is, so the lines lead right up to it.
- */
-export function thin(shape: Uint8Array, stays: (i: number) => boolean, nx: number, ny: number) {
-  const ring = around(nx);
-  const p = new Uint8Array(8);
-  let list: number[] = [];
-  for (let y = 1; y < ny - 1; y++)
-    for (let x = 1; x < nx - 1; x++) {
-      const i = y * nx + x;
-      if (shape[i] && !stays(i)) list.push(i);
-    }
-  // T. Y. Zhang and C. Y. Suen, "A fast parallel algorithm for thinning digital patterns," 1984.
-  for (let idle = 0, side = 0; idle < 2; side = 1 - side) {
-    const gone = list.filter((i) => {
-      let near = 0;
-      for (let k = 0; k < 8; k++) near += p[k] = shape[i + ring[k]];
-      if (near < 2 || near > 6) return false;
-      let turns = 0;
-      for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) & 7]) turns += 1;
-      if (turns !== 1) return false;
-      const [n, , e, , s, , w] = p;
-      return side ? !(n && e && w) && !(n && s && w) : !(n && e && s) && !(e && s && w);
-    });
-    for (const i of gone) shape[i] = 0;
-    list = list.filter((i) => shape[i]);
-    idle = gone.length ? 0 : idle + 1;
-  }
-  return list;
-}
-
 /** Everything in one piece: loose crumbs fall, and a loose letter gets the shortest strut there is. */
-export function join({ nx, ny, given, springs }: Bench, shape: Uint8Array) {
+function join({ nx, ny, given, springs }: Bench, shape: Uint8Array) {
   const ring = around(nx);
   const inside = (i: number, step: number) => {
     const j = i + step;
@@ -139,7 +106,7 @@ function fill({ nx, ny, letters }: Bench, shape: Uint8Array) {
   }
 }
 
-export interface Struts {
+interface Struts {
   /** Points along the lines, in cells, and half the thickness there. */
   x: Float64Array;
   y: Float64Array;
@@ -185,7 +152,7 @@ export function toStruts(bench: Bench, bone: Float64Array): Struts {
   for (let i = 0; i < shape.length; i++)
     if (i < nx || i >= nx * (ny - 1) || i % nx === 0 || i % nx === nx - 1) shape[i] = 0;
   const held = (i: number) => given[i] > 0.5;
-  const lines = thin(shape, held, nx, ny);
+  const lines = thin(shape, nx, ny, held);
 
   const ring = around(nx);
   /** How many ways lead on from a cell of a line. */
@@ -253,10 +220,8 @@ function close(field: ArrayLike<number>, nx: number, ny: number, disc: number) {
   return Float32Array.from({ length: nx * ny }, (_, i) => deep[at(i)] - disc);
 }
 
-/**
- * Paints struts, so many times as thick, as a field whose edge runs at a half. Where one meets
- * another, or a letter, the corner is rounded: that is where a plate would begin to tear.
- */
+/** Paints struts, so many times as thick, as a field whose edge runs at a half. Where one meets
+ * another, or a letter, the corner is rounded: that is where a plate would begin to tear. */
 export function paint(bench: Bench, struts: Struts, times: number) {
   const { nx, ny, given } = bench;
   const { x, y, r, inside, nooks } = struts;
@@ -284,10 +249,8 @@ export function paint(bench: Bench, struts: Struts, times: number) {
   return field;
 }
 
-/**
- * Makes every strut as thick as its work asks: where a lot of energy is stored in little bone it
- * grows, where bone idles it shrinks. In the best plate every part works equally hard.
- */
+/** Makes every strut as thick as its work asks: where a lot of energy is stored in little bone it
+ * grows, where bone idles it shrinks. In the best plate every part works equally hard. */
 export function fit({ nx, ny }: Bench, struts: Struts, solid: Float64Array, effort: Float64Array) {
   const { x, y, r, near, inside } = struts;
   const hard = Float64Array.from(r, (reach, k) => {

@@ -38,8 +38,7 @@ export interface Post {
 
 const WORDS_PER_MINUTE = 220;
 
-// Both collections are eagerly bundled server-side: they are tiny, and this
-// avoids a waterfall of dynamic imports on every journal request.
+// Both collections are bundled server-side: they are tiny, and it avoids a waterfall of imports.
 const modules = {
   ...import.meta.glob<PostModule>("/src/posts/*.md", { eager: true }),
   ...import.meta.glob<PostModule>("/src/content/articles/*.mdx", { eager: true }),

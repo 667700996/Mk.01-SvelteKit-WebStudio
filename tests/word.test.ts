@@ -82,7 +82,14 @@ test("the word comes along by any other way too, until it is reset", async ({ pa
   await page.getByRole("button", { name: "Reset" }).click();
   await page.goBack();
   await expect(page).toHaveURL(/holo-cascade/);
-  for (const lab of [/sonic-orbit/, /bone-script/, /one-cut/, /caustic-lens/]) {
+  for (const lab of [
+    /sonic-orbit/,
+    /bone-script/,
+    /nine-points/,
+    /one-cut/,
+    /hang-true/,
+    /caustic-lens/,
+  ]) {
     await page.getByRole("link", { name: /^Previous/ }).click();
     await expect(page).toHaveURL(lab);
   }
@@ -96,7 +103,9 @@ test("a link with a word opens a lab with it, however odd the word", async ({ pa
     "/labs/flicker-field#word=%3Cb%3E%F0%9F%91%A9%E2%80%8D%F0%9F%9A%80abcdefgh&chemistry",
   );
   await expect(word(page)).toHaveValue("<b>👩‍🚀abcd");
-  await expect(page.getByText("growing out of “<b>👩‍🚀abcd”")).toBeAttached();
+  await expect(page.locator(".stage [aria-live]")).toContainText("“<b>👩‍🚀abcd”", {
+    timeout: 30_000,
+  });
   // Another link to the same page changes the word without a reload.
   await page.evaluate(() => (location.hash = "#word=CELL"));
   await expect(word(page)).toHaveValue("CELL");
@@ -234,27 +243,27 @@ test("a syllable is not cut while it is composed", async ({ page }) => {
 
 test("the bench hands the word to every lab, and keeps what was made of it", async ({ page }) => {
   await page.goto("/labs");
-  const bench = page.getByRole("region", { name: "One word, thirteen ways to make it" });
+  const bench = page.getByRole("region", { name: "One word, fifteen ways to make it" });
   const links = bench.getByRole("listitem").getByRole("link");
-  await expect(links).toHaveCount(13);
+  await expect(links).toHaveCount(15);
   await expect(links.first()).toHaveAttribute("href", /#word=/);
   await word(page).fill("Quartz");
-  await expect(bench.getByText("0 of 11 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 15 checked")).toBeVisible();
   await expect(page).toHaveURL(/labs#word=Quartz$/);
 
-  await bench.getByRole("link", { name: "Light" }).click();
+  await bench.getByRole("link", { name: /^Light/ }).click();
   await expect(page).toHaveURL(/caustic-lens#word=Quartz$/);
   await expect(page.getByText(/^Checked with/)).toBeVisible({ timeout: 60_000 });
   await page.goBack();
   await expect(word(page)).toHaveValue("Quartz");
-  await expect(bench.getByText("1 of 11 checked")).toBeVisible();
-  await expect(bench.getByRole("link", { name: "Light" })).toContainText(
+  await expect(bench.getByText("1 of 15 checked")).toBeVisible();
+  await expect(bench.getByRole("link", { name: /^Light/ })).toContainText(
     /% of the light on the letters, of .*% asked for/,
   );
 
   // Of another word nothing is made yet, and the first one is not forgotten for it.
   await word(page).fill("OTHER");
-  await expect(bench.getByText("0 of 11 checked")).toBeVisible();
+  await expect(bench.getByText("0 of 15 checked")).toBeVisible();
   await word(page).fill("Quartz");
-  await expect(bench.getByText("1 of 11 checked")).toBeVisible();
+  await expect(bench.getByText("1 of 15 checked")).toBeVisible();
 });

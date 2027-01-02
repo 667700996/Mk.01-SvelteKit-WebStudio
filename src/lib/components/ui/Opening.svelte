@@ -1,7 +1,4 @@
-<!--
-	How About and Work begin: two notes along the top, a line of introduction, the title, and a
-	way down to what follows. The title is the page's own.
--->
+<!-- How About and Work begin: two notes, the title, an introduction, and a way down. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 

@@ -1,8 +1,4 @@
-<!--
-	The one thing you say to a lab: a word. A field for it, a few suggestions, a
-	line about what the lab does with it, and the way to the other labs that take
-	a word. The word goes with you, and into the address, where a link can carry it.
--->
+<!-- The one thing you say to a lab: a word. It goes with you, and into the address. -->
 <script lang="ts">
 	import { onDestroy, onMount, type Snippet, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -123,10 +119,12 @@
 	.media {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-3);
+		gap: 0 var(--space-3);
 		margin-top: var(--space-3);
 		color: var(--fg-2);
 		font-size: 0.8125rem;
+		/* High enough for a finger. */
+		line-height: 1.75rem;
 	}
 
 	.media [aria-current] {

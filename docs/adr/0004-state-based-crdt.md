@@ -20,5 +20,5 @@ diverge permanently.
 - Concurrent writes to one cell resolve to the greater stamp, which is
   deterministic but not semantic. That is right for pixels and wrong for text,
   which would need a sequence CRDT.
-- Tombstones are never collected. For a 280-cell grid that is free; at scale
+- Tombstones are never collected. For a 256-cell grid that is free; at scale
   it would need causal stability tracking.

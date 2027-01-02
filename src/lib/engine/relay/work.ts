@@ -1,7 +1,8 @@
 /** What the worker does: hands a picture down the line, and has every one that comes out read. */
+import { Nothing, through } from "./hands/hand";
 import { eye, likeness, type Picture } from "./picture";
 import { read, type Alphabet, type Reading } from "./reader";
-import { pass, type HandName, type Work } from "./stations";
+import { pass, type HandName, type Turn, type Work } from "./stations";
 
 export interface RelayJob {
   /** What the first of them is given. */
@@ -11,6 +12,15 @@ export interface RelayJob {
   reread?: boolean;
   /** The signs that the reader knows, or none if it is not to read. */
   sizes: Alphabet[];
+  /** Whether each of them is also to show what would come of the picture itself, taken for the cause. */
+  taken?: boolean;
+}
+
+/** What came of something, held against what was given. */
+export interface Come {
+  out: Picture;
+  like: number;
+  reading: Reading | null;
 }
 
 export interface Leg {
@@ -23,32 +33,48 @@ export interface Leg {
 export type RelayNews =
   | { type: "read"; reading: Reading }
   | { type: "busy"; at: number }
-  | { type: "leg"; at: number; leg: Leg };
+  | { type: "leg"; at: number; leg: Leg }
+  | { type: "taken"; at: number; come: Come };
 
-export function* relay({ picture, order, sizes, reread }: RelayJob): Generator<RelayNews> {
-  if (reread && sizes.length) yield { type: "read", reading: read(eye(picture), sizes) };
+/** One turn from beginning to end, or null if the hand found nothing. */
+function turnOf(name: HandName, given: Picture): Turn | null {
+  try {
+    return through(pass(name, given));
+  } catch (error) {
+    // The page says so, and the others go on with what there is.
+    if (error instanceof Nothing) return null;
+    throw error;
+  }
+}
+
+export function* relay(job: RelayJob): Generator<RelayNews> {
+  const { picture, order, sizes } = job;
+  const reading = (seen: Uint8Array) => (sizes.length ? read(seen, sizes) : null);
+  if (job.reread && sizes.length) yield { type: "read", reading: read(eye(picture), sizes) };
   let given = picture;
+  const turns: { before: Uint8Array; turn: Turn | null }[] = [];
   for (const [at, name] of order.entries()) {
     yield { type: "busy", at };
-    let work: Work | null = null;
-    try {
-      const doing = pass(name, given);
-      let one = doing.next();
-      for (; !one.done; one = doing.next());
-      work = one.value;
-    } catch {
-      // It says so on the page. The others go on with what there is.
-    }
-    const [before, after] = [eye(given), eye(work?.out ?? given)];
-    yield {
-      type: "leg",
-      at,
-      leg: {
-        work,
-        like: likeness(before, after),
-        reading: sizes.length ? read(after, sizes) : null,
-      },
+    const turn = turnOf(name, given);
+    const before = eye(given);
+    given = turn?.work.out ?? given;
+    const after = eye(given);
+    const leg = {
+      work: turn?.work ?? null,
+      like: likeness(before, after),
+      reading: reading(after),
     };
-    given = work?.out ?? given;
+    yield { type: "leg", at, leg };
+    if (job.taken) turns.push({ before, turn });
+  }
+  for (const [at, { before, turn }] of turns.entries()) {
+    if (!turn) continue;
+    const out = through(turn.taken());
+    const seen = eye(out);
+    yield {
+      type: "taken",
+      at,
+      come: { out, like: likeness(before, seen), reading: reading(seen) },
+    };
   }
 }

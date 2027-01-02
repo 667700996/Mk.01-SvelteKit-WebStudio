@@ -1,17 +1,16 @@
 /**
- * Which paper is to be seen on the way. The way from flat to folded is a drawing: the paper in it bends and
- * gives, but nothing keeps one part from going through another, and from halfway on some do. How it all
- * ends is known, though: what is to lie on top. So the scene is looked at twice. The first look finds what
- * is nearest at each point of the picture. In the second, all that is hardly further away than that is
- * shown by its place in the finished stack, and not by its depth: what will lie on top is on top.
+ * Which paper is to be seen on the way. From halfway on some paper goes through other paper, but
+ * how it ends is known. So the scene is looked at twice. The first look finds what is nearest at
+ * each point. In the second, all that is hardly further away is shown by its place in the finished
+ * stack, not by its depth.
  *
- * That holds for paper that already shows the side that it will show in the end. A flap that has yet to
- * turn over may well hide what it is to lie under. When all has turned, one look is enough: what counts is
- * the order alone, and what is drawn from the top down hides the rest before it costs anything.
+ * That holds for paper that already shows the side that it will show in the end: a flap that has
+ * yet to turn over may hide what it is to lie under. When all has turned, one look is enough: what
+ * is drawn from the top down hides the rest before it costs anything.
  */
 import { createPass, type GLContext } from "../gl";
 
-export interface Front {
+interface Front {
   /** The first look, with the scene's own program: what is nearest, and whether it shows its last side. */
   near(width: number, height: number, draw: () => void): void;
   /** After it, what is to be seen at each point, before any of it gets its light. */
@@ -94,20 +93,16 @@ export function createFront(ctx: GLContext): Front {
 /** From here on every part shows its last side, and the order of the layers is all that counts. */
 export const SETTLED = 0.85;
 
-/**
- * Until then, how far one sheet may be inside another: nothing up to the middle, then as far as flaps go
- * that swing past each other, and in the end as far as the packet is high.
- */
+/** Until then, how far one sheet may be inside another: nothing up to the middle, then as far as flaps go
+ * that swing past each other, and in the end as far as the packet is high. */
 export const depthAt = (share: number) =>
   SWINGING * Math.min(1, Math.max(0, (share - 0.45) / 0.2)) +
   (LYING - SWINGING) * Math.min(1, Math.max(0, (share - 0.72) / (SETTLED - 0.72)));
 const SWINGING = 2;
 const LYING = 8;
 
-/**
- * An edge may be the nearest at one point and at none beside it. So each point goes by the third deepest of
- * five, itself and the four around it. Paper that has yet to turn counts as nothing.
- */
+/** An edge may be the nearest at one point and at none beside it, so each point goes by the third
+ * deepest of five, itself and the four around it. Paper that has yet to turn counts as nothing. */
 const SIFT = /* glsl */ `#version 300 es
 precision highp float;
 uniform highp sampler2D uNearest, uTurned;
@@ -145,7 +140,6 @@ bool isClose(bool turned) {
   float deep = texelFetch(uSwinging, ivec2(gl_FragCoord.xy), 0).r;
   return deep > 0.0 && away(gl_FragCoord.z) - away(deep) < uDepth;
 }
-/** Whether paper is nearer than this. */
 bool isBehind() { return gl_FragCoord.z > texelFetch(uNearest, ivec2(gl_FragCoord.xy), 0).r; }
 float shownAt(float place, bool close, float over) {
   return close ? depthOf(place, over) : 0.5 + 0.5 * gl_FragCoord.z - 3e-7 * over;

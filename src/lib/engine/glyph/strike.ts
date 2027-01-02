@@ -1,7 +1,6 @@
 /**
- * From modes to sound. A blow gives every mode a push as large as its shape is
- * under the mallet; from then on each rings alone, at its own pitch, and dies
- * away in its own time. The sum is the sound; the picture sums the same modes.
+ * From modes to sound. A blow gives every mode a push as large as its shape is under the mallet;
+ * from then on each rings alone, at its own pitch, and dies away in its own time.
  */
 
 export interface Voice {
@@ -14,22 +13,16 @@ export interface Voice {
 /** How much faster a mode dies than the lowest, per octave-like ratio of pitch above it. */
 const HEAVIER = 0.55;
 
-/**
- * Pitches go as √λ. `base` is the lowest λ of the whole word, which sounds at
- * `lowest` Hz, so letters keep their intervals; `ring` is how many seconds a
- * mode at that pitch takes to fall to 1/e.
- */
+/** Pitches go as √λ. `base` is the lowest λ of the whole word, which sounds at `lowest` Hz, so
+ * letters keep their intervals; `ring` is the seconds that it takes to fall to 1/e. */
 export function voice(values: ArrayLike<number>, base: number, lowest: number, ring: number) {
   const pitches = Float64Array.from(values, (value) => lowest * Math.sqrt(value / base));
   const decays = pitches.map((pitch) => (1 + HEAVIER * (pitch / lowest - 1)) / ring);
   return { pitches, decays } satisfies Voice;
 }
 
-/**
- * The push a blow at (x, y) gives each mode: its shape averaged under a mallet
- * of radius `soft`, in cells. A soft mallet covers the ripples of high modes,
- * which cancel under it, so it sounds dull for the reason a real one does.
- */
+/** The push a blow at (x, y) gives each mode: its shape averaged under a mallet of radius `soft`,
+ * in cells. High modes cancel under a soft one, so it sounds dull, as a real one does. */
 export function blow(
   { cells, shapes, width }: { cells: Int32Array; shapes: Float32Array; width: number },
   x: number,
@@ -53,11 +46,8 @@ export function blow(
   return push;
 }
 
-/**
- * Where to hit a skin for each of its `count` lowest modes: the cells where that
- * mode has the largest share of the blow. A letter with a chord keeps its notes
- * in different places, as a steel pan does.
- */
+/** Where to hit a skin for each of its `count` lowest modes: where that mode has the largest share
+ * of the blow. A letter with a chord keeps its notes in different places, as a steel pan does. */
 export function mallets(
   skin: { cells: Int32Array; shapes: Float32Array; width: number },
   count: number,
@@ -81,10 +71,9 @@ export function mallets(
 }
 
 /**
- * The sound itself: Σ gain e^(−decay t) sin(2π pitch t). Each sine is a
- * two-term recurrence, y[n] = 2r cos θ · y[n−1] − r² · y[n−2], so a sample
- * costs two multiplications a mode and no call to sin(). Each waits on its own
- * last sample, so four abreast take little longer than one.
+ * The sound itself: Σ gain e^(−decay t) sin(2π pitch t). Each sine is a two-term recurrence, y[n] =
+ * 2r cos θ · y[n−1] − r² · y[n−2], so a sample costs two multiplications a mode and no call to
+ * sin(). Each waits on its own last sample, so four abreast take little longer than one.
  */
 export function synthesise(
   { pitches, decays }: Voice,

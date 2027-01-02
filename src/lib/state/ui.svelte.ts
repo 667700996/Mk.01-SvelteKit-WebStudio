@@ -16,10 +16,7 @@ function syncThemeColor(preference: ThemePreference) {
   });
 }
 
-/**
- * Global, client-only UI state. Mutated exclusively from event handlers in
- * the browser, so sharing the module instance during SSR is safe.
- */
+/** Client-only UI state, changed in event handlers only: sharing the module during SSR is safe. */
 class UiState {
   paletteOpen = $state(false);
   gridVisible = $state(false);

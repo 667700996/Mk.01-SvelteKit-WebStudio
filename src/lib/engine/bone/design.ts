@@ -1,16 +1,14 @@
 /**
- * From a word, a weight and a wish to a plate.
+ * From a word, a weight and a wish to a plate, and to the least bone that any shape would need.
  *
  *   live   bone grows on a coarse grid, then its struts are fitted to their work on a finer one
  *   done   they are as thick as it takes to hold on a grid twice as fine again, and no thicker
- *
- * and then, for a plate that stays as it is, the least bone that any shape at all would need.
  */
 import { cut, edged, floor, sagOf } from "./prove";
 import { fit, paint, toStruts } from "./struts";
 import { createPlate } from "./plate";
 import { createBench, createBlur, grow, regrid, type Bench } from "./grow";
-import { BEND, unit, type Site } from "./sheet";
+import { BEND, clamp, unit, type Site } from "./sheet";
 
 const COARSE = 128;
 const FINE = 256;
@@ -153,7 +151,9 @@ export function createGrower() {
     for (const now of grow(coarse, may, plan!, share, pace)) {
       ({ plan, share, soft: last } = now);
       soft = round < 6;
-      const seen = picture(coarse, edged(now.soft, now.level), now.shape, now.bend, job.kilos);
+      // The edge where it is, and soft on either side: a sharp one would show the steps of the grid.
+      const outline = now.soft.map((s) => clamp(0.5 + s - now.level, 0, 1));
+      const seen = picture(coarse, outline, now.shape, now.bend, job.kilos);
       yield { type: "live", round: ++round, rounds, ...seen, sag: now.sag * scale };
     }
 

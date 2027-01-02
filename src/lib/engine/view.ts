@@ -2,11 +2,9 @@
 import { columns } from "./gl/shade";
 import type { Point } from "./ground/planar";
 
-/**
- * For points as they are seen, x to the right, y up and z towards the viewer: how much has to be in
- * view above and below the middle, the distance, and where the middle is. The picture of a point is
- * ((x, y) * distance / (distance - z) - middle) / tall.
- */
+/** For points as they are seen, x to the right, y up and z towards the viewer: how much has to be
+ * in view above and below the middle, the distance, and where the middle is. The picture of a point
+ * is ((x, y) * distance / (distance - z) - middle) / tall. */
 export function framed(
   points: [x: number, y: number, z: number][],
   { aspect, label = 0, far = 5 }: { aspect: number; label?: number; far?: number },
@@ -27,7 +25,6 @@ export function framed(
 
 type Spot = readonly [x: number, y: number, z: number];
 
-/** An eye that looks at the middle of something. */
 export interface Camera {
   /** Rows: right, up, towards the viewer. */
   look: number[][];
@@ -57,7 +54,6 @@ export function cameraAt(
   return { ...at, aspect, view: framed(points, { aspect, label: room, far }) };
 }
 
-/** Where the eye is. */
 export const eyeOf = ({ look, middle, view }: Camera) =>
   middle.map((v, i) => v + view[1] * look[2][i]);
 
@@ -72,7 +68,6 @@ vec4 seen(vec3 p) {
   float deep = uView.y - q.z;
   return vec4((q.x * uView.y - uView.z * deep) / (uView.x * uAspect), (q.y * uView.y - uView.w * deep) / uView.x, deep - 2.0, deep);
 }`;
-/** What a shader has to know about it. */
 export const lensOf = ({ look, middle, view, aspect }: Camera) => ({
   uLook: columns(look),
   uMiddle: middle,

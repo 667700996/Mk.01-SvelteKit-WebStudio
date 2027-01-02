@@ -7,6 +7,7 @@ export const routes = [
   "/work/mk-03",
   "/labs",
   "/labs/caustic-lens",
+  "/labs/hang-true",
   "/labs/one-cut",
   "/labs/nine-points",
   "/labs/bone-script",

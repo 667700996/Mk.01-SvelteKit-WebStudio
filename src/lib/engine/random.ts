@@ -1,7 +1,4 @@
-/**
- * Seeded randomness. Every generative system on the site is deterministic for
- * a given seed, so a pattern you like can be returned to, and a test can pin it.
- */
+/** Seeded randomness: a pattern you like can be returned to, and a test can pin it. */
 
 /** Mulberry32: 32 bits of state, full period, passes PractRand to 2^32. */
 export function mulberry32(seed: number) {

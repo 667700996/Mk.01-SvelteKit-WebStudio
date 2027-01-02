@@ -1,25 +1,24 @@
 /**
- * What a machine is good for, found out by running it. That its pen meets all nine points is how it
- * was found. Whether it does so in one go is another matter: many machines have to be taken apart
- * half way and put together the other way round, and many more meet the points in the wrong order.
+ * What a machine is good for, found out by running it. Many have to be taken apart half way and put
+ * together the other way round, and many more meet the points in the wrong order.
  */
 import type { Point } from "../ground/planar";
 import { between, far, Hinge, type Machine, type Run } from "./machine";
 
 /** Nearer than this, as a part of the size of the nine points, the pen is on the point. */
 const ON = 1e-4;
+/** And this is near enough to look more closely. */
+const NEAR = 0.03;
 
-export interface Visits {
+interface Visits {
   /** For each point the moments of the run at which the pen is there. */
   at: number[][];
   /** How far the pen stays away from each point at least. */
   off: number[];
 }
 
-/**
- * Goes through the run and, wherever the pen passes near a point, looks between the steps. The line
- * between two steps is a little off the path, so the machine itself is asked for the last digits.
- */
+/** Goes through the run and, wherever the pen comes nearest to a point for a while, looks between
+ * the steps. The line there is a little off the path, so the machine has the last word. */
 export function visits(
   machine: Machine,
   turns: Run,
@@ -28,28 +27,38 @@ export function visits(
 ): Visits {
   const { pen } = turns;
   const steps = pen.length / 2;
+  const lines = turns.closed ? steps : steps - 1;
   const at: number[][] = points.map(() => []);
   const off = points.map(() => Infinity);
-  const near = 0.03 * size;
   const exact = finder(machine, turns);
+  /** For each line between two steps: how far it stays away from the point, and where it is nearest. */
+  const [rough, moments, long] = Array.from({ length: 3 }, () => new Float64Array(lines));
+  for (let i = 0; i < lines; i++) {
+    const j = (i + 1) % steps;
+    long[i] = Math.hypot(pen[2 * j] - pen[2 * i], pen[2 * j + 1] - pen[2 * i + 1]);
+  }
   points.forEach(([x, y], k) => {
-    for (let i = 0; i < steps; i++) {
+    for (let i = 0; i < lines; i++) {
       const j = (i + 1) % steps;
-      if (!j && !turns.closed) continue;
-      const [ux, uy] = [pen[2 * i], pen[2 * i + 1]];
-      const [vx, vy] = [pen[2 * j] - ux, pen[2 * j + 1] - uy];
-      const square = vx * vx + vy * vy;
-      const share = square ? ((x - ux) * vx + (y - uy) * vy) / square : 0;
-      if (share < -0.01 || share > 1.01) continue;
-      const rough = Math.hypot(ux + share * vx - x, uy + share * vy - y);
+      const [ux, uy] = [pen[2 * i] - x, pen[2 * i + 1] - y];
+      const [vx, vy] = [pen[2 * j] - x - ux, pen[2 * j + 1] - y - uy];
+      const share = Math.min(1, Math.max(0, -(ux * vx + uy * vy) / (long[i] * long[i] || 1)));
+      rough[i] = Math.hypot(ux + share * vx, uy + share * vy);
+      moments[i] = i + share;
+    }
+    const beside = (i: number) => rough[turns.closed ? (i + lines) % lines : i] ?? Infinity;
+    for (let i = 0; i < lines; i++) {
       // Far out the steps are long, and so is what the line between them may be off.
-      if (rough > near + 0.05 * Math.sqrt(square)) continue;
-      const moment = i + Math.min(1, Math.max(0, share));
-      const away = exact(moment, [x, y]);
+      if (rough[i] > NEAR * size + 0.05 * long[i]) continue;
+      if (rough[i] > beside(i - 1) || rough[i] > beside(i + 1)) continue;
+      const away = exact(moments[i], [x, y]);
       off[k] = Math.min(off[k], away);
       const before = at[k][at[k].length - 1] ?? -1;
-      if (away < ON * size && moment - before > 0.5) at[k].push(moment);
+      if (away < ON * size && moments[i] - before > 0.5) at[k].push(moments[i]);
     }
+    // The end of a closed run is its beginning.
+    const all = at[k];
+    if (turns.closed && all.length > 1 && all[0] + lines - all[all.length - 1] <= 0.5) all.pop();
   });
   return { at, off };
 }
@@ -58,7 +67,9 @@ export function visits(
 function finder(machine: Machine, turns: Run) {
   const hinge = new Hinge(machine);
   return (from: number, [x, y]: Point) => {
-    let [arm, plate] = [between(turns.first, from), between(turns.plate, from)];
+    let [arm, plate] = [turns.first, turns.plate].map((angles) =>
+      between(angles, from, turns.closed),
+    );
     for (let round = 0; round < 12; round++) {
       hinge.look(arm, plate);
       if (!(hinge.steep > 1e-12)) break;
@@ -74,10 +85,8 @@ function finder(machine: Machine, turns: Run) {
   };
 }
 
-/**
- * Whether the run passes the points one after the other, forwards or backwards, and is through before
- * it begins again. A path may cross a point more than once, and then any time will do.
- */
+/** Whether the run passes the points one after the other, forwards or backwards, and is through before
+ * it begins again. A path may cross a point more than once, and then any time will do. */
 export function inOrder({ at }: Visits, steps: number): boolean {
   const through = (way: readonly number[][]) =>
     way[0].some((start) => {

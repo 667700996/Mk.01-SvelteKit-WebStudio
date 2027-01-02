@@ -1,9 +1,6 @@
 /*
- * Mk.01 design tokens.
- *
- * One neutral ramp, one accent, one sans, one mono. Every value below is
- * referenced by name in components; nothing downstream hard-codes a colour,
- * a duration, or a size. Contrast ratios are noted against --bg / --bg-raised.
+ * Mk.01 design tokens: nothing downstream hard-codes a colour, a duration, or a size. Contrast
+ * ratios are noted against --bg / --bg-raised.
  */
 
 :root {

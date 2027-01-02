@@ -1,11 +1,13 @@
 /**
  * The cells away from the page: docs/tools/teach-alphabet.mjs teaches them an alphabet, and
- * docs/tools/cell-proof.mjs checks the GPU against the reference.
+ * docs/tools/cell-proof.mjs checks the GPU against the reference, and what grows against the plain
+ * ways.
  */
 export { createGL } from "../gl";
 export { mulberry32 } from "../random";
 export { createCells } from "./cells";
-export { planWord } from "./plan";
+export { judge } from "./judge";
+export { careOf, planWord } from "./plan";
 export { planted, teachOnce } from "./reference";
 export {
   ALPHABET,

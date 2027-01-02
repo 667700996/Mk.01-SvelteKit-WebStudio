@@ -1,18 +1,16 @@
 /**
- * Which of the plumb lines are folded, and what comes to lie on what: the whole art of it.
+ * Which of the plumb lines are folded, and what comes to lie on what.
  *
- * Plumb lines that hang together are a wall, and the paper between walls is a corridor. Folded along the
- * skeleton, a corridor is a pleat, no wider than the way between its walls. A sheet has no holes, so walls
- * and corridors are a tree: there is one way from any corridor to any other. Take one corridor as the
- * root. At every wall, the one that is nearer to the root goes on straight into all of the others. Folded
- * are only those onto each other, and it onto itself. So nothing ever comes back over the wall that it
- * came through, and like the pages of a book, everything has its place.
+ * Plumb lines that hang together are a wall, and the paper between walls is a corridor: a pleat, no
+ * wider than the way between its walls. A sheet has no holes, so walls and corridors are a tree.
+ * Take one corridor as the root. At every wall, the one nearer to the root goes straight on into
+ * all others. Folded are only those onto each other, and it onto itself. So nothing ever comes back
+ * over the wall that it came through, and like the pages of a book, everything has its place.
  */
 import { type Creased, creased, type Lines } from "./creases";
 
 export interface Survey {
   lines: Lines;
-  /** The sheet with all plumb lines on it. */
   sheet: Creased;
   /** The corridor of each face, and the wall of each point that lies on one. */
   corridorOf: (face: number) => number;

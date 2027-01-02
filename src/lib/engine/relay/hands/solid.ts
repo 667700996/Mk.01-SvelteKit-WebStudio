@@ -49,9 +49,24 @@ export const solid: Hand<Solid> = {
       "cell",
     )}`,
   }),
+  /** The picture as a floor plan, with walls as high as the letters. */
+  take(seen, { solid, side, height, ground }) {
+    const scale = WIDE / FACE.width;
+    const inked = (y: number) => seen.subarray(y * WIDE, (y + 1) * WIDE).includes(1);
+    let top = 0;
+    while (top < ground && !inked(top)) top += 1;
+    const roof = PLINTH + Math.ceil((ground - top) / scale);
+    const plan = solid.map((on, i) => {
+      const z = Math.floor(i / side ** 2);
+      if (z < PLINTH) return on;
+      const x = Math.floor(((i % side) - (side - FACE.width) / 2 + 0.5) * scale);
+      const y = Math.floor(HIGH / 2 + ((Math.floor(i / side) % side) - side / 2 + 0.5) * scale);
+      return z < roof && x >= 0 && x < WIDE && y >= 0 && y < HIGH ? seen[y * WIDE + x] : 0;
+    });
+    return { solid: plan, side, height, ground };
+  },
 };
 
-/** The shadow of a solid that is turned so far, on the sheet. */
 function shadowOf(surface: Skin, angle: number, ground: number) {
   const scale = WIDE / FACE.width;
   const { dark, width, height } = cast(surface, angle, FACE.width, FACE.height);

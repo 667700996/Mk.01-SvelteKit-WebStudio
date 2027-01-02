@@ -1,12 +1,7 @@
 <!--
-	An elastic lattice that bends around the pointer; holding inverts its
-	polarity. Canvas 2D, no dependencies. Engineering notes:
-	  · node positions live in preallocated typed arrays — zero allocation per frame
-	  · lines are batched into a handful of alpha buckets → ~6 strokes per frame
-	  · sizing, sleeping (off-screen, hidden tab, settled) and theme tracking come
-	    from the shared Surface in $lib/engine/surface
-	  · colours are read from design tokens and follow the active theme
-	  · reduced motion: no ambient wave; frames render only in response to input
+	An elastic lattice that bends around the pointer; holding inverts its polarity. No allocation
+	per frame, and a handful of alpha buckets, so ~6 strokes. Under reduced motion it has no wave of
+	its own, and draws only in answer to input.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

@@ -1,27 +1,23 @@
 /**
- * Reads a line of letters without being told what it should say.
- *
- * It knows how each sign of its alphabet looks in this typeface, and looks for the row of signs that,
- * printed side by side, leaves the least difference to the picture. Where one sign ends is as open
- * as what it is, so all of it is settled at once: the best reading up to a column is the best over
- * all signs that could end there (Bellman's principle).
+ * Reads a line of letters without being told what it should say: it looks for the row of signs of
+ * its alphabet that, printed side by side, leaves the least difference to the picture. Where a sign
+ * ends is as open as what it is, so all is settled at once: the best reading up to a column is the
+ * best over all signs that could end there (Bellman).
  */
 import { HIGH, soften, WIDE, type Picture } from "./picture";
 
 /** The reader looks at the middle half of a picture, half as fine. */
 export const LINE = { width: WIDE / 2, height: HIGH / 4 };
 
-export interface Sign {
+interface Sign {
   sign: string;
   /** Columns to the next sign, and its ink: rows of so many columns, as high as a line. */
   width: number;
   ink: Float32Array;
 }
-/** All signs in one size. */
 export type Alphabet = Sign[];
 
-/** The line as the reader sees it. */
-export function lineOf(mask: Uint8Array): Picture {
+function lineOf(mask: Uint8Array): Picture {
   const { width, height } = LINE;
   const ink = new Float32Array(width * height);
   for (let y = 0; y < height; y++)
@@ -38,16 +34,13 @@ export interface Reading {
   left: number;
 }
 
-/**
- * The price of a sign: this share of the ink of a usual one, so that dust is not read. A full stop has
- * less ink than that to win, and costs less.
- */
+/** The price of a sign: this share of the ink of a usual one, so that dust is not read. A full stop has
+ * less ink than that to win, and costs less. */
 const DUST = 0.12;
 const SMALL = 0.35;
 
 /** Rows that are added up to one, for a first look. */
 const BAND = 8;
-/** The ink of every so many rows together. */
 function banded(ink: Float32Array, width: number, height: number, down = 0) {
   const bands = new Float32Array(width * Math.ceil(height / BAND));
   for (let y = Math.max(0, down); y < Math.min(height, height + down); y++)
@@ -88,8 +81,8 @@ function readAs(line: Picture, alphabet: Alphabet, down: number): Reading {
       const sign = alphabet[s];
       if (x + sign.width > width) continue;
       const most = least[x + sign.width] - least[x] - prices[s];
-      // Rows added up cannot differ by more than the rows themselves (Cauchy and Schwarz). That is
-      // enough to turn most signs away.
+      // Rows added up cannot differ by more than the rows themselves (Cauchy and Schwarz): most
+      // signs are out.
       let off = 0;
       const [bands, wide] = [theirs[s], sign.width];
       for (let from = 0, row = x; from < bands.length && off < most; from += wide, row += width)
@@ -143,10 +136,8 @@ export function read(mask: Uint8Array, sizes: Alphabet[]): Reading {
 }
 
 const KINDS = [/[A-HJ-NP-Z]/, /[a-km-z]/, /[2-9]/];
-/**
- * A bar may be an I, an l or a 1, and a ring an O or a 0. Anybody who reads goes by the company it
- * keeps: the nearest signs to the left and to the right that can be only one thing.
- */
+/** A bar may be an I, an l or a 1, and a ring an O or a 0. Anybody who reads goes by the company it
+ * keeps: the nearest signs to the left and to the right that can be only one thing. */
 export function settled(text: string): string {
   const kindOf = (sign: string) => KINDS.findIndex((kind) => kind.test(sign));
   const open = (sign: string | undefined) => sign !== undefined && /[Il1O0]/.test(sign);

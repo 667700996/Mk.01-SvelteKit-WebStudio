@@ -3,9 +3,9 @@ import type { Point } from "../ground/planar";
 import { mulberry32 } from "../random";
 import { type Back, round } from "./count";
 import { type Arrival, bend, type Errand, lead, machineIn, type Start } from "./find";
-import { type Given, giveWay, rounded } from "./giveway";
+import { type Given, giveWay } from "./giveway";
 import { type Family, judge, machineOf, within } from "./judge";
-import { far, run } from "./machine";
+import { run } from "./machine";
 import { plainWay } from "./plain";
 import { givenBy } from "./points";
 
@@ -16,9 +16,8 @@ export type LinkJob =
   | { type: "round"; answers: Float64Array; way: Float64Array[] }
   /** Takes machines along with the points, for a picture while somebody pulls at one. */
   | { type: "bend"; machines: Float64Array[]; from: readonly Point[]; to: readonly Point[] }
-  /** Looks for the smallest change that lets a motor drive it. */
+  /** Looks for the smallest change with which a machine can be built. */
   | { type: "give"; points: readonly Point[] }
-  /** Solves the same equations the plain way. */
   | { type: "plain"; points: readonly Point[] };
 
 export type LinkNews =
@@ -74,12 +73,8 @@ export function* linker(job: LinkJob): Generator<LinkNews> {
     const { size } = within(job.points);
     let [last, given]: [Given | null, Offer | null] = [null, null];
     for (const { tries, best } of giveWay(job.points, size, GIVING, mulberry32(9))) {
-      if (best && best !== last) {
-        // The search makes up for what is rounded away.
-        const points = best.points.map(rounded);
-        const moved = Math.max(...points.map((p, i) => far(p, job.points[i])));
-        given = { points, moved, path: run(best.machine, size).pen };
-      }
+      if (best && best !== last)
+        given = { points: best.points, moved: best.moved, path: run(best.machine, size).pen };
       last = best;
       yield { type: "given", tries, given };
     }

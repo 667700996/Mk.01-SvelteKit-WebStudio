@@ -1,7 +1,4 @@
-/**
- * Who may use whom. The engines stand on common ground, the pages stand on the engines, and nothing
- * leans the other way. An engine that needs another one says so here, by name.
- */
+/** Who may use whom: nothing leans the other way. An engine that needs another says so here. */
 import { describe, expect, it } from "vitest";
 
 const sources = import.meta.glob<string>("./**/*.{ts,svelte}", {
@@ -10,13 +7,14 @@ const sources = import.meta.glob<string>("./**/*.{ts,svelte}", {
   eager: true,
 });
 
-/** Mathematics and colours: no page, no canvas, no other folder. */
-const GROUND = ["color", "random", "ground"];
+/** Mathematics, colours and files: no page, no canvas, no other folder. */
+const GROUND = ["between", "color", "random", "ground", "stl"];
 /** How things run, last and are drawn. */
 const WORKS = ["desk", "stage", "surface", "view", "word", "gl", "works"];
 /** Engines that use what other engines know, and what they use. */
 const CONTRACTS: Record<string, string[]> = {
   bone: ["glyph"],
+  reaction: ["writer"],
   relay: ["audio", "gas", "glyph", "life", "optics", "shadow", "writer"],
   commission: ["gas", "life", "optics", "relay", "shadow", "writer"],
 };

@@ -1,18 +1,17 @@
 /**
- * The picture of a sound: time across, pitch upwards, and how strong the sound is there. This is
- * the one the word is drawn in, and what the page and the solver both have to know of it.
- *
- * It is taken through a window shaped like a bell (Gabor, 1946), which no other window beats at
- * being short in time and narrow in pitch at once.
+ * The picture of a sound: time across, pitch upwards, and how strong the sound is there. It is
+ * taken through a window shaped like a bell (Gabor, 1946), which no other beats at being short in
+ * time and narrow in pitch at once.
  */
+import { between } from "../between";
 import { createFFT } from "./fourier";
 
 /** Samples in a second: the word needs no more. */
 export const RATE = 8000;
-/**
- * Samples between two columns of the picture, and columns in all. Any further apart, and the
- * search hides its misses between them.
- */
+/** Samples in a second of the finished sound, as it is handed to the synthesiser. */
+export const SOLD = 48000;
+/** Samples between two columns of the picture, and columns in all. Any further apart, and the
+ * search hides its misses between them. */
 export const HOP = 48;
 export const FRAMES = 512;
 export const LENGTH = HOP * FRAMES;
@@ -37,19 +36,8 @@ export type Voice = "note" | "solid";
 /** The word as it is given: how much ink lies where, row 0 at the bottom. */
 export const LETTERS = { width: 384, height: 96 };
 
-/** Between the cells of `letters`, at 0…1 across and up. */
-function ink(letters: Float32Array, u: number, v: number) {
-  const { width, height } = LETTERS;
-  const x = Math.min(width - 1.001, Math.max(0, u * width - 0.5));
-  const y = Math.min(height - 1.001, Math.max(0, v * height - 0.5));
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  const [a, b] = [x - i, y - j];
-  const row = (k: number) => letters[k * width + i] * (1 - a) + letters[k * width + i + 1] * a;
-  return row(j) * (1 - b) + row(j + 1) * b;
-}
-
 /** A raster over the picture: columns over all of it, and pitches from `from` in steps of `step` hertz. */
-export interface Raster {
+interface Raster {
   columns: number;
   pitches: number;
   from: number;
@@ -70,6 +58,7 @@ export const FINE: Raster = {
 /** The strength asked for at every place of a raster, column by column. Full ink is 1. */
 export function ask(letters: Float32Array, voice: Voice, { columns, pitches, from, step }: Raster) {
   const asked = new Float32Array(columns * pitches);
+  const ink = between(letters, LETTERS.width, LETTERS.height);
   // Through the bell, a steady tone is itself a bell in pitch, this wide.
   const wide = RATE / (2 * Math.PI * BELL);
   for (let k = 0; k < pitches; k++) {
@@ -79,7 +68,8 @@ export function ask(letters: Float32Array, voice: Voice, { columns, pitches, fro
     const much = Math.exp(-(((hertz - tone) / wide) ** 2));
     const v = (tone - BOTTOM) / (TOP - BOTTOM);
     for (let j = 0; j < columns; j++)
-      asked[j * pitches + k] = much * ink(letters, (j + 0.5) / columns, v);
+      asked[j * pitches + k] =
+        much * ink(((j + 0.5) / columns) * LETTERS.width - 0.5, v * LETTERS.height - 0.5);
   }
   return asked;
 }
@@ -138,13 +128,10 @@ export function missOf(seen: ArrayLike<number>, asked: ArrayLike<number>) {
   return all && own ? Math.sqrt(Math.max(0, 1 - both ** 2 / (own * all))) : 1;
 }
 
-/**
- * A full sheet cannot be sung. Where the picture of a sound is even, it has a hole for every cell,
- * a cell being an area of 1, seconds times hertz. The holes leave the least of a miss when they
- * stand as the whirls in a superconductor do, on triangles (Abrikosov, 1957; Kleiner, Roth and
- * Autler, 1964). This is that miss, for a lattice
- * whose cells are `tall` high for their width and `lean` to one side.
- */
+/** The miss that a full sheet cannot avoid. An even picture has a hole for every cell, an area of
+ * 1, seconds times hertz. Holes cost least where they stand as the whirls in a superconductor do,
+ * on triangles (Abrikosov, 1957; Kleiner, Roth and Autler, 1964). The cells are `tall` high for
+ * their width and `lean` to one side. */
 export function missOfLattice(tall = Math.sqrt(3) / 2, lean = 0.5) {
   let crowding = 0;
   for (let m = -8; m <= 8; m++)

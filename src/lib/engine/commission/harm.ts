@@ -1,7 +1,4 @@
-/**
- * What a cause can take. Each kind is damaged the way such a thing gets damaged, in eight degrees, and
- * then it happens again. Some causes hardly mind. The marbles do not forgive anything.
- */
+/** What a cause can take: each kind is damaged in its own way, in eight degrees. */
 import { RADIUS } from "../gas/gas";
 import { mulberry32 } from "../random";
 import type { Causes, Kind } from "./kinds";
@@ -76,7 +73,7 @@ const marbles: Harm<Causes["marbles"]> = {
 };
 
 const life: Harm<Causes["life"]> = {
-  degrees: [1, 2, 4, 8, 16, 32, 64, 128],
+  degrees: [2, 4, 8, 16, 32, 64, 128, 256],
   say: (d) => `${plural(d, "cell")} the other way round`,
   to(cause, d, random) {
     const cells = cause.before.cells.slice();

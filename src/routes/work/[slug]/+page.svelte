@@ -1,6 +1,5 @@
 <script lang="ts">
-	import LivePlate from '$lib/components/ui/LivePlate.svelte';
-	import { plateForProject } from '$lib/components/ui/Plate.svelte';
+	import LivePlate, { plateForProject } from '$lib/components/ui/LivePlate.svelte';
 	import { pad } from '$lib/utils/format';
 
 	let { data } = $props();
@@ -30,7 +29,7 @@
 
 	<!-- Facts: the spec sheet a reviewer scans first. -->
 	<section class="wrap" aria-label="Project facts">
-		<dl class="facts">
+		<dl class="facts ledger">
 			<div>
 				<dt class="label">Made by</dt>
 				<dd>Hwan</dd>
@@ -194,20 +193,7 @@
 
 	/* Facts ---------------------------------------------------------------- */
 
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: var(--gutter);
-		margin-top: var(--space-6);
-	}
-
-	.facts div {
-		padding-top: var(--space-4);
-		border-top: var(--hairline) solid var(--line);
-	}
-
 	.facts dd {
-		margin-top: var(--space-2);
 		color: var(--fg);
 	}
 

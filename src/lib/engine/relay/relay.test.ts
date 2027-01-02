@@ -4,6 +4,7 @@ import { blank, eye, HIGH, likeness, soften, stroke, WIDE, type Picture } from "
 import { LINE, read, sameWord, settled, type Alphabet } from "./reader";
 import { hands, pass, type HandName } from "./stations";
 import { relay, type Leg, type RelayNews } from "./work";
+import { thorough } from "./hands/rest";
 import { breath, finish } from "../../../unit";
 
 /** Signs made of a few lines, on a square of 1 by 1.4: there is no typeface out here. */
@@ -190,68 +191,74 @@ describe("the hands", () => {
     life: 0.75,
     solid: 0.85,
   };
-  /**
-   * The causes, and the same with something done to them. What comes of a spoiled cause has to be
-   * spoiled as well: a hand that passed on what it was given would not care.
-   */
+  /** What comes of each cause, of a spoiled one, and of the picture itself in its place. A hand
+   * that passed on what it was given would not mind a spoiled cause. */
   const causes = {
     machine: () => {
-      const { find, happen } = hands.machine;
+      const { find, happen, take } = hands.machine;
       const cause = finish(find(seen));
       const { cams } = cause.works;
       const round = cams[0].map(() => cams[0][0]);
       const spoiled = { ...cause, works: { ...cause.works, cams: [round, cams[1], cams[2]] } };
-      return [happen(cause), happen(spoiled as typeof cause)];
+      return [cause, spoiled as typeof cause, take(seen, cause)].map(happen);
     },
     marbles: () => {
-      const { find, happen } = hands.marbles;
+      const { find, happen, take } = hands.marbles;
       const cause = finish(find(seen));
       const now = cause.now.slice();
       now[0] += 1;
-      return [happen(cause), happen({ ...cause, now })];
+      return [cause, { ...cause, now }, take(seen, cause)].map(happen);
     },
     sound: () => {
-      const { find, happen } = hands.sound;
+      const { find, happen, take } = hands.sound;
       const cause = finish(find(seen));
-      return [happen(cause), happen(cause.map((v, i) => (i < cause.length / 2 ? v : 0)))];
+      const half = cause.map((v, i) => (i < cause.length / 2 ? v : 0));
+      return [cause, half, take(seen, cause)].map(happen);
     },
     glass: () => {
-      const { find, happen } = hands.glass;
+      const { find, happen, take } = hands.glass;
       const cause = finish(find(seen));
       const thinner = cause.relief.map((z) => z / 3);
-      return [happen(cause), happen({ ...cause, relief: thinner })];
+      return [cause, { ...cause, relief: thinner }, take(seen, cause)].map(happen);
     },
     life: () => {
-      const { find, happen } = hands.life;
+      const { find, happen, take } = hands.life;
       const cause = finish(find(seen));
       const cells = cause.before.cells.map((on, i) => (i % cause.before.width < 30 ? on : 0));
-      return [happen(cause), happen({ ...cause, before: { ...cause.before, cells } })];
+      const spoiled = { ...cause, before: { ...cause.before, cells } };
+      return [cause, spoiled, take(seen, cause)].map(happen);
     },
     solid: () => {
-      const { find, happen } = hands.solid;
+      const { find, happen, take } = hands.solid;
       const cause = finish(find(seen));
       const half = cause.solid.map((on, i) => (i % cause.side < cause.side / 2 ? on : 0));
-      return [happen(cause), happen({ ...cause, solid: half })];
+      return [cause, { ...cause, solid: half }, take(seen, cause)].map(happen);
     },
   } satisfies Record<HandName, () => (Generator<void, Picture> | Picture)[]>;
 
   it.each(Object.keys(hands) as HandName[])(
     "%s makes what it was given, and only so",
     async (name) => {
-      const [first, second] = causes[name]();
-      const out = result(first);
-      await breath();
-      const other = result(second);
-      expect([out.width, out.height]).toEqual([WIDE, HIGH]);
+      const made: Picture[] = [];
+      for (const come of causes[name]()) {
+        made.push(result(come));
+        await breath();
+      }
+      const [out, other, itself] = made;
+      for (const { width, height } of made) expect([width, height]).toEqual([WIDE, HIGH]);
       expect(likeness(seen, eye(out))).toBeGreaterThan(least[name]);
       expect(read(eye(out), sizes).text).toBe("LIOHT");
       expect(likeness(eye(out), eye(other))).toBeLessThan(0.8);
+      // What comes of the picture itself is no empty sheet, and no good copy either.
+      expect(eye(itself)).toContain(1);
+      expect(likeness(seen, eye(itself))).toBeLessThan(0.75);
+      expect(read(eye(itself), sizes).text).not.toBe("LIOHT");
     },
   );
 
   it("shows its cause, and says something of it", () => {
     for (const name of ["marbles", "life"] as const) {
-      const { cause, said, out } = finish(pass(name, word));
+      const { cause, said, out } = finish(pass(name, word)).work;
       // What is passed on is what came of the cause, to the last point.
       const hand = hands[name] as unknown as Hand;
       const made = result(hand.happen(finish(hand.find(seen))));
@@ -267,8 +274,37 @@ describe("the hands", () => {
     const dots = blank();
     for (const x of [100, 200, 300, 400]) stroke(dots, [[x, 128]], 24);
     expect(finish(hands.machine.find(eye(dots))).thick).toBeCloseTo(24, -0.5);
-    const { out } = finish(pass("machine", dots));
+    const { out } = finish(pass("machine", dots)).work;
     expect(likeness(eye(dots), eye(out))).toBeGreaterThan(0.85);
+  });
+
+  it("goes back for the short bar of a t, and leaves the corners alone", () => {
+    const stem: Line = [
+      [200, 80],
+      [200, 104],
+      [200, 180],
+    ];
+    const seen = blank();
+    for (let y = 68; y < 192; y++) seen.ink.fill(1, y * WIDE + 188, y * WIDE + 212);
+    expect(thorough([stem], eye(seen), 24)).toEqual([stem]);
+    // The bar sticks out by less than it is thick.
+    for (let y = 92; y < 116; y++) seen.ink.fill(1, y * WIDE + 170, y * WIDE + 230);
+    const [line] = thorough([stem], eye(seen), 24);
+    const tips = line.filter(([x]) => x !== 200);
+    expect(tips).toHaveLength(2);
+    expect(Math.min(...tips.map(([x]) => x))).toBeCloseTo(182, -0.5);
+    expect(Math.max(...tips.map(([x]) => x))).toBeCloseTo(218, -0.5);
+    // Each time the pen comes back to where it left the line.
+    for (const tip of tips) {
+      const at = line.indexOf(tip);
+      expect(line[at + 1]).toEqual(line[at - 1]);
+    }
+    const both = [stem, line].map((way) => {
+      const sheet = blank();
+      stroke(sheet, way, 24);
+      return likeness(eye(seen), eye(sheet));
+    });
+    expect(both[1]).toBeGreaterThan(both[0] + 0.05);
   });
 
   it("leaves out what has no past that is found, instead of drawing it", () => {
@@ -288,7 +324,7 @@ describe("the hands", () => {
       ],
       24,
     );
-    const { out, said } = finish(pass("life", mixed));
+    const { out, said } = finish(pass("life", mixed)).work;
     expect(said).toMatch(/For \d+ pieces? of the picture no past was found$/);
     const inkIn = (from: number, to: number) =>
       out.ink.reduce((sum, v, i) => sum + (i % WIDE >= from && i % WIDE < to ? v : 0), 0);
@@ -304,7 +340,7 @@ describe("the relay", () => {
 
   it("gives each hand what the one before it made", () => {
     const legs = legsOf(run({ picture: word, order: ["machine", "glass"], sizes }));
-    const alone = finish(pass("glass", legs[0].work!.out));
+    const alone = finish(pass("glass", legs[0].work!.out)).work;
     // Not toEqual: to say how 131,072 numbers differ takes minutes.
     expect(legs[1].work!.out.ink.every((v, i) => v === alone.out.ink[i])).toBe(true);
     expect(legs[1].like).toBe(likeness(eye(legs[0].work!.out), eye(alone.out)));
@@ -319,6 +355,19 @@ describe("the relay", () => {
     expect(sound).toEqual({ work: null, like: 1, reading: null });
     expect(solid.work).not.toBeNull();
     expect(solid.like).toBeGreaterThan(0.6);
+  });
+
+  it("passes on an edge, whoever gets it, and tries the picture itself if asked to", async () => {
+    const edge = blank();
+    edge.ink.fill(1, 0, 3 * WIDE);
+    for (const name of Object.keys(hands) as HandName[]) {
+      // A hand may find nothing. Anything else that went wrong would stop the relay, and this test.
+      const asked = name !== "sound";
+      const [, leg, itself] = run({ picture: edge, order: [name], sizes: [], taken: asked });
+      const worked = leg.type === "leg" && leg.leg.work !== null;
+      expect(itself?.type).toBe(worked && asked ? "taken" : undefined);
+      await breath();
+    }
   });
 
   it("says so when there is nothing at all", () => {

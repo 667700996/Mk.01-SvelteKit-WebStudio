@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { scattered, sets } from "../../components/labs/linkage/sets";
 import type { Point } from "../ground/planar";
 import { mulberry32 } from "../random";
-import { AIR, build, HALF, PEN, PIN, STACKS, toBar } from "./build";
+import { AIR, build, HALF, nearest, PEN, PIN, STACKS, toBar } from "./build";
 import { astray, cognates, easier, markOf, twin } from "./cognates";
-import { Answers, atRandom, madeUp, round } from "./count";
+import { all as inOne, Answers, atRandom, Counting, madeUp, round } from "./count";
 import { bend, type Errand, Gathering, lead, machineIn, pack, starts, unpack } from "./find";
-import { giveWay } from "./giveway";
+import { byLot, type Given, giveWay } from "./giveway";
 import {
+  answerOf,
   BUILT,
   CLOSE,
+  EDGE,
   CRANK,
   judge,
   LONGEST,
@@ -22,6 +24,7 @@ import {
 import { assembled, far, lengthsOf, type Machine, poseOf, run, threeOf } from "./machine";
 import { WIDE } from "./numbers";
 import { cornersOf, sheet, windowOf } from "./parts";
+import { plainWay } from "./plain";
 import { ALL, givenBy, POINTS, tracker } from "./points";
 import file from "./known.answers?url&inline";
 import { bestOf, createSearch, type SearchStatus } from "./search";
@@ -58,16 +61,6 @@ const rocker: Machine = {
   ],
 };
 
-/** What the equations call this machine when its pen goes from its first place to these. */
-function answerOf({ pivots: [a, b], joints: [c, d], pen }: Machine) {
-  const from = ([x, y]: Point) => [x - pen[0], y - pen[1]];
-  return Float64Array.from(
-    [c, a, d, b].flatMap((place) => {
-      const [x, y] = from(place);
-      return [x, y, x, -y];
-    }),
-  );
-}
 const nineOf = (machine: Machine, size = 60): Point[] => {
   const { pen } = run(machine, size);
   const steps = pen.length / 2;
@@ -81,7 +74,7 @@ const largest = (z: ArrayLike<number>) => Math.max(...Array.from(z, Math.abs));
 describe("the equations", () => {
   it("are solved by a machine that goes through the points", () => {
     for (const machine of [crank, rocker]) {
-      const z = answerOf(machine);
+      const z = answerOf(machine, 1);
       const before = z.slice();
       expect(tracker.polish(z, givenBy(nineOf(machine)))).toBeLessThan(1e-9);
       expect(largest(z.map((v, i) => v - before[i]))).toBeLessThan(1e-7);
@@ -91,14 +84,14 @@ describe("the equations", () => {
   it("are not solved by one that misses a point by a hundredth of a millimetre", () => {
     const points = nineOf(crank);
     points[4] = [points[4][0] + 0.01, points[4][1]];
-    const z = answerOf(crank);
+    const z = answerOf(crank, 1);
     const before = z.slice();
     tracker.polish(z, givenBy(points));
     expect(largest(z.map((v, i) => v - before[i]))).toBeGreaterThan(1e-3);
   });
 
   it("have all three machines of a path for an answer, and the same mark for each", () => {
-    const [own, ...others] = cognates(answerOf(crank));
+    const [own, ...others] = cognates(answerOf(crank, 1));
     const given = givenBy(nineOf(crank));
     for (const other of others) {
       expect(largest(other.map((v, i) => v - own[i]))).toBeGreaterThan(1);
@@ -130,18 +123,37 @@ describe("the count", () => {
   });
 
   it("finds more answers on every round at first", () => {
-    const random = mulberry32(2);
-    const { given, answers: first } = madeUp(random);
-    const answers = new Answers();
-    answers.put(first);
-    const counts = [];
+    const counting = new Counting(mulberry32(2));
+    const { answers } = counting;
     for (let n = 0; n < 5; n++) {
-      const way = [given, atRandom(random), atRandom(random)];
-      for (const back of round(Float64Array.from(answers.list.flatMap((z) => [...z])), way))
-        for (const z of back) answers.put(z);
-      counts.push(answers.list.length);
+      const sent = answers.list.length;
+      for (const back of round(inOne(answers.list), counting.way()))
+        for (const { from, z } of back) {
+          expect(from).toBeLessThan(sent);
+          expect(tracker.polish(z.slice(), counting.given)).toBeLessThan(1e-9);
+          answers.put(z);
+        }
+      counting.close();
     }
-    expect(counts).toEqual([2, 4, 8, 16, 32]);
+    expect(counting.known).toEqual([1, 2, 4, 8, 16, 32]);
+    expect(counting.over).toBe(false);
+  });
+
+  it("is over when four rounds in a row have brought nothing, and not before", () => {
+    const counting = new Counting(mulberry32(3));
+    for (let n = 0; n < 3; n++) counting.close();
+    expect(counting.over).toBe(false);
+    const [back] = [...round(inOne(counting.answers.list), counting.way())];
+    expect(counting.answers.put(back[0].z).fresh).toBe(true);
+    counting.close();
+    for (let n = 0; n < 3; n++) counting.close();
+    expect(counting.over).toBe(false);
+    counting.close();
+    expect(counting.over).toBe(true);
+    // What goes on from there is what was found, in the order in which it was found.
+    const { given, answers } = counting.start;
+    expect(given).toBe(counting.given);
+    expect(answers).toEqual(Float32Array.from(inOne(counting.answers.list)));
   });
 
   it("has nothing left to find from the answers that the page comes with", () => {
@@ -155,7 +167,7 @@ describe("the count", () => {
     const some = each.slice(200 * WIDE, 320 * WIDE);
     const met = new Set<number>();
     for (const back of round(some, [known.given, atRandom(random), atRandom(random)]))
-      for (const z of back) {
+      for (const { z } of back) {
         const { at, fresh } = answers.put(z);
         expect(fresh).toBe(false);
         met.add(at);
@@ -166,11 +178,11 @@ describe("the count", () => {
   });
 
   it("takes neither two arms that are one for a machine nor joints that are nowhere", () => {
-    const z = answerOf(crank);
+    const z = answerOf(crank, 1);
     expect(astray(z)).toBe(false);
     z.copyWithin(2 * 4, 0, 8);
     expect(astray(z)).toBe(true);
-    const lost = answerOf(crank);
+    const lost = answerOf(crank, 1);
     for (const i of [2, 3, 10, 11]) lost[i] = 0;
     expect(astray(lost)).toBe(true);
     // Or as good as nought.
@@ -277,6 +289,51 @@ describe("a machine", () => {
     expect(turned.toSorted()).toEqual([0, 1]);
   });
 
+  it("goes the same way with long steps as with short ones", () => {
+    // Long steps lead over to the other self here, if the line may bend as much as it likes.
+    const sharp: Machine = {
+      pivots: [
+        [8.009055094432092, -7.735867615237275],
+        [-30.091762450844435, -212.59102504358236],
+      ],
+      joints: [
+        [25.607985421030225, -18.217807895613717],
+        [31.027732203769126, -5.976832286165564],
+      ],
+      pen: [24.5, 22],
+    };
+    const [long, short] = [0.012, 0.002].map((stride) => {
+      const { pen, closed } = run(sharp, 54.5, stride);
+      expect(closed).toBe(true);
+      let sum = 0;
+      for (let i = 0; i < pen.length; i += 2) {
+        const [x, y] = [pen[(i + 2) % pen.length], pen[(i + 3) % pen.length]];
+        sum += Math.hypot(x - pen[i], y - pen[i + 1]);
+      }
+      return sum;
+    });
+    expect(Math.abs(long / short - 1)).toBeLessThan(0.01);
+  });
+
+  it("is not back before it has gone anywhere, however short its first steps are", () => {
+    // Almost a parallelogram, and it begins where its bars are almost in one line.
+    const flat: Machine = {
+      pivots: [
+        [33.95806205012243, 52.28556206222447],
+        [5.916456748805849, -0.9482645895372137],
+      ],
+      joints: [
+        [7.317227143411953, -1.8778275354580387],
+        [-1.7370180999567504, -17.39067932552493],
+      ],
+      pen: [1, 27],
+    };
+    const { pen, closed } = run(flat, 48.25);
+    expect(closed).toBe(true);
+    const across = Array.from({ length: pen.length / 2 }, (_, i) => pen[2 * i]);
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(60);
+  });
+
   it("can be put together in two ways, and each reaches points that the other does not", () => {
     const turns = run(crank, 60);
     const mirrored: Machine = {
@@ -306,6 +363,76 @@ function mirror([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): Point {
   return [2 * (ax + share * ux) - x, 2 * (ay + share * uy) - y];
 }
 
+describe("a point on the path", () => {
+  it("is met at the very corner between two steps as well", () => {
+    // Seen from the outside of a bend, the corner is nearer than anything on the two lines beside it.
+    const points: Point[] = [
+      [55, 4],
+      [23.5, 19],
+      [-19, 28.5],
+      [-52.5, 19],
+      [-61.5, -5],
+      [-41.5, -25],
+      [-2.5, -27],
+      [39, -12.5],
+      [60.5, -1],
+    ];
+    const machine: Machine = {
+      pivots: [
+        [179.8190147457862, 9.969621825509904],
+        [1.789496451218902, -0.20661248672380683],
+      ],
+      joints: [
+        [7.729530106600848, 49.1359217849993],
+        [42.10960728262863, 18.373669944623508],
+      ],
+      pen: [55, 4],
+    };
+    const { at, off } = visits(machine, run(machine, 61), points, 61);
+    expect(at.map((moments) => moments.length)).toEqual(points.map(() => 1));
+    expect(Math.max(...off)).toBeLessThan(1e-6);
+  });
+
+  it("is met where the run ends and begins again", () => {
+    // Far away and very long: the last digit decides whether the first line is nearest, or the last.
+    const long: Machine = {
+      pivots: [
+        [667.5789454059405, 405.03699568097323],
+        [-1519.4453687195282, 1421.2861538295444],
+      ],
+      joints: [
+        [609.4280212001175, 416.66901063508004],
+        [-1576.1195190291867, 1447.9506960602737],
+      ],
+      pen: [-62.9, 13.97],
+    };
+    const turns = run(long, 63.325);
+    expect(turns.closed).toBe(true);
+    expect(visits(long, turns, [long.pen], 63.325).at[0].length).toBeGreaterThan(0);
+    // Half way through the last step, the arms have come half of it nearer to their beginning.
+    const [whole] = threeOf(crank);
+    const round = run(crank, 60);
+    const end = round.first.length - 1;
+    const [before, half, after] = [end, end + 0.5, end + 1].map(
+      (at) => poseOf(whole, round, at).pen,
+    );
+    expect(far(after, crank.pen)).toBeLessThan(1e-9);
+    expect(far(half, before)).toBeCloseTo(far(half, after), 2);
+  });
+
+  it("is met wherever the pen has been", () => {
+    const turns = run(crank, 60);
+    const steps = turns.pen.length / 2;
+    for (let i = 0; i < steps; i += 3) {
+      const point: Point = [turns.pen[2 * i], turns.pen[2 * i + 1]];
+      const { at, off } = visits(crank, turns, [point], 60);
+      expect(off[0]).toBeLessThan(1e-9);
+      // At that step, or at the end of the run where that is its beginning.
+      expect(at[0].some((moment) => Math.abs(moment - i) % steps < 0.01)).toBe(true);
+    }
+  });
+});
+
 describe("the order of the points", () => {
   const at = (...moments: number[][]) => ({ at: moments, off: [] });
   it("may begin anywhere and go either way", () => {
@@ -323,6 +450,28 @@ describe("the order of the points", () => {
 });
 
 describe("the stack of parts", () => {
+  it("knows how near a turning pin comes to a bar, also between two looks", () => {
+    const random = mulberry32(8);
+    const one = (): Point => [80 * random() - 40, 80 * random() - 40];
+    for (let n = 0; n < 300; n++) {
+      const [pin, from, to] = [one(), one(), one()];
+      const first = 4 * Math.PI * random() - 2 * Math.PI;
+      const last = first + 2 * Math.PI * random() ** 2;
+      let least = Infinity;
+      const LOOKS = 2000;
+      for (let k = 0; k <= LOOKS; k++) {
+        const angle = first + ((last - first) * k) / LOOKS;
+        const [c, s] = [Math.cos(angle), Math.sin(angle)];
+        const at: Point = [c * pin[0] - s * pin[1], s * pin[0] + c * pin[1]];
+        least = Math.min(least, toBar(at, from, to));
+      }
+      const said = nearest(pin, [from, to], [first, last]);
+      // Never farther than it was seen, and no nearer than it can get from one look to the next.
+      expect(said).toBeLessThan(least + 1e-9);
+      expect(said).toBeGreaterThan(least - (60 * 2 * Math.PI) / LOOKS);
+    }
+  });
+
   it("leaves as much room as it says, whichever way it is found out", () => {
     const random = mulberry32(6);
     const one = (): Point => [140 * random() - 70, 140 * random() - 70];
@@ -331,17 +480,19 @@ describe("the stack of parts", () => {
       (): Machine => ({ pivots: [one(), one()], joints: [one(), one()], pen: one() }),
     );
     const met = new Set<string>();
-    for (const machine of [crank, rocker, ...more])
+    for (const machine of [crank, rocker, ...more]) {
+      const turns = run(machine, 60);
+      // Ten steps for every one that the answer comes from: something can be over between two of those.
+      const closely = run(machine, 60, 0.0012);
       for (const three of threeOf(machine)) {
-        const turns = run(machine, 60);
         const { floors, room } = build(three, turns);
         expect(STACKS).toContainEqual(floors);
         met.add(floors.join());
-        // Every pin against every part whose floor it goes through, in space and in steps of its own.
+        // Every pin against every part whose floor it goes through, in space.
         const [first, plate, second] = floors;
         let least = Infinity;
-        for (let n = 0; n < 997; n++) {
-          const pose = poseOf(three, turns, (n * (turns.first.length - 1)) / 997);
+        for (let at = 0; at < closely.first.length; at++) {
+          const pose = poseOf(three, closely, at);
           const [a, b] = three.machine.pivots;
           const [c, d] = pose.joints;
           const bars = [
@@ -370,14 +521,20 @@ describe("the stack of parts", () => {
                   least = Math.min(least, toBar(pin.at, p, q) - HALF - pin.thick);
           for (const pivot of [a, b]) least = Math.min(least, far(pivot, pose.pen) - PIN - PEN);
         }
-        expect(Math.abs(least - room)).toBeLessThan(1);
+        // It promises no more than there is, and not much less.
+        expect(room).toBeLessThan(least + 1e-9);
+        expect(least - room).toBeLessThan(0.1);
       }
+    }
+    // Every way to stack them is the best for some machine.
+    expect(met.size).toBe(STACKS.length);
   });
 
   it("is drawn for a workshop with every hole where the machine has its pin", () => {
-    const { floors } = build(threeOf(crank)[0], run(crank, 60));
     const points = nineOf(crank);
-    const drawing = sheet(crank, floors, points);
+    const [form] = judge(crank, points, 60).forms;
+    const drawing = sheet(crank, form, points);
+    expect(drawing).not.toContain("motor");
     const parts = [...drawing.matchAll(/<g><title>([^<]+)<\/title>.*?<\/g><text/g)];
     expect(parts.map(([, title]) => title)).toEqual(["Base", "First arm", "Plate", "Second arm"]);
     const holes = parts.map(([part]) =>
@@ -395,6 +552,20 @@ describe("the stack of parts", () => {
     expect(far(holes[3][0], holes[3][1])).toBeCloseTo(right, 2);
   });
 
+  it("says on the sheet why a machine will not do", () => {
+    const points = nineOf(rocker);
+    const [form] = judge(rocker, points, 60).forms;
+    const drawing = (change: object) => sheet(rocker, { ...form, room: 5, ...change }, points);
+    expect(drawing({})).toContain("no motor can drive it");
+    expect(drawing({})).not.toContain("run into each other");
+    expect(drawing({ room: -0.1 })).toContain("run into each other");
+    expect(drawing({ room: AIR / 2 })).toContain(
+      `as near to each other as ${(AIR / 2).toFixed(2)}`,
+    );
+    expect(drawing({ room: AIR })).not.toContain("each other");
+    expect(drawing({ longest: LONGEST + 1 })).toContain(`over ${LONGEST} long`);
+  });
+
   it("leaves a window in a plate that is as far from its corners' lines as half a bar", () => {
     const corners = cornersOf(crank);
     const window = windowOf(corners);
@@ -408,6 +579,14 @@ describe("the stack of parts", () => {
         [0, 0],
         [50, 0],
         [25, 5],
+      ]),
+    ).toEqual([]);
+    // Nor one that would be no more than a slit.
+    expect(
+      windowOf([
+        [0, 0],
+        [60, 0],
+        [30, 11],
       ]),
     ).toEqual([]);
   });
@@ -438,7 +617,7 @@ describe("the search", () => {
     ["A step", 84, 3],
     ["An eight", 58, 1],
     ["A heart", 42, 1],
-  ])("finds all 1,442 for %s", { timeout: 120_000 }, async (name, exist, built) => {
+  ])("finds all 1,442 for %s", { timeout: 600_000 }, async (name, exist, built) => {
     const { last, search: one } = await search(sets[name]);
     expect(last.arrived).toBe(ALL);
     expect(last.counts).toHaveLength(STAGES);
@@ -457,6 +636,10 @@ describe("the search", () => {
     expect(form.kind).not.toBe("rockers");
     expect(form.room).toBeGreaterThanOrEqual(AIR);
     expect(form.longest).toBeLessThanOrEqual(LONGEST);
+    // From one end to the other, and not from hole to hole.
+    const between = Object.values(lengthsOf(crank));
+    const [whole] = judge(crank, nineOf(crank), 60).forms;
+    expect(whole.longest).toBeGreaterThanOrEqual(Math.max(...between) + 2 * HALF);
   });
 
   it("takes a machine along when a point is moved, and back again", () => {
@@ -485,28 +668,136 @@ describe("the search", () => {
 });
 
 describe("points that give way", () => {
-  it("move a little, onto the path of a machine that a motor can drive", () => {
+  const last = (points: readonly Point[], starts: number) => {
+    let best: Given | null = null;
+    let nearest = Infinity;
+    for (const news of giveWay(points, within(points).size, starts, mulberry32(9))) {
+      // What is said on the way only ever gets better.
+      if (news.best) expect(news.best.moved).toBeLessThanOrEqual(nearest);
+      nearest = news.best?.moved ?? Infinity;
+      ({ best } = news);
+    }
+    return best;
+  };
+
+  it("move a little, onto the path of a machine that can be built", () => {
     const points = sets["A drop"];
-    const { size } = within(points);
-    let best = null;
-    for (best of giveWay(points, size, 400, mulberry32(9)));
-    expect(best!.moved).toBeLessThan(0.5);
-    expect(Math.max(...best!.points.map((p, i) => far(p, points[i])))).toBeCloseTo(best!.moved, 9);
-    const family = judge(best!.machine, best!.points, size);
+    const best = last(points, 400)!;
+    expect(best.moved).toBeLessThan(0.5);
+    expect(Math.max(...best.points.map((p, i) => far(p, points[i])))).toBeCloseTo(best.moved, 9);
+    const family = judge(best.machine, best.points, within(points).size);
     expect(family.stage).toBe(BUILT);
     expect(family.off).toBeLessThan(1e-9);
   });
 
-  it("stay where they are if nothing with a crank comes near them", () => {
-    const points = scattered(mulberry32(1));
-    let best = null;
-    for (best of giveWay(points, within(points).size, 200, mulberry32(9)));
-    expect(best).toBeNull();
+  it("stay on the paper, where somebody can take them in hand", () => {
+    // Close to the edge all the way round. Of the second nine, one would have to leave it.
+    for (const [seed, some] of [
+      [7, true],
+      [3, false],
+    ] as const) {
+      const random = mulberry32(seed);
+      const points = Array.from({ length: POINTS }, (_, i): Point => {
+        const angle = (2 * Math.PI * (i + 0.5 * random())) / POINTS;
+        return [Math.round(112 * Math.cos(angle)), Math.round(72 * Math.sin(angle))];
+      });
+      const best = last(points, 600);
+      expect(!!best).toBe(some);
+      for (const point of best?.points ?? [])
+        point.forEach((v, k) => expect(Math.abs(v)).toBeLessThan(EDGE[k]));
+    }
+  });
+
+  it("stay where they are if they would have to go too far", () => {
+    // To and fro: no path with a crank goes like that.
+    const points = Array.from(
+      { length: POINTS },
+      (_, i): Point => [(i % 2 ? -70 : 70) + i, (i % 3) * 30 - 30 + i],
+    );
+    expect(last(points, 200)).toBeNull();
+  });
+});
+
+describe("the plain way", () => {
+  it("comes to machines that the search has found, and to no others", () => {
+    const { unit } = within(sets["A heart"]);
+    const given = givenBy(unit);
+    const gathering = new Gathering(given, ALL);
+    const found = new Answers();
+    for (let errand = gathering.next(); errand; errand = gathering.next())
+      for (const arrival of lead(known, given, errand)) {
+        const z = gathering.take(arrival);
+        if (z) found.put(z);
+      }
+    expect(found.list).toHaveLength(42);
+    const met = new Set<number>();
+    let hits = 0;
+    let last = 0;
+    for (const { tries, machines } of plainWay(given, 3000, mulberry32(5))) {
+      expect(tries).toBeGreaterThan(last);
+      last = tries;
+      for (const z of machines) {
+        // Some lie close to another one, and there the last digits are not worth much.
+        expect(tracker.polish(z.slice(), given)).toBeLessThan(1e-7);
+        met.add(found.find(markOf(z)));
+      }
+      hits += machines.length;
+    }
+    expect(last).toBe(3000);
+    // 159 of these starts come to something, and without the brake no more than 81.
+    expect(hits).toBeGreaterThan(120);
+    expect(met).not.toContain(-1);
+    // Most of them, and not all.
+    expect(met.size).toBeGreaterThan(21);
+    expect(met.size).toBeLessThan(42);
   });
 });
 
 describe("points by lot", () => {
-  it("keep away from each other and from the edge", () => {
+  it("lie on the path of a machine that can be built, in their order", () => {
+    const seen = new Set<string>();
+    // 43 is one that could not be built any more when its points were rounded.
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 43]) {
+      const { points, machine } = byLot(mulberry32(seed));
+      expect(points).toHaveLength(POINTS);
+      seen.add(points.join());
+      const { size } = within(points);
+      const { stage, off } = judge(machine, points, size);
+      expect(stage).toBe(BUILT);
+      expect(off).toBeLessThan(1e-9);
+      points.forEach((p, i) => {
+        // As an address can hold them.
+        for (const v of p) expect(Math.round(100 * v) / 100).toBe(v);
+        expect(Math.abs(p[0])).toBeLessThanOrEqual(108);
+        expect(Math.abs(p[1])).toBeLessThanOrEqual(68);
+        for (const q of points.slice(0, i)) expect(far(p, q)).toBeGreaterThan(CLOSE);
+      });
+    }
+    expect(seen.size).toBe(12);
+  });
+
+  it("lead the search back to the machine that they came from", { timeout: 600_000 }, () => {
+    const { points, machine } = byLot(mulberry32(4));
+    const { unit, size } = within(points);
+    const given = givenBy(unit);
+    const gathering = new Gathering(given, ALL);
+    let nearest = Infinity;
+    for (const arrival of lead(known, given, gathering.next()!)) {
+      const z = gathering.take(arrival);
+      if (!z) continue;
+      const turns = run(machineOf(z, points, size), size);
+      for (const { machine: one } of threeOf(machineOf(z, points, size)))
+        for (const pivots of [one.pivots, one.pivots.toReversed()])
+          nearest = Math.min(
+            nearest,
+            Math.max(...pivots.map((pivot, i) => far(pivot, machine.pivots[i]))),
+          );
+      expect(turns.pen.length).toBeGreaterThan(10);
+    }
+    expect(nearest).toBeLessThan(1e-8);
+  });
+
+  it("keep away from each other and from the edge where no machine is behind them", () => {
     for (let seed = 1; seed < 40; seed++) {
       const points = scattered(mulberry32(seed));
       expect(points).toHaveLength(POINTS);

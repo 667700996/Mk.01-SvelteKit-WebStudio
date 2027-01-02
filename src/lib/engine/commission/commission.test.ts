@@ -260,9 +260,12 @@ describe("a commission", () => {
   });
 
   it("does not call it a cause if something else comes of it", () => {
+    // Smaller than a cell of Life, which is there or is not.
     const speck = blank();
-    stroke(speck, [[256, 128]], 5);
-    expect(() => run({ type: "make", kind: "life", picture: speck, sizes: [] })).toThrow();
+    stroke(speck, [[256, 128]], 4);
+    expect(() => run({ type: "make", kind: "life", picture: speck, sizes: [] })).toThrow(
+      /nothing like it/,
+    );
   });
 
   it("has nothing to make of an empty sheet", () => {

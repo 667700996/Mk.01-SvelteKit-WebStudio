@@ -1,10 +1,8 @@
 /**
  * All machines for nine points: every answer that is known for some other nine is led to these.
- *
- * There are as many as there were, or something has gone wrong on the way, and that can be told. Two
- * that arrive at one place have slipped from one path to another. And where the points are real, the
- * answers that are no machines come in twos, each the mirror of the other: one without its twin says
- * that the twin is still missing, and what it is.
+ * What goes wrong can be told. Two that arrive at one place have slipped from one path to another.
+ * And where the points are real, the answers that are no machines come in twos, each the mirror of
+ * the other: one without its twin says what is missing.
  */
 import { QUICK, SLOW } from "../ground/homotopy";
 import { mulberry32 } from "../random";
@@ -13,10 +11,8 @@ import { Answers, atRandom } from "./count";
 import { WIDE } from "./numbers";
 import { GIVENS, tracker } from "./points";
 
-/**
- * Nearer to its own twin than this, an answer is a machine. One that was hard to reach can be 1e-7 away,
- * and none that is no machine has come as near as 1e-3.
- */
+/** Nearer to its own twin than this, an answer is a machine. One that was hard to reach can be 1e-7 away,
+ * and none that is no machine has come as near as 1e-3. */
 const REAL = 1e-5;
 /** An answer solves the equations if Newton's last step is no longer than this, as a part of it. */
 const SOLVED = 1e-5;
@@ -39,7 +35,6 @@ export interface Arrival {
   z: Float64Array | null;
 }
 
-/** Leads answers from their own question to another. */
 export function* lead(
   start: Start,
   to: Float64Array,
@@ -58,7 +53,6 @@ export function* lead(
   }
 }
 
-/** Gathers what arrives, and knows what is missing. */
 export class Gathering {
   readonly #given: Float64Array;
   readonly #many: number;
@@ -83,11 +77,9 @@ export class Gathering {
     return this.count === this.#many;
   }
 
-  /**
-   * What is to be done next. First all go straight. Then those that were lost do so once more, but
-   * slowly. If there is still one missing, its way leads through numbers that are too large, and all
-   * go again by a way round, on which it is another one that comes there.
-   */
+  /** What is to be done next. First all go straight, then those that were lost once more, slowly.
+   * If one is still missing, its way leads through numbers that are too large, and all go again by
+   * a way round. */
   next(): Errand | null {
     const round = this.#round++;
     const all = Uint16Array.from({ length: this.#many }, (_, i) => i);

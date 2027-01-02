@@ -1,10 +1,4 @@
-<!--
-	Flicker Field — a word as something alive.
-
-	Cells grows it from one cell for each letter. Life looks for what it came from:
-	patterns that Conway's rule turns into the word. Chemistry sows it as a seed,
-	and lets two reagents decide what becomes of it.
--->
+<!-- Flicker Field — a word as something alive: grown by cells, by Life, or by two reagents. -->
 <script lang="ts">
 	import { follow, say } from '../address';
 	import Segmented from '../controls/Segmented.svelte';
@@ -20,7 +14,6 @@
 		{ value: 'chemistry', label: 'Chemistry' }
 	] as const;
 	let show = $state<Show>('cells');
-	// A link can open another one: /labs/flicker-field#life
 	follow((said, first) => {
 		if (said.life !== undefined) show = 'life';
 		else if (said.chemistry !== undefined) show = 'chemistry';
